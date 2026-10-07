@@ -1,0 +1,123 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title QRest - PERT network (times in calendar days, day 0 = 22.09.2026)
+
+map "A  Charter" as A #LightCoral {
+  TE => 10
+  ES - EF => 0 - 10
+  LS - LF => 0 - 10
+  Slack => 0
+}
+map "B  Requirements definition" as B #LightCoral {
+  TE => 9
+  ES - EF => 10 - 19
+  LS - LF => 10 - 19
+  Slack => 0
+}
+map "C  Skeleton and CI/CD" as C {
+  TE => 5
+  ES - EF => 19 - 24
+  LS - LF => 22 - 27
+  Slack => 3
+}
+map "D  Requirements analysis" as D #LightCoral {
+  TE => 7
+  ES - EF => 19 - 26
+  LS - LF => 19 - 26
+  Slack => 0
+}
+map "E  Architecture design" as E #LightCoral {
+  TE => 5
+  ES - EF => 26 - 31
+  LS - LF => 26 - 31
+  Slack => 0
+}
+map "F  Database schema" as F {
+  TE => 4
+  ES - EF => 26 - 30
+  LS - LF => 27 - 31
+  Slack => 1
+}
+map "G  Backend core" as G #LightCoral {
+  TE => 10
+  ES - EF => 31 - 41
+  LS - LF => 31 - 41
+  Slack => 0
+}
+map "H  Real-time layer" as H #LightCoral {
+  TE => 5
+  ES - EF => 41 - 46
+  LS - LF => 41 - 46
+  Slack => 0
+}
+map "I  Guest app" as I {
+  TE => 8
+  ES - EF => 41 - 49
+  LS - LF => 45 - 53
+  Slack => 4
+}
+map "J  Staff and admin dashboard" as J #LightCoral {
+  TE => 7
+  ES - EF => 46 - 53
+  LS - LF => 46 - 53
+  Slack => 0
+}
+map "K  AI triage" as K {
+  TE => 6
+  ES - EF => 41 - 47
+  LS - LF => 47 - 53
+  Slack => 6
+}
+map "L  Detailed design and report" as L {
+  TE => 6
+  ES - EF => 41 - 47
+  LS - LF => 54 - 60
+  Slack => 13
+}
+map "M  Testing and report" as M #LightCoral {
+  TE => 7
+  ES - EF => 53 - 60
+  LS - LF => 53 - 60
+  Slack => 0
+}
+map "N  Stabilization and delivery" as N #LightCoral {
+  TE => 8
+  ES - EF => 60 - 68
+  LS - LF => 60 - 68
+  Slack => 0
+}
+map "O  Presentation" as O #LightCoral {
+  TE => 2
+  ES - EF => 68 - 70
+  LS - LF => 68 - 70
+  Slack => 0
+}
+
+A -[#red,bold]-> B
+B --> C
+B -[#red,bold]-> D
+C --> F
+D -[#red,bold]-> E
+D --> F
+E -[#red,bold]-> G
+F --> G
+G -[#red,bold]-> H
+G --> I
+G --> K
+G --> L
+H -[#red,bold]-> J
+I --> M
+J -[#red,bold]-> M
+K --> M
+L --> N
+M -[#red,bold]-> N
+N -[#red,bold]-> O
+
+legend right
+  Colored nodes and red arrows: critical path (70 days)
+  TE: expected time
+  ES - EF: earliest start - earliest finish
+  LS - LF: latest start - latest finish
+endlegend
+@enduml
