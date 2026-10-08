@@ -1,0 +1,43 @@
+{
+  "name": "qrest",
+  "version": "0.0.0",
+  "private": true,
+  "description": "QRest — QR-based hotel service request system. Test suite (QA deliverable).",
+  "scripts": {
+    "test": "jest",
+    "test:functional": "jest tests/functional",
+    "test:nonfunctional": "jest tests/nonfunctional",
+    "test:watch": "jest --watch",
+    "load": "echo 'Run k6 scripts individually, e.g.: k6 run tests/load/realtime-latency.k6.js'"
+  },
+  "keywords": [
+    "qrest",
+    "hotel",
+    "tests"
+  ],
+  "author": "QRest Team",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ],
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ],
+    "haste": {
+      "enableSymlinks": false
+    },
+    "modulePathIgnorePatterns": [
+      "<rootDir>/node_modules"
+    ],
+    "verbose": true
+  }
+}
