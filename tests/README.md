@@ -63,6 +63,7 @@ scenario is one `test()` (or one row of a parameterized test).
 | ai-triage | US-AI-01..06 | `functional/` unit + endpoint tests |
 | backend-realtime | US-RT-01..06 | `functional/` (US-RT-05 s5.2 real; rest todo) |
 | i18n-accessibility | US-I18N-01..04, US-A11Y-01..05 | `frontend/` placeholders |
+| cicd-deployment | US-CICD-01..05 | `functional/` workflow-file and Supertest checks (pipeline-run scenarios are todo) |
 
 ### Why some scenarios are `test.todo`, not written tests
 
@@ -109,7 +110,7 @@ so a missing field fails as an assertion rather than throwing a `TypeError`.
 
 ## Current status
 
-Run `npm test`: ~146 failing assertions (red by design), 36 todos (the
+Run `npm test`: ~157 failing assertions (red by design), 42 todos (the
 integration/frontend/realtime work above), 1 passing — a sanity check that the
 forbidden-transition matrix in `US-LC-09` has the right size (it tests the test
 data, not the product). As features land, the red count drops.
