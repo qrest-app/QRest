@@ -1,0 +1,81 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title QRest - Use case diagram
+
+actor Guest
+actor Staff
+actor Manager
+actor Admin
+actor "AI model" as AI
+
+Manager <|-- Admin
+
+rectangle QRest {
+  package "Guest interface" {
+    usecase "Open the guest interface\nwith the room QR code" as UC1
+    usecase "Create a request" as UC2
+    usecase "Follow the request status live" as UC3
+    usecase "Cancel a request" as UC4
+    usecase "Rate a completed request" as UC5
+    usecase "Choose the language" as UC6
+  }
+
+  package "Request triage" {
+    usecase "Suggest category, priority\nand assignee" as UC7
+  }
+
+  package "Staff interface" {
+    usecase "Log in and log out" as UC8
+    usecase "See the live request queue" as UC9
+    usecase "Claim or release a request" as UC10
+    usecase "Start and complete a request" as UC11
+    usecase "Change the priority" as UC12
+  }
+
+  package "Management" {
+    usecase "Reassign a request" as UC13
+    usecase "Cancel any open request" as UC14
+    usecase "Correct the category" as UC15
+    usecase "See the dashboard" as UC16
+    usecase "Receive SLA alerts" as UC17
+  }
+
+  package "Administration" {
+    usecase "Manage rooms" as UC18
+    usecase "Manage staff accounts" as UC19
+    usecase "Manage categories" as UC20
+    usecase "Print room QR codes" as UC21
+  }
+}
+
+Guest --> UC1
+Guest --> UC2
+Guest --> UC3
+Guest --> UC4
+Guest --> UC5
+Guest --> UC6
+
+UC2 ..> UC7 : <<include>>
+UC7 --> AI
+
+Staff --> UC8
+Staff --> UC9
+Staff --> UC10
+Staff --> UC11
+Staff --> UC12
+
+Manager --> UC8
+Manager --> UC9
+Manager --> UC12
+Manager --> UC13
+Manager --> UC14
+Manager --> UC15
+Manager --> UC16
+Manager --> UC17
+
+Admin --> UC18
+Admin --> UC19
+Admin --> UC20
+Admin --> UC21
+@enduml
