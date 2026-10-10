@@ -12,7 +12,7 @@ QRest is a web application for hotel service requests. A guest scans the QR code
     *(Azra Bilgili) : Frontend Developer 2 (Staff & Admin Dashboard) — live staff request queue (`/staff`), sound and vibration alerts, admin analytics dashboard (`/admin`)
     *(Zeynep Nil Aksoylu) : Database & Analytics Specialist — PostgreSQL/Prisma data model and ERD, migration chain, SQL indexing, dashboard metric queries, seed data
     *(Abed Bikbachi) : AI & QA/Testing Engineer — LLM integration for automatic request categorization and prioritization, Playwright E2E and k6 load tests, demo management
-* **GH Repo/Project URL:** {_Do not fill this field in yet; to be filled after charter approval_}
+* **GH Repo/Project URL:** https://github.com/Guney-Tepeli/QRest
 
 ## 3. Project Scope
 ### Project domain

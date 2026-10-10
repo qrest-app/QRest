@@ -1,0 +1,49 @@
+@startgantt
+title QRest project schedule
+project starts 2026-09-22
+printscale weekly
+
+-- Management --
+[A Charter] as [A] starts 2026-09-22 and lasts 10 days
+[Project Charter due] happens at 2026-10-02
+
+-- Requirements --
+[B Requirements definition] as [B] starts 2026-10-02 and lasts 9 days
+[Requirements Definition Report due] happens at 2026-10-11
+[D Requirements analysis] as [D] starts 2026-10-11 and lasts 7 days
+[Requirement Analysis Report due] happens at 2026-10-18
+
+-- Design --
+[E Architecture design] as [E] starts 2026-10-18 and lasts 5 days
+[L Detailed design and report] as [L] starts 2026-11-02 and lasts 6 days
+[Software Design Report due] happens at 2026-11-15
+
+-- Implementation --
+[C Skeleton and CI/CD] as [C] starts 2026-10-11 and lasts 5 days
+[F Database schema] as [F] starts 2026-10-18 and lasts 4 days
+[G Backend core] as [G] starts 2026-10-23 and lasts 10 days
+[H Real-time layer] as [H] starts 2026-11-02 and lasts 5 days
+[I Guest app] as [I] starts 2026-11-02 and lasts 8 days
+[K AI triage] as [K] starts 2026-11-02 and lasts 6 days
+[J Staff and admin dashboard] as [J] starts 2026-11-07 and lasts 7 days
+
+-- Testing --
+[M Testing and report] as [M] starts 2026-11-14 and lasts 7 days
+[Software Testing Report due] happens at 2026-11-22
+
+-- Delivery --
+[N Stabilization and delivery] as [N] starts 2026-11-21 and lasts 8 days
+[Codebase due] happens at 2026-11-30
+[O Presentation preparation] as [O] starts 2026-11-29 and lasts 2 days
+
+[A] is colored in LightCoral/FireBrick
+[B] is colored in LightCoral/FireBrick
+[D] is colored in LightCoral/FireBrick
+[E] is colored in LightCoral/FireBrick
+[G] is colored in LightCoral/FireBrick
+[H] is colored in LightCoral/FireBrick
+[J] is colored in LightCoral/FireBrick
+[M] is colored in LightCoral/FireBrick
+[N] is colored in LightCoral/FireBrick
+[O] is colored in LightCoral/FireBrick
+@endgantt
