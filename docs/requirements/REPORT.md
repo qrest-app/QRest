@@ -21,6 +21,7 @@ QRest is a web application for hotel service requests. A guest scans the QR code
 |---|---|---|
 | Project plan: WBS, PERT and Gantt | [`docs/plan/`](../plan/README.md) | Güney Tepeli |
 | Requirement definitions: 62 user stories in 10 documents | [`docs/requirements/`](README.md) | Nisanur Kaptan (9 documents), Güney Tepeli (CI/CD) |
+| Use case diagram | [`docs/requirements/diagrams/`](diagrams/use-case.puml) | Güney Tepeli |
 | Functional tests: one test file per user story | [`tests/functional/`](../../tests/functional), [`tests/frontend/`](../../tests/frontend) | Abed Bikbachi (57 stories), Güney Tepeli (CI/CD) |
 | Non-functional tests: security, reliability, load | [`tests/nonfunctional/`](../../tests/nonfunctional), [`tests/load/`](../../tests/load) | Abed Bikbachi |
 | Boilerplate code for the tests | [`src/`](../../src/README.md) | Abed Bikbachi |
@@ -34,6 +35,7 @@ QRest is a web application for hotel service requests. A guest scans the QR code
 | User stories | 62 |
 | Acceptance scenarios (Given / When / Then) | 153 |
 | Recorded design decisions | 45 |
+| Use cases in the use case diagram | 21, for 5 actors |
 | Test files for user stories | 62 (one per story) |
 | Non-functional test files | 2 Jest files and 3 k6 scripts |
 | Test result | 157 failing, 42 planned (`test.todo`), 1 passing |
@@ -131,6 +133,44 @@ Each In-Scope item of the charter, section 3, and the documents that define it.
 | CI/CD and deployment | [cicd-deployment.md](cicd-deployment.md) |
 
 No story covers an item of the charter's Out-of-Scope list.
+
+### 3.4 Use case diagram
+
+The diagram shows what each actor does with the system. The PlantUML source is in [diagrams/use-case.puml](diagrams/use-case.puml).
+
+![Use case diagram](diagrams/use-case.png)
+
+* **Actors:** Guest, Staff, Manager and Admin use the system. The AI model is an external system that the triage step calls.
+* **Admin and Manager:** the arrow from Admin to Manager is a generalization. An admin can do everything a manager can ([backend-auth.md](backend-auth.md), section 1).
+* **Include:** creating a request always runs the triage step, so "Create a request" includes "Suggest category, priority and assignee".
+
+Each use case and the user stories that define it:
+
+| Use case | Actor | User stories |
+|---|---|---|
+| Open the guest interface with the room QR code | Guest | US-QR-01, US-QR-02 |
+| Create a request | Guest | US-FORM-01, US-FORM-02, US-FORM-03, US-FORM-04, US-LC-01 |
+| Follow the request status live | Guest | US-RT-04 |
+| Cancel a request | Guest | US-LC-06 |
+| Rate a completed request | Guest | US-LC-08 |
+| Choose the language | Guest | US-I18N-01, US-I18N-02 |
+| Suggest category, priority and assignee | AI model (included by "Create a request") | US-AI-01, US-AI-03, US-AI-04 |
+| Log in and log out | Staff, Manager, Admin | US-AUTH-01, US-AUTH-02, US-AUTH-03 |
+| See the live request queue | Staff, Manager | US-RT-01, US-RT-02, US-RT-03 |
+| Claim or release a request | Staff | US-LC-02, US-LC-04 |
+| Start and complete a request | Staff | US-LC-03 |
+| Change the priority | Staff, Manager | US-AI-02 |
+| Reassign a request | Manager | US-LC-05 |
+| Cancel any open request | Manager | US-LC-07 |
+| Correct the category | Manager | US-AI-02 |
+| See the dashboard | Manager | US-DASH-01, US-DASH-02, US-DASH-03, US-DASH-04, US-DASH-05, US-DASH-06 |
+| Receive SLA alerts | Manager | US-LC-11, US-RT-06 |
+| Manage rooms | Admin | US-ADMIN-01 |
+| Manage staff accounts | Admin | US-ADMIN-02 |
+| Manage categories | Admin | US-ADMIN-03 |
+| Print room QR codes | Admin | US-QR-03, US-ADMIN-04 |
+
+40 of the 62 user stories appear in the table. The other 22 are not actions of an actor; they are rules and quality requirements that apply across the use cases: access control and data protection (US-QR-04, US-AUTH-04, US-AUTH-05, US-RT-05, US-DASH-07, US-ADMIN-05, US-AI-05), data integrity (US-LC-09, US-LC-10), AI quality (US-AI-06), languages and accessibility (US-I18N-03, US-I18N-04, US-A11Y-01 to 05) and the pipeline (US-CICD-01 to 05).
 
 ## 4. Functional tests
 
