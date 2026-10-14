@@ -2,80 +2,47 @@
 @startuml
 title QRest - Domain Model
 
-skinparam classAttributeIconSize 0
-hide empty methods
 left to right direction
+skinparam classAttributeIconSize 0
+hide empty members
 
-class Department {
-  name
-}
+class Guest
+class Room
+class Request
+class Category
+class Department
+class User
+class RequestHistory
+class Rating
+class RefreshToken
 
-class User {
-  username
-  role
-  isActive
-}
+Room "1" -- "0..*" Request : receives
+Guest ..> Request : submits
 
-class Room {
-  roomNumber
-  isActive
-}
-
-class Category {
-  nameTR
-  nameEN
-  slaTargetMinutes
-}
-
-class Request {
-  description
-  status
-  priority
-  createdAt
-  completedAt
-}
-
-class RequestHistory {
-  actorType
-  oldStatus
-  newStatus
-  createdAt
-}
-
-class Rating {
-  score
-  comment
-}
-
-class RefreshToken {
-  expiresAt
-  revokedAt
-}
-
-Department "0..1" -- "0..*" User : employs
-Department "1" -- "0..*" Category : manages
-
-Room "1" -- "0..*" Request : originates
 Category "1" -- "0..*" Request : classifies
-User "0..1" -- "0..*" Request : assigned to
+Department "1" -- "0..*" Category : manages
+Department "0..1" -- "0..*" User : includes
 
-Request "1" *-- "0..*" RequestHistory : records
+User "0..1" -- "0..*" Request : handles
+Request "1" *-- "0..*" RequestHistory : tracks
 User "0..1" -- "0..*" RequestHistory : performs
 
 Request "1" *-- "0..1" Rating : receives
 User "1" -- "0..*" RefreshToken : owns
 
-Request "0..*" ..> "0..1" Category : suggested category
-Request "0..*" ..> "0..1" User : suggested staff
+Request ..> Category : suggested category
+Request ..> User : suggested staff
+
+note bottom of Guest
+  Guests submit requests using
+  a room-specific QR code.
+  Guest accounts are not required.
+end note
 
 note bottom of Request
-  Lifecycle:
-  CREATED -> ASSIGNED -> IN_PROGRESS
-  -> DONE -> RATED
-  Cancellation is also supported.
-
-  AI triage can suggest category,
-  staff and priority.
+  A request may be classified,
+  assigned, processed, completed,
+  rated or cancelled.
 end note
 
 @enduml
