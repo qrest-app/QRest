@@ -28,12 +28,12 @@ The two data models are checked with a shorter list, because they have no templa
 | `../data/domain-model.puml` | Zeynep | pushed, not reviewed | see open questions below |
 | `../data/er-diagram.puml` | Zeynep | pushed, not reviewed | see open questions below |
 | `request-lifecycle.puml` | Nisanur | waiting for review by Abed | |
-| `open-guest-interface.puml` | Nehir | not started | |
-| `create-request.puml` | Nehir | not started | |
-| `follow-request-status.puml` | Nehir | not started | |
-| `cancel-request.puml` | Nehir | not started | |
-| `rate-request.puml` | Nehir | not started | |
-| `choose-language.puml` | Nehir | not started | may be omitted |
+| `open-guest-interface.puml` | Nehir | approved | |
+| `create-request.puml` | Nehir | changes requested | Repeat `\|QRest\|` after `else (yes)`: "Return HTTP 201" is drawn in the Guest lane. Move the idempotencyKey check before "Create Request" (US-FORM-04, 4.2). Remove the second photo access note; scenario 3.4 is not part of this flow. Photo access also includes managers, admins and the guest of the room (D-FORM-2). |
+| `follow-request-status.puml` | Nehir | changes requested | Repeat `\|QRest\|` after `else (yes)`: "Send the new status" is drawn in the Guest lane. The stream stays open, so model the wait as a loop (`repeat ... repeat while`) instead of stopping after one event. |
+| `cancel-request.puml` | Nehir | changes requested | Repeat `\|QRest\|` after the inner `else (no)`: "Reject the forbidden transition with HTTP 409" is drawn in the Guest lane. The logic is correct. |
+| `rate-request.puml` | Nehir | changes requested | Add the room check: a request of another room is rejected with HTTP 403 (lifecycle guard "guest of the room"). Add the status check: a request that is not DONE is rejected with HTTP 409 (US-LC-09), as in `cancel-request.puml`. |
+| `choose-language.puml` | Nehir | changes requested | may be omitted. Remove "Open the QR link again" and "Use the saved language choice"; the first decision already covers scenario 1.4. For scenario 1.3, state that the entered text is kept. |
 | `suggest-triage.puml` | Abed | not started | |
 | `log-in-and-out.puml` | Azra | not started | may be omitted |
 | `see-request-queue.puml` | Azra | not started | |
