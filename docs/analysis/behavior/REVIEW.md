@@ -23,7 +23,7 @@ The two data models are checked with a shorter list, because they have no templa
 
 ## Status
 
-Updated on 2026-10-15 after the final check. "Format" is checked against the checklist above; "Requirements" is the check in [consistency.md](consistency.md), done by someone other than the owner.
+Updated on 2026-10-15 after the final check. Nisanur also reviewed the format of Azra's models; that review was not recorded in this file at the time, and Güney added this note afterwards. "Format" is checked against the checklist above; "Requirements" is the check in [consistency.md](consistency.md), done by someone other than the owner.
 
 | Model | Owner | Format | Requirements | Notes |
 |---|---|---|---|---|

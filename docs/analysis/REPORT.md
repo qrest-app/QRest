@@ -260,6 +260,8 @@ Mockup design starts in this phase, as the assignment asks. It continues through
 
 The charter, section 4, sets the rule for the project: the agent proposes and assists, team members decide, and every AI-generated change is reviewed by a person before it is merged.
 
-Every team member worked the same way in this phase. Each person took the decisions for their own artifacts (for example the entities and relations of the data model, the format of the behavioral models, which use cases to omit) and delegated the execution to their AI coding agent: drafting the PlantUML models, checking them against the requirement documents and preparing the review records. Each person reviewed the output before committing it.
+Every team member worked the same way in this phase. Each person took the decisions for their own artifacts (for example the entities and relations of the data model, the format of the behavioral models, which use cases to omit) and delegated the execution to their AI coding agent: drafting the PlantUML models, checking them against the requirement documents and preparing the review records. Each person read the output, corrected it where it was wrong or incomplete, and only then committed it.
+
+An example from this report: the first draft stated that Güney Tepeli had done the format review of the staff, management and administration models. When reading the draft he questioned this statement and found it was wrong, because Nisanur Kaptan had reviewed those models. The statement was corrected before the report was submitted.
 
 The reviews in section 4.1 add a second safeguard: no model reached this report without being checked by people other than its author, and those checks changed both models and requirements (section 4.2).
