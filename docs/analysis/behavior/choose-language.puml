@@ -1,3 +1,4 @@
+
 ' Use case:       Choose the language
 ' Actors:         Guest, none
 ' User stories:   US-I18N-01, US-I18N-02
@@ -22,10 +23,12 @@ if (Is a language choice already saved on this phone?) then (no)
     :Select English;
     note left: US-I18N-01, scenario 1.2
   else (yes)
+    |QRest|
     :Select Turkish;
     note right: US-I18N-01, scenario 1.1
   endif
 else (yes)
+  |QRest|
   :Restore the saved language choice;
   note right: US-I18N-01, scenario 1.4
 endif
@@ -36,6 +39,7 @@ endif
 if (Does the guest switch the language?) then (no)
   :Continue in the selected language;
 else (yes)
+  |Guest|
   :Choose Turkish or English;
   |QRest|
   :Apply the chosen language and remember it on this phone;
