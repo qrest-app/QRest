@@ -1,0 +1,85 @@
+' Use case:       none (the lifecycle is shared by all request use cases)
+' Actors:         Guest, Staff, Manager
+' User stories:   US-LC-01 to US-LC-11, US-AI-02
+' Precondition:   none
+' Postcondition:  the request is in RATED, CANCELLED or DONE
+' Entities:       Request, RequestHistory, Rating, Category
+' State changes:  all transitions of backend-request-lifecycle.md, section 3
+' Owner:          Nisanur
+'
+' Notation: event [guard] / action. "owner" is the staff member in
+' Request.assignedStaffId. Every transition, and every action marked
+' "history", writes one RequestHistory record with oldStatus, newStatus,
+' actorType, actorUserId (null for a guest) and createdAt, in the same
+' transaction as the change.
+
+@startuml
+!pragma layout smetana
+title QRest - Request lifecycle
+
+state CREATED : No owner. Shown in the queue of the category's department.
+state CREATED : change category [manager] / history
+state CREATED : change priority [staff of department or manager] / history
+
+state ASSIGNED : One owner, work not started.
+state ASSIGNED : reassign [manager, same department] / set assignedStaffId, history
+state ASSIGNED : change priority [staff of department or manager] / history
+
+state IN_PROGRESS : The owner is working on the request.
+state IN_PROGRESS : change priority [staff of department or manager] / history
+
+state DONE : Work finished. Waits for an optional rating.
+
+state RATED : Terminal. A Rating record exists.
+
+state CANCELLED : Terminal. Withdrawn before completion.
+
+[*] --> CREATED : submit [valid QR token of the room]\n/ create Request, history (oldStatus = null)
+
+CREATED --> ASSIGNED : claim [staff of the category's department]\n/ set assignedStaffId, set firstAssignedAt if null
+CREATED --> ASSIGNED : assign [manager]\n/ set assignedStaffId, set firstAssignedAt if null
+ASSIGNED --> CREATED : release [owner]\n/ clear assignedStaffId, keep firstAssignedAt
+
+ASSIGNED --> IN_PROGRESS : start [owner]\n/ set startedAt
+IN_PROGRESS --> DONE : complete [owner]\n/ set completedAt
+
+DONE --> RATED : rate [guest of the room, score 1..5,\nwithin 24 h of completedAt]\n/ create Rating
+
+CREATED --> CANCELLED : cancel [guest of the room or manager]\n/ set cancelledAt
+ASSIGNED --> CANCELLED : cancel [guest of the room or manager]\n/ set cancelledAt
+IN_PROGRESS --> CANCELLED : cancel [manager]\n/ set cancelledAt
+
+RATED --> [*]
+CANCELLED --> [*]
+DONE --> [*] : not rated
+
+note right of CREATED
+  The AI suggestion is stored in
+  suggestedCategoryId, suggestedStaffId and
+  suggestedPriority. It never assigns the
+  request (D-3).
+end note
+
+note left of ASSIGNED
+  Two claims at the same time: one wins,
+  the other gets HTTP 409 (US-LC-02, 2.3).
+  A released request can be claimed again.
+  firstAssignedAt keeps the first claim for
+  first response time (D-1, US-LC-10, 10.2).
+end note
+
+note bottom of IN_PROGRESS
+  SLA breach is not a state (D-4).
+  In CREATED, ASSIGNED and IN_PROGRESS the
+  request is breached when it is older than
+  slaTargetMinutes. The manager is alerted
+  once; slaAlertedAt is set (US-RT-06, 6.2).
+end note
+
+legend bottom
+  Every transition not drawn here is rejected with HTTP 409 (US-LC-09).
+  A drawn transition whose guard fails is rejected with HTTP 403,
+  except a rating score outside 1..5: HTTP 400 (US-LC-08, 8.2).
+endlegend
+
+@enduml
