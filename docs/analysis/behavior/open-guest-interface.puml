@@ -27,17 +27,42 @@ else (yes)
   |QRest|
   :Resolve the token to Room and return HTTP 200;
   note right: US-QR-01, scenario 1.1
-  :Read Requests whose Request.roomId belongs to the resolved Room;
-  :Hide requests in DONE, RATED or CANCELLED
-  for more than 24 hours;
-  note right
-    US-QR-01, scenario 1.1
-    US-QR-02, scenarios 2.2-2.4
-    Requests from other rooms are not returned.
-  end note
   |Guest|
-  :See the guest interface and eligible room requests;
-  stop
+  if (Does the guest request a specific Request by id?) then (yes)
+    :Read the Request by its id;
+    |QRest|
+    :Read the Request for the resolved Room by id;
+    :Check the Request status and finishedAt against the 24-hour visibility rule;
+    if (Is the Request eligible for guest access?) then (no)
+      :Reject reading the Request with HTTP 403;
+      note left
+        US-QR-02, scenario 2.3
+        The Request reached DONE, RATED or CANCELLED more than 24 hours ago.
+      end note
+      |Guest|
+      :See that the Request is forbidden;
+      stop
+    else (yes)
+      |QRest|
+      :Return the eligible Request;
+      |Guest|
+      :See the requested Request;
+      stop
+    endif
+  else (no)
+    |QRest|
+    :Read Requests whose Request.roomId belongs to the resolved Room;
+    :Hide requests in DONE, RATED or CANCELLED
+    for more than 24 hours;
+    note right
+      US-QR-01, scenario 1.1
+      US-QR-02, scenarios 2.2-2.4
+      Requests from other rooms are not returned.
+    end note
+    |Guest|
+    :See the guest interface and eligible room requests;
+    stop
+  endif
 endif
 
 @enduml
