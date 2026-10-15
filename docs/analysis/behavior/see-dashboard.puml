@@ -1,0 +1,65 @@
+' Use case:       See the dashboard
+' Actors:         Manager
+' User stories:   US-DASH-01, US-DASH-02, US-DASH-03, US-DASH-04, US-DASH-05, US-DASH-06
+' Precondition:   Manager is logged in.
+' Postcondition:  Requested dashboard metrics are displayed.
+' Entities:       Request, RequestHistory, Rating, Category, User
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - See the dashboard
+|Manager|
+start
+:Open dashboard with optional date range, category and staff filters;
+|QRest|
+if (Date range is valid?) then (no)
+  :Return HTTP 400;
+  note left: US-DASH-06, scenario 6.4
+  |Manager|
+  :See invalid date range;
+  stop
+else (yes)
+|QRest|
+:Apply date, category and staff filters together; use hotel local time;
+note right
+  US-DASH-06, scenario 6.1: include 1 and 2 October, exclude 3 October.
+  US-DASH-06, scenario 6.2: combine all selected filters.
+end note
+:When no filter is selected, use the last 7 days, all Categories and all staff;
+note right: US-DASH-06, scenario 6.5
+if (Any requests match the filters?) then (no)
+  :Show zero counts and no data for averages;
+  note right: US-DASH-06, scenario 6.3
+  |Manager|
+  :View filtered dashboard metrics;
+  stop
+else (yes)
+  |QRest|
+  :Calculate first response from Request.createdAt to the first ASSIGNED RequestHistory and resolution to the DONE RequestHistory;
+  note right: US-DASH-01, scenario 1.1: 2, 4, 6 minutes -> 4; 10, 20, 30 minutes -> 20.
+  :Exclude still-CREATED and cancelled Requests from both time averages;
+  note right: US-DASH-01, scenario 1.2.
+  :Count Requests by Category and creation hour, including cancelled requests;
+  note right
+    US-DASH-02, scenario 2.1: 5 housekeeping, 3 technical, 2 room service (10 total).
+    US-DASH-02, scenario 2.2: 23:30 hotel time -> hour 23.
+  end note
+  :Calculate average Rating and count;
+  note right
+    US-DASH-03, scenario 3.1: scores 5, 4, 3 -> average 4.0 from 3.
+    US-DASH-03, scenario 3.2: no ratings -> no data.
+  end note
+  :Show completed count, average time from claim to DONE and average Rating per staff member;
+  note right
+    US-DASH-04, scenario 4.1: A completed 4, B completed 1.
+    US-DASH-04, scenario 4.2: a released Request counts only for its final completer.
+  end note
+  :Calculate the SLA breach rate for DONE and still-open Requests against Request.slaTargetMinutes;
+  note right: US-DASH-05, scenario 5.1: 2 breached out of 10 -> 20%, shown as 2 of 10.
+  |Manager|
+  :View filtered dashboard metrics;
+  stop
+endif
+endif
+@enduml

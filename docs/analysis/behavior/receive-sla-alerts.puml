@@ -1,0 +1,30 @@
+' Use case:       Receive SLA alerts
+' Actors:         Manager
+' User stories:   US-LC-11, US-RT-06
+' Precondition:   Manager is connected; an open Request has exceeded its Request.slaTargetMinutes.
+' Postcondition:  The Request is reported as breached without changing status; at most one Manager alert is sent.
+' Entities:       Request, User
+' State changes:  none (SLA breach is not a RequestStatus)
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Receive SLA alerts
+|Manager|
+start
+:Stay connected for SLA alerts;
+|QRest|
+:When a CREATED, ASSIGNED or IN_PROGRESS Request exceeds its Request.slaTargetMinutes (for example, 31 minutes old with a 30-minute target), report it as breached and leave its status unchanged;
+note right: US-LC-11, scenario 11.1
+if (Request.slaAlertedAt is null?) then (yes)
+  :Set Request.slaAlertedAt and send one "SLA breached" event to the connected Manager within 60 seconds;
+  note right: US-RT-06, scenario 6.1
+  |Manager|
+  :Receive the SLA alert;
+  stop
+else (no)
+  |QRest|
+  :Do not send another alert;
+  note left: US-RT-06, scenario 6.2
+  stop
+endif
+@enduml

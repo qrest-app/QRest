@@ -1,0 +1,62 @@
+' Use case:       Manage staff accounts
+' Actors:         Admin
+' User stories:   US-ADMIN-02
+' Precondition:   Admin is logged in.
+' Postcondition:  User account is created, password-reset, role-changed or deactivated.
+' Entities:       User, Department, Request
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Manage staff accounts
+|Admin|
+start
+:Enter username, role, department if Staff, and first password;
+|QRest|
+if (Creation details valid?) then (no)
+  :Return HTTP 409 or HTTP 400;
+  note left
+    US-ADMIN-02, scenario 2.2: 409 for a duplicate username.
+    US-ADMIN-02, scenario 2.3: 400 when a Staff account has no department.
+  end note
+  |Admin|
+  :See validation error;
+  stop
+else (yes)
+  |QRest|
+  :Create the User account; the new Staff member can log in and sees the queue of their department;
+  note right: US-ADMIN-02, scenario 2.1
+  |Admin|
+  :See the new account;
+  :Set a new password for a staff account;
+  |QRest|
+  :Make the new password work and the old one fail;
+  note right: US-ADMIN-02, scenario 2.6
+  |Admin|
+  :Change an account role or deactivate Staff;
+  |QRest|
+  if (Account safeguard violated?) then (yes)
+    :Return HTTP 409 with the account-specific reason;
+    note left
+      US-ADMIN-02, scenario 2.5:
+      name the ASSIGNED/IN_PROGRESS Requests.
+      US-ADMIN-02, scenario 2.7:
+      protect the only active Admin from deactivation or role change.
+    end note
+    |Admin|
+    :See protection error;
+    stop
+  else (no)
+    |QRest|
+    :Save the allowed account change;
+    note right
+      US-ADMIN-02, scenario 2.4:
+      for Staff deactivation, set User.isActive=false,
+      prevent login, retain completed Requests for metrics.
+    end note
+    |Admin|
+    :See the account change confirmation;
+    stop
+  endif
+endif
+@enduml

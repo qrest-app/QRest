@@ -1,0 +1,22 @@
+' Use case:       Reassign a request
+' Actors:         Manager
+' User stories:   US-LC-05
+' Precondition:   Manager is logged in; request is ASSIGNED.
+' Postcondition:  Request remains ASSIGNED to the new staff member of the same department.
+' Entities:       Request, Category, User, RequestHistory
+' State changes:  none (only the owner changes, D-5)
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Reassign a request
+|Manager|
+start
+:Select an ASSIGNED request owned by staff member A and choose staff member B of the same department;
+|QRest|
+:Set Request.assignedStaffId to B; keep status ASSIGNED;
+:Write one RequestHistory record with oldAssignedStaffId and newAssignedStaffId;
+note right: US-LC-05, scenario 5.1
+|Manager|
+:See the new owner;
+stop
+@enduml

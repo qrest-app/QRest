@@ -1,0 +1,38 @@
+' Use case:       Start and complete a request
+' Actors:         Staff
+' User stories:   US-LC-03
+' Precondition:   Staff is logged in; request is ASSIGNED or IN_PROGRESS.
+' Postcondition:  Request is IN_PROGRESS or DONE.
+' Entities:       Request, RequestHistory
+' State changes:  ASSIGNED -> IN_PROGRESS; IN_PROGRESS -> DONE
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Start and complete a request
+|Staff|
+start
+:Choose an ASSIGNED request to start;
+|QRest|
+:Check request owner;
+if (Actor is the owner?) then (no)
+  :Return HTTP 403; leave status ASSIGNED;
+  note left: US-LC-03, scenario 3.3
+  |Staff|
+  :See access error;
+  stop
+else (yes)
+  |QRest|
+  :Set Request.status ASSIGNED -> IN_PROGRESS; set Request.startedAt;
+  :Write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+  note right: US-LC-03, scenario 3.1; US-LC-10
+  |Staff|
+  :Complete the IN_PROGRESS request owned by self;
+  |QRest|
+  :Set Request.status IN_PROGRESS -> DONE; set Request.completedAt;
+  :Write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+  note right: US-LC-03, scenario 3.2; US-LC-10
+  |Staff|
+  :See the request leave the active queue;
+  stop
+endif
+@enduml
