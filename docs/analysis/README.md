@@ -26,3 +26,4 @@ Order: the entity names (Zeynep) and the template (Nisanur) come first. The mode
 * **One file per model.** Each person edits only their own files, so pushes do not conflict.
 * **Consistency:** a model must not contradict the requirement documents. Use the entity names of the data model and the state names of [backend-request-lifecycle.md](../requirements/backend-request-lifecycle.md).
 * **Branch:** `analysis_work`. Run `git pull --rebase` before every push.
+* **Reviews:** submit a review as a pull request review on GitHub (comments on lines, then Approve or Request changes). A review that is not on GitHub is not on record.

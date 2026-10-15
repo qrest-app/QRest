@@ -2,6 +2,8 @@
 
 Owner: Nisanur. Every model is checked against this list before Güney builds the images and the report. A model is approved when every item is "yes".
 
+From now on a review is submitted as a pull request review on GitHub, so that it stays on record with its author and date. This file keeps the checklist and the summary of the results.
+
 ## Checklist
 
 1. **Template:** the file starts from [TEMPLATE.puml](TEMPLATE.puml), every header line is filled in and the "How to use" lines are deleted.
@@ -23,7 +25,7 @@ The two data models are checked with a shorter list, because they have no templa
 
 ## Status
 
-Updated on 2026-10-15 after the final check. Nisanur also reviewed the format of Azra's models; that review was not recorded in this file at the time, and Güney added this note afterwards. "Format" is checked against the checklist above; "Requirements" is the check in [consistency.md](consistency.md), done by someone other than the owner.
+Updated on 2026-10-15 after the final check. The format review of Azra's models was done by Nisanur on [pull request #5](https://github.com/Guney-Tepeli/QRest/pull/5) (approved on 2026-10-15, after the final check). Her optional comment on `see-request-queue.puml` was applied: each path now ends in its own lane. "Format" is checked against the checklist above; "Requirements" is the check in [consistency.md](consistency.md), done by someone other than the owner.
 
 | Model | Owner | Format | Requirements | Notes |
 |---|---|---|---|---|
@@ -38,7 +40,7 @@ Updated on 2026-10-15 after the final check. Nisanur also reviewed the format of
 | `choose-language.puml` | Nehir | approved | passed | Requested changes made |
 | `suggest-triage.puml` | Abed | approved | passed | Requirements check done by Güney, not by the owner |
 | `log-in-and-out.puml` | Azra | omitted | n/a | may be omitted |
-| `see-request-queue.puml` | Azra | approved | passed | |
+| `see-request-queue.puml` | Azra | approved | passed | End node moved into each path's lane (PR #5 comment) |
 | `claim-or-release-request.puml` | Azra | approved | passed | US-LC-10 added to the header in the final check |
 | `start-and-complete-request.puml` | Azra | approved | passed | US-LC-10 added to the header in the final check |
 | `change-priority.puml` | Azra | approved | passed | Note added: a manager takes the same steps (US-AI-02 2.4) |

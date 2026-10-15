@@ -217,7 +217,7 @@ Every model went through three checks, each by someone other than its owner:
 
 | Check | What it covers | Done by | Record |
 |---|---|---|---|
-| Format review | Template, names, lanes, state changes, HTTP codes, rendering | Nisanur Kaptan | [REVIEW.md](behavior/REVIEW.md) |
+| Format review | Template, names, lanes, state changes, HTTP codes, rendering | Nisanur Kaptan | [REVIEW.md](behavior/REVIEW.md); for the staff, management and administration models the review on [pull request #5](https://github.com/Guney-Tepeli/QRest/pull/5) |
 | Requirements check | Every scenario of the listed user stories appears in the model, and the model adds no rule | Abed Bikbachi; the triage model by Güney Tepeli | [consistency.md](behavior/consistency.md) |
 | Final check | All diagrams render; second pass over names, lanes and headers | Güney Tepeli | [REVIEW.md](behavior/REVIEW.md), status table |
 
@@ -235,6 +235,7 @@ Consistency works in both directions: a model can be wrong, and a requirement ca
 * Format review: system steps drawn in an actor lane (a PlantUML rule: a branch continues in the lane where the previous branch ended), a live stream drawn as one event instead of a loop, missing room and status checks in `rate-request.puml`. A lane rule was added to the template.
 * Requirements check: the read-by-id half of US-QR-02 scenario 2.3 was missing in `open-guest-interface.puml`.
 * Data model review: enumeration values added, state names used in the domain model.
+* Pull request review: the end node of `see-request-queue.puml` moved into each path's lane.
 * Final check: US-LC-10 added to three headers, the manager path noted in `change-priority.puml`, the file-format decision fixed in `print-qr-codes.puml`, the account wording fixed in `manage-staff-accounts.puml`, and the network error moved to the Guest lane in `create-request.puml`.
 
 ### 4.3 Coverage
@@ -262,6 +263,6 @@ The charter, section 4, sets the rule for the project: the agent proposes and as
 
 Every team member worked the same way in this phase. Each person took the decisions for their own artifacts (for example the entities and relations of the data model, the format of the behavioral models, which use cases to omit) and delegated the execution to their AI coding agent: drafting the PlantUML models, checking them against the requirement documents and preparing the review records. Each person read the output, corrected it where it was wrong or incomplete, and only then committed it.
 
-An example from this report: the first draft stated that Güney Tepeli had done the format review of the staff, management and administration models. When reading the draft he questioned this statement and found it was wrong, because Nisanur Kaptan had reviewed those models. The statement was corrected before the report was submitted.
+An example from this report: the first draft of this section described only how Güney Tepeli used AI, because the agent had no information about the others. He noticed the gap when reading the draft, asked every team member how they had worked, and the section was rewritten from their answers. Some commits also record the AI agent as co-author, so the use of AI is visible in the repository history as well.
 
 The reviews in section 4.1 add a second safeguard: no model reached this report without being checked by people other than its author, and those checks changed both models and requirements (section 4.2).
