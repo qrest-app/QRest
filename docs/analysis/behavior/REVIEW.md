@@ -34,7 +34,7 @@ The two data models are checked with a shorter list, because they have no templa
 | `cancel-request.puml` | Nehir | changes requested | Repeat `\|QRest\|` after the inner `else (no)`: "Reject the forbidden transition with HTTP 409" is drawn in the Guest lane. The logic is correct. |
 | `rate-request.puml` | Nehir | changes requested | Add the room check: a request of another room is rejected with HTTP 403 (US-LC-08, 8.4). Add the status check: a request that is not DONE is rejected with HTTP 409 (US-LC-09), as in `cancel-request.puml`. |
 | `choose-language.puml` | Nehir | changes requested | may be omitted. Remove "Open the QR link again" and "Use the saved language choice"; the first decision already covers scenario 1.4. For scenario 1.3, state that the entered text is kept. |
-| `suggest-triage.puml` | Abed | not started | |
+| `suggest-triage.puml` | Abed | format approved | Format checked: template, names, lanes, render. The requirements check is still open, and someone other than Abed should do it, because he owns this model. Uses the TriageSource values LLM, RULES and NONE (see open questions). |
 | `log-in-and-out.puml` | Azra | not started | may be omitted |
 | `see-request-queue.puml` | Azra | not started | |
 | `claim-or-release-request.puml` | Azra | not started | |
@@ -50,7 +50,9 @@ The two data models are checked with a shorter list, because they have no templa
 | `manage-categories.puml` | Azra | not started | |
 | `print-qr-codes.puml` | Azra | not started | |
 
-## Open questions for the data model
+## Open questions
 
 * The ER diagram names the enums `RequestStatus`, `RequestPriority`, `ActorType` and `TriageSource`, but not their values. `RequestStatus` must have exactly the six states of the lifecycle.
+* `suggest-triage.puml` uses the `TriageSource` values `LLM`, `RULES` and `NONE`. The ER diagram should list the same values.
+* `create-request.puml` and `suggest-triage.puml` both describe storing the suggestion and setting `Request.priority`. One model should own these steps; the other should only reference it.
 * The note on `Request` in the domain model says "classified" and "processed". These are not states. Using the state names avoids confusion.

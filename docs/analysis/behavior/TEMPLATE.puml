@@ -17,6 +17,9 @@
 '     Admin, AI model) and one lane named QRest for the system. Do not split
 '     QRest into frontend, backend or database; that is the job of the
 '     Software Design phase.
+'   * Repeat the lane after every "else": a branch continues in the lane
+'     where the previous branch ended, so without "|QRest|" a system step
+'     is drawn in the actor's lane.
 '   * Names: entity and field names exactly as in ../data/er-diagram.puml
 '     (Request, Room, RequestHistory, assignedStaffId, ...). Request states
 '     exactly as in ../../requirements/backend-request-lifecycle.md
