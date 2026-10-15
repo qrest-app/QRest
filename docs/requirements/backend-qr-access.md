@@ -57,7 +57,7 @@ As a **guest**, I want **my requests to belong to my room automatically**, so th
   When a guest with the room 101 token lists requests  
   Then the request is returned
 
-Cancelling and rating a request of another room are covered in [backend-request-lifecycle.md](backend-request-lifecycle.md), scenario 6.3.
+Cancelling and rating a request of another room are covered in [backend-request-lifecycle.md](backend-request-lifecycle.md), scenarios 6.3 and 8.4.
 
 ### US-QR-03. Generate the QR token of a room
 
