@@ -1,0 +1,43 @@
+' Use case:       Open the guest interface with the room QR code
+' Actors:         Guest, none
+' User stories:   US-QR-01, US-QR-02
+' Precondition:   The guest has opened the QR link for a room.
+' Postcondition:  The guest interface shows only eligible requests for the room.
+' Entities:       Room, Request
+' State changes:  none
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Open the guest interface with the room QR code
+
+|Guest|
+start
+:Open the room QR link;
+
+|QRest|
+:Validate the HMAC signature and resolve the room;
+if (Is the token valid and does the room exist?) then (no)
+  :Reject the token with HTTP 401;
+  note left: US-QR-01, scenarios 1.2-1.4
+  |Guest|
+  :See that the room link is invalid;
+  stop
+else (yes)
+  |QRest|
+  :Resolve the token to Room and return HTTP 200;
+  note right: US-QR-01, scenario 1.1
+  :Read Requests whose Request.roomId belongs to the resolved Room;
+  :Hide requests in DONE, RATED or CANCELLED
+  for more than 24 hours;
+  note right
+    US-QR-01, scenario 1.1
+    US-QR-02, scenarios 2.2-2.4
+    Requests from other rooms are not returned.
+  end note
+  |Guest|
+  :See the guest interface and eligible room requests;
+  stop
+endif
+
+@enduml

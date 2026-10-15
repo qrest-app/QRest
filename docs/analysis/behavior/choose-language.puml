@@ -1,0 +1,58 @@
+' Use case:       Choose the language
+' Actors:         Guest, none
+' User stories:   US-I18N-01, US-I18N-02
+' Precondition:   The guest opens the interface on a phone.
+' Postcondition:  All guest-facing interface text uses the selected language.
+' Entities:       Category
+' State changes:  none
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Choose the language
+
+|Guest|
+start
+:Open the QR link;
+
+|QRest|
+if (Is a language choice already saved on this phone?) then (no)
+  :Read the phone's browser language;
+  if (Is the browser language Turkish?) then (no)
+    :Select English;
+    note left: US-I18N-01, scenario 1.2
+  else (yes)
+    :Select Turkish;
+    note right: US-I18N-01, scenario 1.1
+  endif
+else (yes)
+  :Restore the saved language choice;
+  note right: US-I18N-01, scenario 1.4
+endif
+
+|Guest|
+:See the interface in the selected language;
+:Optionally enter some request details;
+if (Does the guest switch the language?) then (no)
+  :Continue in the selected language;
+else (yes)
+  :Choose Turkish or English;
+  |QRest|
+  :Apply the chosen language and remember it on this phone;
+  note right: US-I18N-01, scenario 1.3
+  |Guest|
+  :See the same form text in the new language;
+  note right: US-I18N-01, scenario 1.3; keep all text already entered in the form
+endif
+
+|QRest|
+:Show category names and messages in the selected language;
+note right
+  US-I18N-02, scenario 2.1: Turkish and English catalogs
+  have the same non-empty keys.
+  US-I18N-02, scenarios 2.2-2.3: Category.nameTR,
+  Category.nameEN and error messages use the selected language.
+end note
+stop
+
+@enduml
