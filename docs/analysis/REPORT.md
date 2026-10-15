@@ -213,11 +213,11 @@ The assignment allows very obvious use cases to be left out. Two were left out:
 
 ### 4.1 How consistency was checked
 
-Every model was checked by at least two people other than its owner:
+Every model went through three checks, each by someone other than its owner:
 
 | Check | What it covers | Done by | Record |
 |---|---|---|---|
-| Format review | Template, names, lanes, state changes, HTTP codes, rendering | Nisanur Kaptan (data, guest and triage models); Güney Tepeli in the final check (staff, management and administration models) | [REVIEW.md](behavior/REVIEW.md) |
+| Format review | Template, names, lanes, state changes, HTTP codes, rendering | Nisanur Kaptan | [REVIEW.md](behavior/REVIEW.md) |
 | Requirements check | Every scenario of the listed user stories appears in the model, and the model adds no rule | Abed Bikbachi; the triage model by Güney Tepeli | [consistency.md](behavior/consistency.md) |
 | Final check | All diagrams render; second pass over names, lanes and headers | Güney Tepeli | [REVIEW.md](behavior/REVIEW.md), status table |
 
@@ -258,4 +258,8 @@ Mockup design starts in this phase, as the assignment asks. It continues through
 
 ## 7. Use of AI
 
-The charter, section 4, sets the rule for the project: the agent proposes and assists, team members decide, and every AI-generated change is reviewed by a person before it is merged. In this phase every model was reviewed twice by people other than its author (section 4.1). For the final check, images and this report, Güney Tepeli took the decisions and used his AI coding agent to carry out the checks, render the diagrams and draft the report, and reviewed the output before each commit.
+The charter, section 4, sets the rule for the project: the agent proposes and assists, team members decide, and every AI-generated change is reviewed by a person before it is merged.
+
+Every team member worked the same way in this phase. Each person took the decisions for their own artifacts (for example the entities and relations of the data model, the format of the behavioral models, which use cases to omit) and delegated the execution to their AI coding agent: drafting the PlantUML models, checking them against the requirement documents and preparing the review records. Each person reviewed the output before committing it.
+
+The reviews in section 4.1 add a second safeguard: no model reached this report without being checked by people other than its author, and those checks changed both models and requirements (section 4.2).
