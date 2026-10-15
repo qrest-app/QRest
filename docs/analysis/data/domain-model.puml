@@ -40,9 +40,15 @@ note bottom of Guest
 end note
 
 note bottom of Request
-  A request may be classified,
-  assigned, processed, completed,
-  rated or cancelled.
+  RequestStatus values:
+  CREATED, ASSIGNED, IN_PROGRESS,
+  DONE, RATED, CANCELLED.
+
+  Normal lifecycle:
+  CREATED -> ASSIGNED -> IN_PROGRESS
+  -> DONE -> RATED.
+
+  Cancellation is also supported.
 end note
 
 @enduml

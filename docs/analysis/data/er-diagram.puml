@@ -98,6 +98,41 @@ entity "RefreshToken" as RefreshToken {
   * createdAt : DateTime
 }
 
+enum UserRole {
+  STAFF
+  MANAGER
+  ADMIN
+}
+
+enum RequestStatus {
+  CREATED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  RATED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ActorType {
+  GUEST
+  STAFF
+  MANAGER
+  ADMIN
+  SYSTEM
+}
+
+enum TriageSource {
+  LLM
+  RULES
+  NONE
+}
+
 Department ||--o{ Category : contains
 Department |o--o{ User : includes
 
