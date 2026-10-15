@@ -30,11 +30,11 @@ else (yes)
   note right: US-QR-03, scenario 3.1
   :Use the guest-interface address of the environment in each guest link;
   note right: US-ADMIN-04, scenario 4.3
-  if (One Room as PNG?) then (no)
+  if (Is PNG requested?) then (no)
     :Generate one PDF page per Room with its QR code and readable room number;
     note left: US-ADMIN-04, scenario 4.2
   else (yes)
-    :Generate a PNG that decodes to the guest link of that Room;
+    :Generate a PNG for each selected Room that decodes to its guest link;
     note right: US-ADMIN-04, scenario 4.1
   endif
   |Admin|

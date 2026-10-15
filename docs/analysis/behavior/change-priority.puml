@@ -12,6 +12,7 @@ title QRest - Change the priority
 |Staff|
 start
 :Open the request queue of the department;
+note right: A Manager can take the same steps for any department (US-AI-02, scenario 2.4).
 |QRest|
 :Show the Request with the HIGH priority applied at creation above NORMAL and LOW Requests;
 note right: US-AI-02, scenario 2.1

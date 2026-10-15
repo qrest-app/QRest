@@ -1,6 +1,6 @@
 ' Use case:       Cancel any open request
 ' Actors:         Manager
-' User stories:   US-LC-07, US-LC-09
+' User stories:   US-LC-07, US-LC-09, US-LC-10
 ' Precondition:   Manager is logged in; request is CREATED, ASSIGNED or IN_PROGRESS.
 ' Postcondition:  Request is CANCELLED.
 ' Entities:       Request, RequestHistory

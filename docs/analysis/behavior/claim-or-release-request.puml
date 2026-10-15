@@ -1,6 +1,6 @@
 ' Use case:       Claim or release a request
 ' Actors:         Staff
-' User stories:   US-LC-02, US-LC-04
+' User stories:   US-LC-02, US-LC-04, US-LC-10
 ' Precondition:   Staff is logged in; request is CREATED to claim or ASSIGNED to release.
 ' Postcondition:  Request is assigned to the staff member or returned to CREATED without an owner.
 ' Entities:       Request, Category, User, RequestHistory

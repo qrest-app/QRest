@@ -33,7 +33,7 @@ else (yes)
   :Make the new password work and the old one fail;
   note right: US-ADMIN-02, scenario 2.6
   |Admin|
-  :Change an account role or deactivate Staff;
+  :Change the role of an account or deactivate an account;
   |QRest|
   if (Account safeguard violated?) then (yes)
     :Return HTTP 409 with the account-specific reason;

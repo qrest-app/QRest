@@ -23,36 +23,40 @@ The two data models are checked with a shorter list, because they have no templa
 
 ## Status
 
-| Model | Owner | Status | Notes |
-|---|---|---|---|
-| `../data/domain-model.puml` | Zeynep | pushed, not reviewed | see open questions below |
-| `../data/er-diagram.puml` | Zeynep | pushed, not reviewed | see open questions below |
-| `request-lifecycle.puml` | Nisanur | waiting for review by Abed | |
-| `open-guest-interface.puml` | Nehir | approved | |
-| `create-request.puml` | Nehir | changes requested | Repeat `\|QRest\|` after `else (yes)`: "Return HTTP 201" is drawn in the Guest lane. Move the idempotencyKey check before "Create Request" (US-FORM-04, 4.2). Remove the second photo access note; scenario 3.4 is not part of this flow. Photo access also includes managers, admins and the guest of the room (D-FORM-2). |
-| `follow-request-status.puml` | Nehir | changes requested | Repeat `\|QRest\|` after `else (yes)`: "Send the new status" is drawn in the Guest lane. The stream stays open, so model the wait as a loop (`repeat ... repeat while`) instead of stopping after one event. |
-| `cancel-request.puml` | Nehir | changes requested | Repeat `\|QRest\|` after the inner `else (no)`: "Reject the forbidden transition with HTTP 409" is drawn in the Guest lane. The logic is correct. |
-| `rate-request.puml` | Nehir | changes requested | Add the room check: a request of another room is rejected with HTTP 403 (US-LC-08, 8.4). Add the status check: a request that is not DONE is rejected with HTTP 409 (US-LC-09), as in `cancel-request.puml`. |
-| `choose-language.puml` | Nehir | changes requested | may be omitted. Remove "Open the QR link again" and "Use the saved language choice"; the first decision already covers scenario 1.4. For scenario 1.3, state that the entered text is kept. |
-| `suggest-triage.puml` | Abed | format approved | Format checked: template, names, lanes, render. The requirements check is still open, and someone other than Abed should do it, because he owns this model. Uses the TriageSource values LLM, RULES and NONE (see open questions). |
-| `log-in-and-out.puml` | Azra | not started | may be omitted |
-| `see-request-queue.puml` | Azra | not started | |
-| `claim-or-release-request.puml` | Azra | not started | |
-| `start-and-complete-request.puml` | Azra | not started | |
-| `change-priority.puml` | Azra | not started | |
-| `reassign-request.puml` | Azra | not started | |
-| `cancel-open-request.puml` | Azra | not started | |
-| `correct-category.puml` | Azra | not started | |
-| `see-dashboard.puml` | Azra | not started | |
-| `receive-sla-alerts.puml` | Azra | not started | |
-| `manage-rooms.puml` | Azra | not started | may be omitted |
-| `manage-staff-accounts.puml` | Azra | not started | |
-| `manage-categories.puml` | Azra | not started | |
-| `print-qr-codes.puml` | Azra | not started | |
+Updated on 2026-10-15 after the final check. "Format" is checked against the checklist above; "Requirements" is the check in [consistency.md](consistency.md), done by someone other than the owner.
+
+| Model | Owner | Format | Requirements | Notes |
+|---|---|---|---|---|
+| `../data/domain-model.puml` | Zeynep | approved | n/a | Request note now uses the state names |
+| `../data/er-diagram.puml` | Zeynep | approved | n/a | Enum values listed; `RequestStatus` has the six states, `TriageSource` matches `suggest-triage.puml` |
+| `request-lifecycle.puml` | Nisanur | approved | passed | |
+| `open-guest-interface.puml` | Nehir | approved | passed | Read-by-id branch of US-QR-02 2.3 added |
+| `create-request.puml` | Nehir | approved | passed | Requested changes made; network error moved to the Guest lane in the final check |
+| `follow-request-status.puml` | Nehir | approved | passed | Requested changes made (lanes, loop) |
+| `cancel-request.puml` | Nehir | approved | passed | Requested change made (lane) |
+| `rate-request.puml` | Nehir | approved | passed | Room check (US-LC-08 8.4) and status check (409) added |
+| `choose-language.puml` | Nehir | approved | passed | Requested changes made |
+| `suggest-triage.puml` | Abed | approved | passed | Requirements check done by Güney, not by the owner |
+| `log-in-and-out.puml` | Azra | omitted | n/a | may be omitted |
+| `see-request-queue.puml` | Azra | approved | passed | |
+| `claim-or-release-request.puml` | Azra | approved | passed | US-LC-10 added to the header in the final check |
+| `start-and-complete-request.puml` | Azra | approved | passed | US-LC-10 added to the header in the final check |
+| `change-priority.puml` | Azra | approved | passed | Note added: a manager takes the same steps (US-AI-02 2.4) |
+| `reassign-request.puml` | Azra | approved | passed | |
+| `cancel-open-request.puml` | Azra | approved | passed | US-LC-10 added to the header in the final check |
+| `correct-category.puml` | Azra | approved | passed | |
+| `see-dashboard.puml` | Azra | approved | passed | |
+| `receive-sla-alerts.puml` | Azra | approved | passed | |
+| `manage-rooms.puml` | Azra | omitted | n/a | may be omitted |
+| `manage-staff-accounts.puml` | Azra | approved | passed | Role change and deactivation apply to any account (US-ADMIN-02 2.7), wording fixed in the final check |
+| `manage-categories.puml` | Azra | approved | passed | |
+| `print-qr-codes.puml` | Azra | approved | passed | Decision now asks for the file format, not the number of rooms (US-ADMIN-04) |
 
 ## Open questions
 
-* The ER diagram names the enums `RequestStatus`, `RequestPriority`, `ActorType` and `TriageSource`, but not their values. `RequestStatus` must have exactly the six states of the lifecycle.
-* `suggest-triage.puml` uses the `TriageSource` values `LLM`, `RULES` and `NONE`. The ER diagram should list the same values.
-* `create-request.puml` and `suggest-triage.puml` both describe storing the suggestion and setting `Request.priority`. One model should own these steps; the other should only reference it.
-* The note on `Request` in the domain model says "classified" and "processed". These are not states. Using the state names avoids confusion.
+All open questions of this file are resolved:
+
+* Enum values are listed in the ER diagram, and `RequestStatus` has exactly the six lifecycle states.
+* `TriageSource` values in the ER diagram are `LLM`, `RULES` and `NONE`, as in `suggest-triage.puml`.
+* `create-request.puml` references `suggest-triage.puml` for storing the suggestion and setting the priority; only the triage model owns these steps.
+* The Request note in the domain model uses the state names.

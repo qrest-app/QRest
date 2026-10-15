@@ -72,7 +72,8 @@ else (yes)
       US-LC-01, scenarios 1.1-1.2
     end note
     if (Did the guest receive a successful response?) then (no)
-      :Show a network error; keep the entered category and description;
+      |Guest|
+      :See a network error; keep the entered category and description;
       note left: US-FORM-04, scenario 4.3
       |Guest|
       :Retry the form with the same Request.idempotencyKey;

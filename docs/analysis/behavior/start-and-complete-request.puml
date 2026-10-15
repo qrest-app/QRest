@@ -1,6 +1,6 @@
 ' Use case:       Start and complete a request
 ' Actors:         Staff
-' User stories:   US-LC-03
+' User stories:   US-LC-03, US-LC-10
 ' Precondition:   Staff is logged in; request is ASSIGNED or IN_PROGRESS.
 ' Postcondition:  Request is IN_PROGRESS or DONE.
 ' Entities:       Request, RequestHistory
