@@ -16,7 +16,7 @@ omitted" models are intentionally absent (allowed by the team lead).
 | Model | Owner | Listed stories | Requirements check |
 |---|---|---|---|
 | `request-lifecycle.puml` | Nisanur | US-LC-01..11, US-AI-02 | PASS (full trace below) |
-| `open-guest-interface.puml` | Nehir | US-QR-01, US-QR-02 | PASS — 2 minor notes |
+| `open-guest-interface.puml` | Nehir | US-QR-01, US-QR-02 | PASS (2.3 read-by-id note resolved 2026-10-15) |
 | `create-request.puml` | Nehir | US-FORM-01..04, US-LC-01, US-QR-02 | PASS |
 | `follow-request-status.puml` | Nehir | US-RT-04 | PASS |
 | `cancel-request.puml` | Nehir | US-LC-06 (+US-LC-09) | PASS |
@@ -40,11 +40,10 @@ omitted" models are intentionally absent (allowed by the team lead).
 
 ## Minor notes (not blockers)
 
-1. **`open-guest-interface.puml`, US-QR-02 scenario 2.3 — the "read by id" half is
-   not modeled.** The model hides finished requests older than 24 h from the
-   *list*, but scenario 2.3 also says reading such a request *by its id* returns
-   HTTP 403. There is no "read request by id" use case, so this half of 2.3 is
-   not drawn anywhere. Low severity; worth a one-line note or a small branch.
+1. **RESOLVED (2026-10-15).** `open-guest-interface.puml`, US-QR-02 scenario 2.3 —
+   the "read by id" half is now modeled: a read-by-id branch rejects a hidden
+   (finished > 24 h) request with HTTP 403 (note tagged US-QR-02, scenario 2.3).
+   Both halves of 2.3 are covered.
 2. **US-QR-02 is split across two models** — `open-guest-interface.puml` covers
    2.2–2.4, `create-request.puml` covers 2.1 (room taken from the token, not the
    body). Correct division; together they cover all four scenarios.
