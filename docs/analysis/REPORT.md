@@ -246,7 +246,7 @@ Consistency works in both directions: a model can be wrong, and a requirement ca
 
 ## 5. Frontend mockups
 
-The assignment asks the team to start the mockup design in this phase. The first version of the screens is below; the design continues throughout the project. The images are in [`docs/analysis/mockups/`](mockups). Owners follow the charter roles: Nehir Artut for the guest interface, Azra Bilgili for the staff, manager and admin screens.
+The assignment asks the team to start the mockup design in this phase. The first version of the screens is below; the design continues throughout the project. All mockup images are in the [`docs/analysis/mockups/`](mockups) folder. Owners follow the charter roles: Nehir Artut for the guest interface, Azra Bilgili for the staff, manager and admin screens.
 
 | Screen | Use cases | User stories | Owner |
 |---|---|---|---|
@@ -259,10 +259,14 @@ The assignment asks the team to start the mockup design in this phase. The first
 | [07 Rooms](mockups/07-admin-rooms.png) | Manage rooms | US-ADMIN-01 | Azra |
 | [08 Categories](mockups/08-admin-categories.png) | Manage categories | US-ADMIN-03, US-ADMIN-05 | Azra |
 | [09 QR codes](mockups/09-admin-qr-codes.png) | Print room QR codes | US-QR-03, US-ADMIN-04 | Azra |
+| [10 Staff login](mockups/10-staff-login.png) | Log in and log out | US-AUTH-01, US-AUTH-02 | Azra |
+| [11 Staff accounts](mockups/11-admin-staff-accounts.png) | Manage staff accounts | US-ADMIN-02, US-ADMIN-05, US-AUTH-05 | Azra |
 
 "Manage rooms" has a screen although its behavioral model was omitted (section 3.4): the flow is simple enough to leave out of the models, but the admin still needs the screen.
 
-Screens not drawn yet: the cancel button on a request that has not started (US-LC-06, 6.1), the login screen (US-AUTH-01) and staff account management (US-ADMIN-02). They are the next mockups.
+All four guest screens and the category screen use the same category list (Housekeeping, Technical, Room service, Reception), because the guest form shows the categories the admin has defined.
+
+One screen is not drawn yet: the cancel button on a request that has not started (US-LC-06, 6.1). It is tracked in [issue #6](https://github.com/Guney-Tepeli/QRest/issues/6) together with the rest of the mockup work, which continues through the project.
 
 ### Guest interface
 
@@ -285,6 +289,10 @@ Screens not drawn yet: the cancel button on a request that has not started (US-L
 ![Categories](mockups/08-admin-categories.png)
 
 ![QR codes](mockups/09-admin-qr-codes.png)
+
+![Staff login](mockups/10-staff-login.png)
+
+![Staff accounts](mockups/11-admin-staff-accounts.png)
 
 ## 6. Open items
 
