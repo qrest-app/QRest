@@ -246,7 +246,45 @@ Consistency works in both directions: a model can be wrong, and a requirement ca
 
 ## 5. Frontend mockups
 
-Mockup design starts in this phase, as the assignment asks. It continues throughout the project and is not part of this deliverable. Owners follow the charter roles: Nehir Artut for the guest interface, Azra Bilgili for the staff and admin dashboard.
+The assignment asks the team to start the mockup design in this phase. The first version of the screens is below; the design continues throughout the project. The images are in [`docs/analysis/mockups/`](mockups). Owners follow the charter roles: Nehir Artut for the guest interface, Azra Bilgili for the staff, manager and admin screens.
+
+| Screen | Use cases | User stories | Owner |
+|---|---|---|---|
+| [01 QR landing](mockups/01-qr-landing.png) | Open the guest interface, Choose the language | US-QR-01, US-QR-02, US-I18N-01 | Nehir |
+| [02 Request form](mockups/02-request-form.png) | Create a request | US-FORM-01 to 03 | Nehir |
+| [03 Live status](mockups/03-live-status.png) | Follow the request status live, Cancel a request (blocked after work starts) | US-RT-04, US-LC-06 (6.2) | Nehir |
+| [04 Rating](mockups/04-rating.png) | Rate a completed request | US-LC-08 | Nehir |
+| [05 Staff queue](mockups/05-staff-queue.png) | See the live request queue, Claim or release, Start and complete, Change the priority | US-RT-01 to 03, US-LC-02 to 04, US-AI-01 to 03, US-LC-11, US-A11Y-03, US-A11Y-04 | Azra |
+| [06 Manager dashboard](mockups/06-manager-dashboard.png) | See the dashboard, Receive SLA alerts, Correct the category, Reassign, Cancel any open request | US-DASH-01 to 06, US-RT-06, US-AI-02, US-LC-05, US-LC-07 | Azra |
+| [07 Rooms](mockups/07-admin-rooms.png) | Manage rooms | US-ADMIN-01 | Azra |
+| [08 Categories](mockups/08-admin-categories.png) | Manage categories | US-ADMIN-03, US-ADMIN-05 | Azra |
+| [09 QR codes](mockups/09-admin-qr-codes.png) | Print room QR codes | US-QR-03, US-ADMIN-04 | Azra |
+
+"Manage rooms" has a screen although its behavioral model was omitted (section 3.4): the flow is simple enough to leave out of the models, but the admin still needs the screen.
+
+Screens not drawn yet: the cancel button on a request that has not started (US-LC-06, 6.1), the login screen (US-AUTH-01) and staff account management (US-ADMIN-02). They are the next mockups.
+
+### Guest interface
+
+![QR landing](mockups/01-qr-landing.png)
+
+![Request form](mockups/02-request-form.png)
+
+![Live status](mockups/03-live-status.png)
+
+![Rating](mockups/04-rating.png)
+
+### Staff, manager and admin screens
+
+![Staff queue](mockups/05-staff-queue.png)
+
+![Manager dashboard](mockups/06-manager-dashboard.png)
+
+![Rooms](mockups/07-admin-rooms.png)
+
+![Categories](mockups/08-admin-categories.png)
+
+![QR codes](mockups/09-admin-qr-codes.png)
 
 ## 6. Open items
 
