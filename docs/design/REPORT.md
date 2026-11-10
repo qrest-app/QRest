@@ -134,7 +134,24 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | A problem can be found from the logs (US-CICD-04) | One JSON log line per request, with a request id returned in `X-Request-Id` | Logging middleware | `US-CICD-04` tests |
 | The system says whether it works (US-CICD-03) | `GET /health` with status, version and database check | Health endpoint | `US-CICD-03` tests; Fly.io health check |
 
-_Abed: please check the tool column and add the test and quality tools you plan for the testing phase (SonarQube, penetration tests)._
+### 5.8 Testing-phase tools (Abed)
+
+These tools are added when the testing phase starts; they run in the pipeline next to the tests that already exist.
+
+| Area | Tool | What it checks |
+|---|---|---|
+| Unit and integration | Jest + Supertest | one test file per user story (`tests/functional/`) |
+| Coverage gate | Jest coverage (c8) | a minimum line and branch coverage on each pull request |
+| Load and latency | k6 | D-RT-1 (2 s, 50 clients), D-DASH-4 (2 s, 10k), US-AI-04 (5 s) in `tests/load/` |
+| End-to-end and accessibility | Playwright + axe-core | guest and staff flows; WCAG AA (US-A11Y-05) |
+| Static code quality | SonarQube | code smells, duplication, coverage and security hotspots, as a pull-request gate |
+| Static security (SAST) | CodeQL (charter) | known vulnerability patterns on every pull request |
+| Dependency vulnerabilities | npm audit + Dependabot | known-vulnerable packages |
+| Secret scanning | gitleaks | keys or tokens committed by mistake (the "secret scan (planned)" of 5.1) |
+| Dynamic security (DAST) | OWASP ZAP against staging | injection, auth and header checks on the running app |
+| Manual penetration test | a manual pass before a release | auth bypass, room-token forgery (US-QR), role escalation (US-AUTH-04) |
+
+Everything except the manual penetration test runs in GitHub Actions. The expected-failures list (D-CICD-1) keeps the fail-by-design tests from blocking while still catching regressions.
 
 ## 6. Open items
 
@@ -143,7 +160,22 @@ _Abed: please check the tool column and add the test and quality tools you plan 
 | 1 | The code does not exist yet; the diagrams describe the planned implementation. | Repository skeleton and pipeline are the next step; the code follows the names in `arch/components.md`. |
 | 2 | Analysis report, open item 2: `Request` stores timestamps that `RequestHistory` also records. Which one is the source for the metrics? | _To be decided in this phase (Nisanur)._ |
 | 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | _To be decided in this phase (Nisanur)._ |
-| 4 | The charter leaves the AI provider to this report. | _To be decided in this phase (Abed)._ |
+| 4 | The charter leaves the AI provider to this report. | Decided (Abed): Google Gemini on the free tier, model `gemini-3.8-flash`. Reason, privacy trade-off and model status in section 6.1. |
+
+### 6.1 AI provider (open item 4, Abed)
+
+**Decision.** The AI provider is Google Gemini, called over its HTTPS JSON API on the free tier (a Google AI Studio key). The model is `gemini-3.8-flash`. In the diagrams the participant stays "AI provider" (components.md); only the `LlmClient` configuration names the model.
+
+**Why Gemini Flash.**
+
+* **Always-free (charter, D-CICD-6).** The free tier needs no credit card, and its rate limits are enough for one demo hotel. When a limit or the 3-second deadline is hit, the keyword-rules fallback takes over (`triageSource` = `RULES` or `NONE`, D-AI-3), so a free-tier limit never fails a request.
+* **Structured output.** Gemini can return a response that follows a JSON schema, which matches `LlmClient.parseModelAnswer` and the "HTTPS JSON API with structured output" in components.md: the model answers `{ category, priority }` directly.
+* **Turkish and English (US-AI-01).** Gemini handles both, which triage needs (for example "Banyoyu su bastı" -> technical, HIGH).
+* **Low latency.** A Flash model fits the 3-second limit (D-AI-3); a heavier model would push more requests onto the fallback.
+
+**Privacy trade-off (read with section 5.2).** On the **free** tier, Google may use the content we send to provide and improve its products, and human reviewers may read it. We send only the description and the category names, never the room, the photo or any identifier (US-AI-05); but a guest writes the description freely and may type a name or another personal detail into it. So on the free tier a small amount of guest free-text leaves the hotel under terms that allow training. This is accepted for the student demo. For a real deployment the fix is the **paid** tier, where Gemini does not use prompts or responses to improve Google's products; the code and the interface do not change, only the billing and the key. This keeps section 6.1 consistent with the privacy rule in section 5.2.
+
+**Model status (checked November 2026).** `gemini-2.0-flash` was **not** chosen: it was retired on 1 June 2026 and calls to it now fail on every tier. `gemini-3.8-flash` is the current stable free Flash model (with `gemini-3.6-flash` as the stable previous generation, also free). Model names change often, so the exact model lives in one place, the `LlmClient` configuration, and is checked again when the code is written.
 
 ## 7. Use of AI
 
