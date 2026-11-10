@@ -1,0 +1,73 @@
+' Use case:          Suggest category, priority and assignee
+' Actors:            none (included by "Create a request"; runs inside request creation)
+' User stories:      US-AI-01, US-AI-03, US-AI-04 (US-AI-05, 5.1 at the model call)
+' Behavioral model:  ../../analysis/behavior/suggest-triage.puml
+' Participants:      RequestsService, TriageService, LlmClient, PostgreSQL, AI provider
+' Owner:             Abed
+'
+' Triage runs inside request creation, so the Request already exists in CREATED
+' with the guest's categoryId and description. Triage never changes the status
+' and never sets assignedStaffId (D-3); it only stores the suggestion and sets
+' Request.priority (D-AI-2). It never fails the request, so there is no HTTP
+' error branch; the guest confirmation within 5 s (US-AI-04 4.3) is in
+' create-request.puml.
+
+@startuml
+title QRest - Suggest category, priority and assignee
+autonumber
+hide footbox
+
+participant "RequestsService" as Req
+participant "TriageService" as Triage
+participant "LlmClient" as Llm
+database "PostgreSQL" as Db
+participant "AI provider" as Ai
+
+Req -> Triage : suggest(description, the request)
+note right of Req : included by "Create a request"; the Request is already CREATED
+
+Triage -> Db : read the active Category names
+Db --> Triage : category names
+
+Triage -> Llm : classify(description, category names)
+note right of Triage : US-AI-05, 5.1: only the description and the\ncategory names leave the server
+Llm -> Ai : HTTPS POST { description, categories }, 3-second limit
+note right of Llm : D-AI-3: 3-second limit
+
+alt usable answer within 3 s
+  Ai --> Llm : JSON { category, priority }
+  Llm -> Llm : parseModelAnswer(JSON):\nvalid JSON, known Category, known RequestPriority
+  Llm --> Triage : { category, priority }
+  Triage -> Triage : suggestedCategoryId, suggestedPriority from the answer;\ntriageSource = LLM
+  note right of Triage : US-AI-01, 1.1 and 1.2 (urgent -> HIGH, TR and EN);\n1.3 (routine -> LOW or NORMAL)
+else no usable answer (timeout, error, over quota, bad JSON or unknown value)
+  Ai --> Llm : timeout, error or unusable JSON
+  Llm --> Triage : none
+  note right of Llm : US-AI-01, 1.4 (unusable answer discarded);\nUS-AI-04, 4.1 (model down, over quota or slower than 3 s)
+  Triage -> Triage : classifyByRules(description)
+  alt a keyword rule matches
+    Triage -> Triage : suggestedCategoryId, suggestedPriority from the rules;\ntriageSource = RULES
+    note right of Triage : US-AI-04, 4.1
+  else no rule matches
+    Triage -> Triage : suggestedCategoryId = null; suggestedPriority = NORMAL;\ntriageSource = NONE
+    note right of Triage : US-AI-04, 4.2
+  end
+end
+
+Triage -> Triage : suggestAssignee(department of the request's Category)
+Triage -> Db : find the active User in that department with the fewest\nopen requests (status ASSIGNED or IN_PROGRESS)
+Db --> Triage : User or none
+alt at least one active staff in the department
+  Triage -> Triage : suggestedStaffId = that User
+  note right of Triage : US-AI-03, 3.1 (least busy); 3.2 (only the request's department)
+else nobody available
+  Triage -> Triage : suggestedStaffId = null
+  note right of Triage : US-AI-03, 3.3 (request is still created)
+end
+
+Triage --> Req : { suggestedCategoryId, suggestedPriority,\nsuggestedStaffId, triageSource }
+Req -> Db : update Request set suggestedCategoryId, suggestedStaffId,\nsuggestedPriority, triageSource, priority = suggestedPriority\nwhere id (status stays CREATED, assignedStaffId stays null)
+Db --> Req : Request
+note right of Req : D-AI-2 (suggested priority is applied);\nD-3, US-LC-01 1.2 (triage suggests, never assigns)
+
+@enduml
