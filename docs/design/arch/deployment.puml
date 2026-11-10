@@ -1,0 +1,69 @@
+' Deployment diagram: where each part of QRest runs and how a change reaches it.
+' Source: Project Charter, section 4 (stack); docs/requirements/cicd-deployment.md.
+' Owner: Güney
+'
+' Planned deployment; the code and the cloud resources are not created yet.
+' Staging and production have the same shape; only production is drawn in
+' full, staging is shown as the second environment it is.
+
+@startuml
+!pragma layout smetana
+title QRest - Deployment
+
+actor "Guest\n(phone browser)" as Guest
+actor "Staff, manager, admin\n(browser)" as Staff
+
+cloud "Cloudflare" {
+  node "Cloudflare Pages" as Pages {
+    artifact "apps/web\nReact SPA (static files)" as Web
+  }
+  database "Cloudflare R2\nprivate bucket" as R2
+}
+
+cloud "Fly.io" {
+  node "qrest-api (production)\nDocker container, 1 instance" as ApiProd {
+    artifact "apps/api\nNestJS: REST, Socket.IO, SSE\nGET /health" as Api
+  }
+  node "qrest-api-staging\nsame image" as ApiStaging
+}
+
+cloud "Neon" {
+  database "PostgreSQL\nproduction" as DbProd
+  database "PostgreSQL\nstaging" as DbStaging
+}
+
+cloud "AI provider\n(chosen in this phase)" as Llm
+
+cloud "Upstash" {
+  database "Redis\nprepared, not active" as Redis
+}
+
+cloud "GitHub" {
+  node "Repository\nmain, pull requests, tags" as Repo
+  node "GitHub Actions\ntests, CodeQL, secret scan,\ndeploy" as Actions
+  node "GitHub Secrets\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, R2 and AI keys" as Secrets
+}
+
+Guest --> Web : HTTPS
+Staff --> Web : HTTPS
+Guest --> Api : HTTPS REST /g/:qrToken\nSSE status stream
+Staff --> Api : HTTPS REST + JWT\nWSS Socket.IO
+
+Api --> DbProd : TLS, Prisma
+Api --> R2 : S3 API, photos
+Api --> Llm : HTTPS JSON\n3 s time limit
+Api ..> Redis : Socket.IO adapter\n(only with more than one instance)
+ApiStaging --> DbStaging : TLS, Prisma
+
+Repo --> Actions : pull request, push to main, tag v*
+Actions --> Secrets : read at deploy time
+Actions --> ApiStaging : push to main:\ndeploy, then /health
+Actions --> ApiProd : tag v*:\ndeploy, then /health
+Actions --> Pages : build and publish apps/web
+
+legend bottom
+  Solid arrow: used in this version. Dashed arrow: prepared, not active (charter, Out-of-Scope).
+  Secrets are injected as environment variables; none is stored in the repository (US-CICD-05).
+endlegend
+
+@enduml
