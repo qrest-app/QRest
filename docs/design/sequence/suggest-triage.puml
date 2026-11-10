@@ -23,13 +23,10 @@ participant "LlmClient" as Llm
 database "PostgreSQL" as Db
 participant "AI provider" as Ai
 
-Req -> Triage : suggest(description, the request)
-note right of Req : included by "Create a request"; the Request is already CREATED
+Req -> Triage : suggest(description, categories)
+note right of Req : included by "Create a request"; the Request is already CREATED.\nRequestsService passes the active Category names it loaded to validate the guest's choice.
 
-Triage -> Db : read the active Category names
-Db --> Triage : category names
-
-Triage -> Llm : classify(description, category names)
+Triage -> Llm : classify(description, categories)
 note right of Triage : US-AI-05, 5.1: only the description and the\ncategory names leave the server
 Llm -> Ai : HTTPS POST { description, categories }, 3-second limit
 note right of Llm : D-AI-3: 3-second limit
@@ -44,7 +41,7 @@ else no usable answer (timeout, error, over quota, bad JSON or unknown value)
   Ai --> Llm : timeout, error or unusable JSON
   Llm --> Triage : none
   note right of Llm : US-AI-01, 1.4 (unusable answer discarded);\nUS-AI-04, 4.1 (model down, over quota or slower than 3 s)
-  Triage -> Triage : classifyByRules(description)
+  Triage -> Triage : classifyByRules(description, categories)
   alt a keyword rule matches
     Triage -> Triage : suggestedCategoryId, suggestedPriority from the rules;\ntriageSource = RULES
     note right of Triage : US-AI-04, 4.1
@@ -55,7 +52,7 @@ else no usable answer (timeout, error, over quota, bad JSON or unknown value)
 end
 
 Triage -> Triage : suggestAssignee(department of the request's Category)
-Triage -> Db : find the active User in that department with the fewest\nopen requests (status ASSIGNED or IN_PROGRESS)
+Triage -> Db : find the active STAFF User in that department with the fewest\nopen requests (status ASSIGNED or IN_PROGRESS); a manager is never suggested
 Db --> Triage : User or none
 alt at least one active staff in the department
   Triage -> Triage : suggestedStaffId = that User

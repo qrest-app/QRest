@@ -41,7 +41,7 @@ loop for each candidate Request
     alt 1 row: this check set the alert first
       Sla ->> Rt : publishSlaBreached(request)
       Rt ->> Gw : sla.breached to room "managers"
-      Gw ->> Mgr : sla.breached { requestId, roomNumber, categoryId }
+      Gw ->> Mgr : sla.breached { id, roomNumber, categoryId }
       note right of Sla : US-RT-06, 6.1 (one alert within 60 s);\nUS-LC-11, 11.1 (status unchanged)
     else 0 rows: already alerted
       note right of Sla : US-RT-06, 6.2 (no second alert)
