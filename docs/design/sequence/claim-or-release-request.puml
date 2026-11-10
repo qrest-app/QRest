@@ -1,0 +1,161 @@
+' Use case:          Claim or release a request
+' Actors:            Staff member; secondary actors: none
+' User stories:      US-LC-02, US-LC-04, US-LC-10 (also US-RT-02 2.1, US-AUTH-04 4.1 and 4.2, US-LC-09 9.1)
+' Behavioral model:  ../../analysis/behavior/claim-or-release-request.puml
+' Participants:      Web app, JwtAuthGuard, RolesGuard, StaffRequestsController, RequestLifecycleService, RealtimeService, RealtimeGateway, PostgreSQL
+' Owner:             Azra
+'
+' RequestLifecycleService is the only class that changes a Request after
+' creation and the only one that writes RequestHistory (components.md 5.1).
+' It reads the server time once ("now") and writes the same value to the
+' Request column and to RequestHistory.createdAt.
+
+@startuml
+title QRest - Claim or release a request
+autonumber
+hide footbox
+
+actor "Staff member" as Actor
+participant "Web app" as Web
+participant "JwtAuthGuard" as Jwt
+participant "RolesGuard" as Roles
+participant "StaffRequestsController" as Ctrl
+participant "RequestLifecycleService" as Svc
+participant "RealtimeService" as Rt
+participant "RealtimeGateway" as Gw
+database "PostgreSQL" as Db
+
+== Claim a CREATED request ==
+
+Actor -> Web : claim a CREATED request
+Web -> Jwt : POST /requests/:id/claim\nAuthorization: Bearer accessToken
+
+alt access token missing, expired or forged
+  Jwt --> Web : 401
+  note right of Jwt : US-AUTH-04, 4.1
+  Web --> Actor : go to the login page
+else valid access token
+  Jwt -> Roles : AuthUser (sub, role, departmentId)
+  alt user.role is MANAGER or ADMIN
+    Roles --> Web : 403
+    note right of Roles
+      US-AUTH-04, 4.2; @Roles(STAFF): claim and release are
+      STAFF routes. A manager assigns with POST /requests/:id/reassign
+      and never becomes the owner (components.md 2.2, 5.3).
+    end note
+    Web --> Actor : no permission
+  else role is STAFF
+    Roles -> Ctrl : claim(user, id)
+    Ctrl -> Svc : claim(user, id)
+    Svc -> Db : find Request where id, with Category
+    Db --> Svc : Request (status, Category.departmentId)
+
+    alt Category.departmentId <> user.departmentId
+      Svc --> Ctrl : ForbiddenException
+      Ctrl --> Web : 403
+      note right of Svc : US-LC-02, 2.2: the request is unchanged
+      Web --> Actor : no permission
+    else same department
+      Svc -> Svc : now = server time (read once)
+      Svc -> Db : begin transaction
+      Svc -> Db : update Request set status = ASSIGNED,\nassignedStaffId = user.sub,\nfirstAssignedAt = coalesce(firstAssignedAt, now)\nwhere id and status = CREATED
+      note right of Db
+        Conditional update. With two claims at the same time,
+        PostgreSQL locks the row: the second update waits,
+        then checks status = CREATED again and changes 0 rows.
+      end note
+      Db --> Svc : rows changed (0 or 1)
+
+      alt 0 rows: another claim was first, or the request is no longer CREATED
+        Svc -> Db : rollback
+        Svc --> Ctrl : ConflictException
+        Ctrl --> Web : 409
+        note right of Svc
+          US-LC-02, 2.3: one call 200, the other 409,
+          the request has exactly one owner.
+          US-LC-09, 9.1
+        end note
+        Web --> Actor : already claimed, queue refreshed
+      else 1 row
+        Svc -> Db : insert RequestHistory (requestId,\noldStatus CREATED, newStatus ASSIGNED,\noldAssignedStaffId null, newAssignedStaffId user.sub,\nactorType STAFF, actorUserId = user.sub, createdAt = now)
+        Svc -> Db : commit
+        note right of Svc : US-LC-10, 10.1: one record per change,\nin the same transaction
+        Svc ->> Rt : publishRequestUpdated(request)
+        Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
+        Gw ->> Web : request.updated (colleagues and managers)
+        note right of Gw
+          US-RT-02, 2.1: within 2 seconds (D-RT-1); D-RT-2.
+          The SSE stream of the request's room gets it too
+          (follow-request-status.puml).
+        end note
+        Svc --> Ctrl : Request
+        Ctrl --> Web : 200 Request
+        note right of Svc : US-LC-02, 2.1
+        Web --> Actor : request is mine
+      end
+    end
+  end
+end
+
+== Release a request before starting work ==
+
+Actor -> Web : release a request assigned to me
+Web -> Jwt : POST /requests/:id/release\nAuthorization: Bearer accessToken
+note right of Jwt : 401 without a valid access token and 403 for\nMANAGER or ADMIN (@Roles(STAFF)), as in the claim section
+Jwt -> Roles : AuthUser (sub, role, departmentId)
+Roles -> Ctrl : release(user, id)
+Ctrl -> Svc : release(user, id)
+Svc -> Db : find Request where id
+Db --> Svc : Request (status, assignedStaffId)
+
+alt Request.status is not ASSIGNED (for example IN_PROGRESS)
+  Svc --> Ctrl : ConflictException
+  Ctrl --> Web : 409
+  note right of Svc
+    Transition table (section 3): no release after
+    the start (D-1). US-LC-09, 9.1 (IN_PROGRESS -> CREATED
+    is a forbidden cell). components.md 2.2: /release checks
+    the transition table (409) and the owner (403).
+  end note
+  Web --> Actor : cannot release, queue refreshed
+else Request.assignedStaffId <> user.sub
+  Svc --> Ctrl : ForbiddenException
+  Ctrl --> Web : 403
+  note right of Svc
+    Transition table: only the owner releases (D-1);
+    403 rule of backend-request-lifecycle.md section 4;
+    components.md 2.2
+  end note
+  Web --> Actor : no permission
+else owner, request ASSIGNED
+  Svc -> Svc : now = server time (read once)
+  Svc -> Db : begin transaction
+  Svc -> Db : update Request set status = CREATED,\nassignedStaffId = null\nwhere id and status = ASSIGNED\nand assignedStaffId = user.sub
+  note right of Db : firstAssignedAt is not changed
+  Db --> Svc : rows changed (0 or 1)
+  alt 0 rows: the request changed in the meantime
+    Svc -> Db : rollback
+    Svc --> Ctrl : ConflictException
+    Ctrl --> Web : 409
+    note right of Svc : US-LC-09, 9.1
+    Web --> Actor : cannot release, queue refreshed
+  else 1 row
+    Svc -> Db : insert RequestHistory (requestId,\noldStatus ASSIGNED, newStatus CREATED,\noldAssignedStaffId user.sub, newAssignedStaffId null,\nactorType STAFF, actorUserId = user.sub, createdAt = now)
+    Svc -> Db : commit
+    note right of Svc
+      US-LC-10, 10.2: firstAssignedAt and the first
+      ASSIGNED record are kept, so first response
+      time stays at the first claim.
+    end note
+    Svc ->> Rt : publishRequestUpdated(request)
+    Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
+    Gw ->> Web : request.updated (colleagues and managers)
+    note right of Gw : US-RT-02, 2.1; D-RT-2
+    Svc --> Ctrl : Request
+    Ctrl --> Web : 200 Request
+    note right of Svc : US-LC-04, 4.1: status CREATED,\nno assignee, can be claimed again
+    Web --> Actor : the request is back in the queue
+  end
+end
+
+@enduml
