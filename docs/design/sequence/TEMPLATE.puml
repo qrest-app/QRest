@@ -76,8 +76,8 @@ else valid access token
     note right of Roles : US-AUTH-04, 4.2
     Web --> Actor : no permission
   else role allowed
-    Roles -> Ctrl : claim(id, user)
-    Ctrl -> Svc : claim(id, user)
+    Roles -> Ctrl : claim(user, id)
+    Ctrl -> Svc : claim(user, id)
     Svc -> Db : read Request with Category
     Db --> Svc : Request
     alt request of another department
