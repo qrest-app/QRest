@@ -102,6 +102,7 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 |---|---|
 | Real-time events (in `packages/shared`) | `request.created`, `request.updated`, `sla.breached` |
 | Event payloads | The request is always identified by the key `id`: `request.created { request }`, `request.updated { id, status, assignedStaffId }`, `sla.breached { id, roomNumber, categoryId }` |
+| Dashboard average with nothing to measure | The API returns the fixed value `"no data"`, never `0` (D-DASH-2; tests `US-DASH-03` 3.2, `US-DASH-06` 6.3). Type in `packages/shared`: `number \| 'no data'`. The Web app shows it in the selected language, never as the raw string. |
 | Socket.IO namespace and rooms | `/staff`; `department:<departmentId>`, `managers` |
 | Access token claims | `sub` (User.id), `role`, `departmentId` |
 | Caller types in method signatures | `AuthUser` (the claims above, set on the HTTP request by `JwtAuthGuard`), `Room` (set by `QrTokenGuard`) |
