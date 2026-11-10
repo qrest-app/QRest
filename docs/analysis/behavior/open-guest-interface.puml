@@ -1,0 +1,83 @@
+
+' Use case:       Open the guest interface with the room QR code
+' Actors:         Guest, none
+' User stories:   US-QR-01, US-QR-02
+' Precondition:   The guest has opened the QR link for a room.
+' Postcondition:  The guest interface shows only eligible requests for the room.
+' Entities:       Room, Request, RequestHistory
+' State changes:  none
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Open the guest interface with the room QR code
+
+|Guest|
+start
+:Open the room QR link;
+
+|QRest|
+:Validate the HMAC signature and resolve the room;
+if (Is the token valid and does the room exist?) then (no)
+  :Reject the token with HTTP 401;
+  note left: US-QR-01, scenarios 1.2-1.4
+  |Guest|
+  :See that the room link is invalid;
+  stop
+else (yes)
+  |QRest|
+  :Resolve the token to Room and return HTTP 200 with Room.roomNumber;
+  note right: US-QR-01, scenario 1.1
+  |Guest|
+  if (Does the guest request a specific Request by id?) then (yes)
+    :Read the Request by its id;
+    |QRest|
+    :Check whether Request.roomId matches the resolved Room.id;
+    if (Does the Request belong to the resolved room?) then (no)
+      :Reject reading the Request with HTTP 403;
+      note left: D-QR-1
+      |Guest|
+      :See that the Request is forbidden;
+      stop
+    else (yes)
+      |QRest|
+      :Read Request.status and its RequestHistory records;
+      :Check RequestHistory.newStatus and RequestHistory.createdAt
+      for the DONE or CANCELLED transition against the 24-hour visibility rule;
+      note right
+        D-QR-3
+        For a Request in RATED, use the DONE transition time.
+      end note
+      if (Is the Request open or finished within the last 24 hours?) then (no)
+        :Reject reading the Request with HTTP 403;
+        note left: US-QR-02, scenario 2.3
+        |Guest|
+        :See that the Request is forbidden;
+        stop
+      else (yes)
+        |QRest|
+        :Return the eligible Request;
+        |Guest|
+        :See the requested Request;
+        stop
+      endif
+    endif
+  else (no)
+    |QRest|
+    :Read Requests whose Request.roomId belongs to the resolved Room;
+    :Use RequestHistory.newStatus and RequestHistory.createdAt
+    for the DONE or CANCELLED transition to apply the 24-hour visibility rule;
+    :Hide DONE, RATED or CANCELLED requests finished more than 24 hours ago;
+    note right
+      US-QR-01, scenario 1.1
+      US-QR-02, scenarios 2.2-2.4
+      D-QR-3
+      Requests from other rooms are not returned.
+    end note
+    |Guest|
+    :See the guest interface and eligible room requests;
+    stop
+  endif
+endif
+
+@enduml

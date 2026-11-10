@@ -170,6 +170,10 @@ As a **guest**, I want to **rate a completed request from 1 to 5 with an optiona
   Given a request that reached `DONE` more than 24 hours ago  
   When a guest with the token of that room submits a rating  
   Then the API returns HTTP 403 and the status is still `DONE`
+* **Scenario 8.4: another room** (D-QR-1)  
+  Given a `DONE` request from room 102  
+  When a guest with the room 101 token submits a rating  
+  Then the API returns HTTP 403, no rating is stored and the status is still `DONE`
 
 ### US-LC-09. Reject invalid status changes
 

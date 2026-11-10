@@ -1,0 +1,44 @@
+' Use case:       Print room QR codes
+' Actors:         Admin, Staff (only the rejected case)
+' User stories:   US-QR-03, US-ADMIN-04
+' Precondition:   Admin is logged in; the selected Rooms exist.
+' Postcondition:  QR codes are available as PNG or PDF for printing.
+' Entities:       Room
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Print room QR codes
+|Staff|
+|Admin|
+start
+:Select one or several Rooms and request their QR codes;
+|QRest|
+if (Caller is an Admin?) then (no)
+  :Return HTTP 403;
+  note left
+    US-QR-03, scenario 3.2:
+    a logged-in Staff member
+    sends the same request.
+  end note
+  |Staff|
+  :See access denied;
+  stop
+else (yes)
+  |QRest|
+  :Generate a QR token that resolves to each selected Room;
+  note right: US-QR-03, scenario 3.1
+  :Use the guest-interface address of the environment in each guest link;
+  note right: US-ADMIN-04, scenario 4.3
+  if (Is PNG requested?) then (no)
+    :Generate one PDF page per Room with its QR code and readable room number;
+    note left: US-ADMIN-04, scenario 4.2
+  else (yes)
+    :Generate a PNG for each selected Room that decodes to its guest link;
+    note right: US-ADMIN-04, scenario 4.1
+  endif
+  |Admin|
+  :Download the file, print it and place the codes in the rooms;
+  stop
+endif
+@enduml

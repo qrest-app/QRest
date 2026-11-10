@@ -1,0 +1,46 @@
+' Use case:       Claim or release a request
+' Actors:         Staff
+' User stories:   US-LC-02, US-LC-04, US-LC-10
+' Precondition:   Staff is logged in; request is CREATED to claim or ASSIGNED to release.
+' Postcondition:  Request is assigned to the staff member or returned to CREATED without an owner.
+' Entities:       Request, Category, User, RequestHistory
+' State changes:  CREATED -> ASSIGNED; ASSIGNED -> CREATED
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Claim or release a request
+|Staff|
+start
+:Choose a CREATED request and claim it;
+|QRest|
+if (Request belongs to the Staff member's department?) then (no)
+  :Return HTTP 403; leave request unchanged;
+  note left: US-LC-02, scenario 2.2
+  |Staff|
+  :See access error;
+  stop
+else (yes)
+  |QRest|
+  if (Request is still claimable?) then (no)
+    :Return HTTP 409 to this claim; other claim succeeds with HTTP 200 and the request has one owner;
+    note left: US-LC-02, scenario 2.3
+    |Staff|
+    :See request is no longer available to claim;
+    stop
+  else (yes)
+    |QRest|
+    :Set Request.status CREATED -> ASSIGNED; set Request.assignedStaffId; set Request.firstAssignedAt if null;
+    :Write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+    note right: US-LC-02, scenario 2.1; US-LC-10
+    |Staff|
+    :Choose a request assigned to self and release it before starting work;
+    |QRest|
+    :Set Request.status ASSIGNED -> CREATED; clear Request.assignedStaffId;
+    :Keep Request.firstAssignedAt; write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+    note right: US-LC-04, scenario 4.1; US-LC-10, scenario 10.2
+    |Staff|
+    :See the request returned to the queue;
+    stop
+  endif
+endif
+@enduml

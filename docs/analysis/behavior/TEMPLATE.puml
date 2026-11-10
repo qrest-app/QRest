@@ -1,0 +1,75 @@
+' ============================================================================
+' QRest - Behavioral model template
+'
+' How to use:
+'   1. Copy this file and rename the copy to the file name given in README.md,
+'      for example create-request.puml. Do not edit TEMPLATE.puml itself.
+'   2. Fill in the header block below. Every line is required; write "none"
+'      when a line does not apply.
+'   3. Replace the example flow with the flow of your use case.
+'   4. Delete these "How to use" lines from your copy.
+'   Text in {braces} is a placeholder. Replace it, braces included.
+'
+' Rules:
+'   * Diagram type: activity diagram with one swimlane per participant.
+'     The request lifecycle is the only state diagram (request-lifecycle.puml).
+'   * Swimlanes: the actors of the use case diagram (Guest, Staff, Manager,
+'     Admin, AI model) and one lane named QRest for the system. Do not split
+'     QRest into frontend, backend or database; that is the job of the
+'     Software Design phase.
+'   * Repeat the lane after every "else": a branch continues in the lane
+'     where the previous branch ended, so without "|QRest|" a system step
+'     is drawn in the actor's lane.
+'   * Names: entity and field names exactly as in ../data/er-diagram.puml
+'     (Request, Room, RequestHistory, assignedStaffId, ...). Request states
+'     exactly as in ../../requirements/backend-request-lifecycle.md
+'     (CREATED, ASSIGNED, IN_PROGRESS, DONE, RATED, CANCELLED).
+'   * Error flows as the "no" branch on the left, the main flow as the
+'     "yes" branch on the right, so that the arrows do not cross. Each
+'     error branch ends with the outcome the user sees and, for API
+'     errors, the HTTP status code from the requirement documents.
+'   * Link each branch to its scenario with a note, for example
+'     "US-LC-02, 2.2". Only behavior that a user story describes goes into
+'     the model. A model must not add new rules.
+'   * A state change is written as an action in the QRest lane:
+'     "Set status CREATED -> ASSIGNED". It must be a transition of
+'     request-lifecycle.puml.
+' ============================================================================
+'
+' Use case:       {name exactly as in the use case diagram}
+' Actors:         {primary actor}, {secondary actors or "none"}
+' User stories:   {US-XX-01, US-XX-02}
+' Precondition:   {what is true before the flow starts}
+' Postcondition:  {what is true after the main flow ends}
+' Entities:       {entities read or written, for example Request, RequestHistory}
+' State changes:  {for example CREATED -> ASSIGNED, or "none"}
+' Owner:          {your name}
+
+@startuml
+!pragma layout smetana
+title QRest - {Use case name}
+
+|{Primary actor}|
+start
+:{First action of the actor};
+
+|QRest|
+:{What the system checks};
+
+if ({Condition of the main flow}?) then (no)
+  :Reject with HTTP {code};
+  note left: {US-XX-01, scenario number}
+  |{Primary actor}|
+  :{Error message the actor sees};
+  stop
+else (yes)
+  |QRest|
+  :{What the system does};
+  :Set status {OLD} -> {NEW};
+  :Write RequestHistory record;
+  |{Primary actor}|
+  :{What the actor sees};
+  stop
+endif
+
+@enduml

@@ -1,0 +1,51 @@
+' Use case:       Manage categories
+' Actors:         Admin
+' User stories:   US-ADMIN-03
+' Precondition:   Admin is logged in.
+' Postcondition:  Category is created, changed or deactivated; existing Requests retain their category and SLA target.
+' Entities:       Category, Department, Request
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Manage categories
+|Admin|
+start
+:Enter nameTR, nameEN, departmentId and slaTargetMinutes;
+|QRest|
+if (Target is a positive whole number?) then (no)
+    :Return HTTP 400;
+    note left: US-ADMIN-03, scenario 3.2
+    |Admin|
+    :See target validation error;
+    stop
+else (yes)
+  |QRest|
+  :Create Category; offer it in both languages and route its Requests to the department queue;
+  note right: US-ADMIN-03, scenario 3.1
+  |Admin|
+  :See saved category;
+  :Select a Category and enter a new target time;
+  |QRest|
+  if (New target is a positive whole number?) then (no)
+    :Return HTTP 400;
+    note left: US-ADMIN-03, scenario 3.2
+    |Admin|
+    :See target validation error;
+    stop
+  else (yes)
+    |QRest|
+    :Update Category.slaTargetMinutes; keep Request.slaTargetMinutes for existing Requests and use the new target for new Requests;
+    note right: US-ADMIN-03, scenario 3.4
+    |Admin|
+    :See updated target time;
+    :Remove a Category with existing Requests;
+    |QRest|
+    :Set Category.isActive to false; hide it from the guest form and keep existing Request.categoryId unchanged;
+    note right: US-ADMIN-03, scenario 3.3
+    |Admin|
+    :See category deactivated;
+    stop
+  endif
+endif
+@enduml

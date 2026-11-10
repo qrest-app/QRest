@@ -1,0 +1,152 @@
+
+@startuml
+title QRest - Entity Relationship Diagram
+
+hide circle
+skinparam linetype ortho
+
+entity "Department" as Department {
+  * id : UUID <<PK>>
+  --
+  * name : String <<UNIQUE>>
+}
+
+entity "User" as User {
+  * id : UUID <<PK>>
+  --
+  * username : String <<UNIQUE>>
+  * passwordHash : String
+  * role : UserRole
+  departmentId : UUID <<FK>>
+  * isActive : Boolean
+}
+
+entity "Room" as Room {
+  * id : UUID <<PK>>
+  --
+  * roomNumber : String <<UNIQUE>>
+  * isActive : Boolean
+}
+
+entity "Category" as Category {
+  * id : UUID <<PK>>
+  --
+  * nameTR : String
+  * nameEN : String
+  * slaTargetMinutes : Integer
+  * isActive : Boolean
+  * departmentId : UUID <<FK>>
+}
+
+entity "Request" as Request {
+  * id : UUID <<PK>>
+  --
+  * roomId : UUID <<FK>>
+  * categoryId : UUID <<FK>>
+  assignedStaffId : UUID <<FK>>
+  * description : String
+  * status : RequestStatus
+  * priority : RequestPriority
+  * slaTargetMinutes : Integer
+  * createdAt : DateTime
+  firstAssignedAt : DateTime
+  startedAt : DateTime
+  completedAt : DateTime
+  cancelledAt : DateTime
+  slaAlertedAt : DateTime
+  imageObjectKey : String
+  idempotencyKey : String <<UNIQUE>>
+  suggestedCategoryId : UUID <<FK>>
+  suggestedStaffId : UUID <<FK>>
+  suggestedPriority : RequestPriority
+  * triageSource : TriageSource
+}
+
+entity "RequestHistory" as RequestHistory {
+  * id : UUID <<PK>>
+  --
+  * requestId : UUID <<FK>>
+  actorUserId : UUID <<FK>>
+  * actorType : ActorType
+  oldStatus : RequestStatus
+  newStatus : RequestStatus
+  oldCategoryId : UUID
+  newCategoryId : UUID
+  oldAssignedStaffId : UUID
+  newAssignedStaffId : UUID
+  oldPriority : RequestPriority
+  newPriority : RequestPriority
+  * createdAt : DateTime
+}
+
+entity "Rating" as Rating {
+  * id : UUID <<PK>>
+  --
+  * requestId : UUID <<FK, UNIQUE>>
+  * score : Integer
+  comment : String
+  * createdAt : DateTime
+}
+
+entity "RefreshToken" as RefreshToken {
+  * id : UUID <<PK>>
+  --
+  * userId : UUID <<FK>>
+  * tokenHash : String <<UNIQUE>>
+  * expiresAt : DateTime
+  revokedAt : DateTime
+  * createdAt : DateTime
+}
+
+enum UserRole {
+  STAFF
+  MANAGER
+  ADMIN
+}
+
+enum RequestStatus {
+  CREATED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  RATED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ActorType {
+  GUEST
+  STAFF
+  MANAGER
+  ADMIN
+  SYSTEM
+}
+
+enum TriageSource {
+  LLM
+  RULES
+  NONE
+}
+
+Department ||--o{ Category : contains
+Department |o--o{ User : includes
+
+Room ||--o{ Request : creates
+Category ||--o{ Request : actual category
+User |o--o{ Request : assigned staff
+
+Category |o..o{ Request : suggested category
+User |o..o{ Request : suggested staff
+
+Request ||--o{ RequestHistory : history
+User |o--o{ RequestHistory : actor
+
+Request ||--o| Rating : rating
+User ||--o{ RefreshToken : tokens
+
+@enduml

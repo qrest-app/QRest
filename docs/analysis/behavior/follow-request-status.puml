@@ -1,0 +1,41 @@
+' Use case:       Follow the request status live
+' Actors:         Guest, none
+' User stories:   US-RT-04
+' Precondition:   The guest has a valid room QR token and a request in that room.
+' Postcondition:  The guest sees status updates for that room's request.
+' Entities:       Room, Request
+' State changes:  none
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Follow the request status live
+
+|Guest|
+start
+:Open the live status view for a request;
+
+|QRest|
+:Resolve the room from the QR token;
+:Open the guest status stream;
+:Read the current Request.status;
+|Guest|
+:See the current status;
+
+repeat
+  |QRest|
+  :Wait for status changes;
+  if (Does Request.roomId match the QR token's Room.id?) then (no)
+    |QRest|
+    :Do not send an event for another room's request;
+    note left: US-RT-04, scenario 4.2
+  else (yes)
+    |QRest|
+    :Send the new status to the guest stream within 2 seconds;
+    note right: US-RT-04, scenario 4.1
+    |Guest|
+    :See the updated status;
+  endif
+repeat while (Does the guest keep the status view open?) is (yes)
+
+@enduml

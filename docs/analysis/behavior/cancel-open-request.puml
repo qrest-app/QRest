@@ -1,0 +1,32 @@
+' Use case:       Cancel any open request
+' Actors:         Manager
+' User stories:   US-LC-07, US-LC-09, US-LC-10
+' Precondition:   Manager is logged in; request is CREATED, ASSIGNED or IN_PROGRESS.
+' Postcondition:  Request is CANCELLED.
+' Entities:       Request, RequestHistory
+' State changes:  CREATED/ASSIGNED/IN_PROGRESS -> CANCELLED
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Cancel any open request
+|Manager|
+start
+:Choose an unfinished request to cancel;
+|QRest|
+:Check request status;
+if (Status is CREATED, ASSIGNED or IN_PROGRESS?) then (no)
+  :Return HTTP 409 because the transition is forbidden;
+  note left: US-LC-09, scenario 9.1
+  |Manager|
+  :See that the request cannot be cancelled;
+  stop
+else (yes)
+  |QRest|
+  :Set Request.status CREATED/ASSIGNED/IN_PROGRESS -> CANCELLED; set Request.cancelledAt;
+  :Write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+  note right: US-LC-07, scenario 7.1; US-LC-10
+  |Manager|
+  :See cancellation confirmation;
+  stop
+endif
+@enduml

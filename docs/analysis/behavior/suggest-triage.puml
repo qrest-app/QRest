@@ -1,0 +1,85 @@
+' Use case:       Suggest category, priority and assignee
+' Actors:         AI model (primary); included by "Create a request". Guest (sees the confirmation).
+' User stories:   US-AI-01, US-AI-03, US-AI-04 (US-AI-05, 5.1 noted at the model call)
+' Precondition:   A guest has submitted a valid request; the Request exists with status CREATED,
+'                 the guest's categoryId and a description.
+' Postcondition:  The Request has suggestedCategoryId, suggestedPriority, suggestedStaffId and
+'                 triageSource stored; Request.priority is set from the suggestion; the status is
+'                 still CREATED and assignedStaffId is null.
+' Entities:       Request, Category, User
+' State changes:  none (triage stores suggestions and sets priority; it never changes the status)
+' Owner:          Abed
+'
+' Notation: triage is included by "Create a request", so it starts once the Request already exists
+' in CREATED. Triage never changes Request.status and never sets assignedStaffId (D-3). The
+' suggested priority is applied to Request.priority (D-AI-2); priority is a field, not a state, so
+' this is not a lifecycle transition. Triage never fails the request: whatever the AI model does,
+' the guest still gets the confirmation (US-AI-04, 4.3), so there are no HTTP error branches.
+
+@startuml
+!pragma layout smetana
+title QRest - Suggest category, priority and assignee
+
+|QRest|
+start
+:Request exists in CREATED with the guest's
+categoryId and a description (from "Create a request");
+:Build the model input: the description and the
+active Category names only (no roomId, no image,
+no user identifier);
+note right: US-AI-05, 5.1
+:Call the AI model, time limit 3 s;
+note right: D-AI-3
+
+|AI model|
+:Read the description and the category list;
+:Return a suggested category and priority as JSON;
+
+|QRest|
+:Validate the answer (reachable and within 3 s,
+valid JSON, known Category, known RequestPriority);
+
+if (AI model gave a usable result in time?) then (no)
+  :Run the keyword rules on the description;
+  note left: US-AI-01, 1.4 (unusable answer is discarded)\nUS-AI-04, 4.1 (model down, over quota or slower than 3 s)
+  if (a keyword rule matches?) then (no)
+    :suggestedCategoryId = null;
+    :suggestedPriority = NORMAL;
+    :triageSource = NONE;
+    note left: US-AI-04, 4.2
+  else (yes)
+    :suggestedCategoryId, suggestedPriority from the rules;
+    :triageSource = RULES;
+    note right: US-AI-04, 4.1
+  endif
+else (yes)
+  :suggestedCategoryId, suggestedPriority from the model answer;
+  :triageSource = LLM;
+  note right: US-AI-01, 1.1 and 1.2 (urgent -> HIGH, TR and EN)\nUS-AI-01, 1.3 (routine -> LOW or NORMAL)
+endif
+
+:Find the active User whose departmentId is the
+department of the request's Category, with the fewest
+open requests (status ASSIGNED or IN_PROGRESS);
+
+if (at least one active staff in that department?) then (no)
+  :suggestedStaffId = null;
+  note left: US-AI-03, 3.3 (nobody available, request still created)
+else (yes)
+  :suggestedStaffId = that User;
+  note right: US-AI-03, 3.1 (least busy)\nUS-AI-03, 3.2 (only the request's department)
+endif
+
+:Set Request.priority = suggestedPriority;
+note right: D-AI-2 (the suggested priority is applied)
+:Store the suggestion on the Request; status stays
+CREATED, assignedStaffId stays null;
+note right: D-3, US-LC-01, 1.2 (triage suggests, never assigns)
+
+|Guest|
+:See the request confirmation
+(within 5 s, whatever the AI model state);
+note right: US-AI-04, 4.3
+stop
+
+@enduml

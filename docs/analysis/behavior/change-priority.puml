@@ -1,0 +1,32 @@
+' Use case:       Change the priority
+' Actors:         Staff, Manager
+' User stories:   US-AI-02
+' Precondition:   Request is CREATED, ASSIGNED or IN_PROGRESS; actor is staff of its department or a Manager.
+' Postcondition:  Request priority is updated and queue order reflects it.
+' Entities:       Request, User, RequestHistory
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Change the priority
+|Staff|
+start
+:Open the request queue of the department;
+note right: A Manager can take the same steps for any department (US-AI-02, scenario 2.4).
+|QRest|
+:Show the Request with the HIGH priority applied at creation above NORMAL and LOW Requests;
+note right: US-AI-02, scenario 2.1
+|Staff|
+:Set the priority of the HIGH Request to NORMAL;
+|QRest|
+:Update Request.priority HIGH -> NORMAL; leave Request.status unchanged;
+:Write RequestHistory with oldPriority and newPriority;
+note right
+  US-AI-02, scenario 2.4:
+  a Staff member of the department or a Manager
+  can change the priority.
+end note
+|Staff|
+:See the updated priority and queue order;
+stop
+@enduml

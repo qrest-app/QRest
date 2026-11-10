@@ -1,0 +1,59 @@
+' Use case:       Cancel a request
+' Actors:         Guest, none
+' User stories:   US-LC-06, US-LC-09
+' Precondition:   The guest has a valid room QR token and a request to cancel.
+' Postcondition:  An eligible request is in CANCELLED.
+' Entities:       Room, Request, RequestHistory
+' State changes:  CREATED -> CANCELLED or ASSIGNED -> CANCELLED
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Cancel a request
+
+|Guest|
+start
+:Choose a request and submit a cancellation;
+
+|QRest|
+:Check that the request belongs to the room in the QR token;
+if (Does the request belong to this room?) then (no)
+  |QRest|
+  :Reject with HTTP 403;
+  note left: US-LC-06, scenario 6.3
+  |Guest|
+  :See that the request cannot be cancelled;
+  stop
+else (yes)
+  |QRest|
+  :Check the request status and guest permission;
+  if (Is the status CREATED or ASSIGNED?) then (no)
+    |QRest|
+    if (Is the status IN_PROGRESS?) then (yes)
+      |QRest|
+      :Reject cancellation with HTTP 403;
+      note right: US-LC-06, scenario 6.2
+      |Guest|
+      :See that work has already started and the request remains open;
+      stop
+    else (no)
+      |QRest|
+      :Reject the forbidden transition with HTTP 409;
+      note left: US-LC-09, scenario 9.1
+      |Guest|
+      :See that the request cannot be cancelled;
+      stop
+    endif
+  else (yes)
+    |QRest|
+    :Set Request.status to CANCELLED and set Request.cancelledAt;
+    :Create RequestHistory with requestId, oldStatus, newStatus CANCELLED,
+    actorType GUEST, actorUserId null and createdAt;
+    note right: US-LC-06, scenario 6.1
+    |Guest|
+    :See the cancellation confirmation;
+    stop
+  endif
+endif
+
+@enduml

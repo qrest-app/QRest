@@ -1,0 +1,75 @@
+' Use case:       Rate a completed request
+' Actors:         Guest, none
+' User stories:   US-LC-08
+' Precondition:   The guest has a valid room QR token and selects a request to rate.
+' Postcondition:  A valid rating is stored and the Request is in RATED.
+' Entities:       Room, Request, Rating, RequestHistory
+' State changes:  Request.status DONE -> RATED
+' Owner:          Nehir
+
+@startuml
+!pragma layout smetana
+title QRest - Rate a completed request
+
+|Guest|
+start
+:Choose a completed Request from the guest's room;
+:Enter a score;
+:Optionally enter a comment;
+:Submit the rating;
+
+|QRest|
+:Check that the Request belongs to the room in the QR token;
+if (Does the Request belong to this room?) then (no)
+  |QRest|
+  :Reject with HTTP 403; store no Rating and keep Request.status DONE;
+  note left: US-LC-08, scenario 8.4; D-QR-1
+  |Guest|
+  :See that the rating cannot be submitted;
+  stop
+else (yes)
+  |QRest|
+  :Check that Request.status is DONE;
+  if (Is Request.status DONE?) then (no)
+    |QRest|
+    :Reject the forbidden transition with HTTP 409;
+    note left: US-LC-09, scenario 9.1
+    |Guest|
+    :See that the request cannot be rated yet;
+    stop
+  else (yes)
+    |QRest|
+    :Check Request.completedAt against the 24-hour rating window;
+    if (Is the rating window still open?) then (no)
+      |QRest|
+      :Reject with HTTP 403;
+      note left: US-LC-08, scenario 8.3
+      |Guest|
+      :See that the rating cannot be submitted;
+      stop
+    else (yes)
+      |QRest|
+      :Validate that the score is from 1 to 5;
+      if (Is the score in range?) then (no)
+        |QRest|
+        :Reject with HTTP 400; keep the Request in DONE;
+        note left: US-LC-08, scenario 8.2
+        |Guest|
+        :See the score error;
+        stop
+      else (yes)
+        |QRest|
+        :Create Rating with requestId, Rating.score, optional Rating.comment and createdAt;
+        :Set Request.status to RATED;
+        :Create RequestHistory with requestId, oldStatus DONE, newStatus RATED,
+        actorType GUEST, actorUserId null and createdAt;
+        note right: US-LC-08, scenario 8.1
+        |Guest|
+        :See the rating confirmation;
+        stop
+      endif
+    endif
+  endif
+endif
+
+@enduml

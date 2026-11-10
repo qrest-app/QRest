@@ -1,0 +1,27 @@
+' Use case:       Correct the category
+' Actors:         Manager
+' User stories:   US-AI-02
+' Precondition:   Request is CREATED; its suggested category differs from the guest-selected category.
+' Postcondition:  Request uses the manager-selected category and appears in that department queue.
+' Entities:       Request, Category, RequestHistory
+' State changes:  none
+' Owner:          Azra
+@startuml
+!pragma layout smetana
+title QRest - Correct the category
+|Manager|
+start
+:Open the request queue;
+|QRest|
+:Show the CREATED Request in the queue of the guest-selected Category, marked "suggested category differs";
+note right: US-AI-02, scenario 2.2
+|Manager|
+:Change the category of the CREATED Request (for example housekeeping -> technical);
+|QRest|
+:Update Request.categoryId; move the Request from the old department queue to the new one;
+:Write RequestHistory with oldCategoryId and newCategoryId;
+note right: US-AI-02, scenario 2.3
+|Manager|
+:See the corrected category and queue;
+stop
+@enduml
