@@ -1,0 +1,266 @@
+' Class diagram: backend modules of the API (apps/api).
+' Controllers, services, guards and gateways, and which class uses which.
+' Source: ../arch/components.md (names, section 2 and 2.1), src/app.js (routes).
+' Owner: Nisanur
+'
+' Planned implementation; the code does not exist yet.
+' Entities (Request, Room, User, Category, RequestHistory, Rating,
+' RefreshToken) are drawn in entities.puml (Zeynep) and appear here only as
+' parameter and return types. AuthUser is the user read from the access
+' token (sub, role, departmentId); Room is the room read from the QR token.
+' Arrows: controller -> service it calls; dashed -> service or guard it uses.
+' PrismaService is used by almost every service; only those arrows are drawn
+' that the table in components.md section 2.1 lists.
+
+@startuml
+!pragma layout smetana
+title QRest - Backend modules (apps/api)
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "AppModule" {
+  class RequestLoggingMiddleware <<middleware>> {
+    +use(req, res, next)
+  }
+}
+
+package "PrismaModule" {
+  class PrismaService <<service>> {
+    extends PrismaClient
+  }
+}
+
+package "AuthModule" {
+  class AuthController <<controller>> {
+    +login(username, password) : TokenPair
+    +refresh(refreshToken) : AccessToken
+    +logout(user : AuthUser, refreshToken) : void
+  }
+  class AuthService <<service>> {
+    +login(username, password) : TokenPair
+    +refresh(refreshToken) : AccessToken
+    +logout(userId, refreshToken) : void
+    +revokeAll(userId) : void
+  }
+  class PasswordService <<service>> {
+    +hash(plain) : String
+    +verify(passwordHash, plain) : Boolean
+  }
+  class JwtAuthGuard <<guard>> {
+    +canActivate(context) : Boolean
+    .. 401 ..
+  }
+  class RolesGuard <<guard>> {
+    +canActivate(context) : Boolean
+    .. 403 ..
+  }
+}
+
+package "QrAccessModule" {
+  class QrAccessController <<controller>> {
+    +resolve(room : Room) : RoomNumber
+  }
+  class QrTokenService <<service>> {
+    +sign(roomNumber) : String
+    +verify(qrToken) : RoomNumber or null
+  }
+  class QrTokenGuard <<guard>> {
+    +canActivate(context) : Boolean
+    .. 401 ..
+  }
+}
+
+package "RequestsModule" {
+  class GuestRequestsController <<controller>> {
+    +create(room : Room, form, photo) : Request
+    +list(room : Room) : Request[]
+    +read(room : Room, id) : Request
+    +cancel(room : Room, id) : Request
+    +rate(room : Room, id, score, comment) : Request
+    +photo(room : Room, id) : Stream
+  }
+  class StaffRequestsController <<controller>> {
+    +queue(user : AuthUser) : Request[]
+    +read(user : AuthUser, id) : Request
+    +history(user : AuthUser, id) : RequestHistory[]
+    +photo(user : AuthUser, id) : Stream
+    +claim(user : AuthUser, id) : Request
+    +release(user : AuthUser, id) : Request
+    +start(user : AuthUser, id) : Request
+    +complete(user : AuthUser, id) : Request
+    +reassign(user : AuthUser, id, staffId) : Request
+    +cancel(user : AuthUser, id) : Request
+    +transition(user : AuthUser, id, status) : Request
+    +changeCategory(user : AuthUser, id, categoryId) : Request
+    +changePriority(user : AuthUser, id, priority) : Request
+  }
+  class RequestsService <<service>> {
+    +create(room : Room, form, photo, idempotencyKey) : Request
+    +listForRoom(room : Room) : Request[]
+    +readForRoom(room : Room, id) : Request
+    +listQueue(user : AuthUser) : Request[]
+    +read(user : AuthUser, id) : Request
+    +history(user : AuthUser, id) : RequestHistory[]
+    +openPhoto(request : Request) : Stream
+  }
+  class RequestLifecycleService <<service>> {
+    +transition(user : AuthUser, id, status) : Request
+    +claim(user : AuthUser, id) : Request
+    +release(user : AuthUser, id) : Request
+    +start(user : AuthUser, id) : Request
+    +complete(user : AuthUser, id) : Request
+    +cancel(user : AuthUser, id) : Request
+    +cancelByGuest(room : Room, id) : Request
+    +rate(room : Room, id, score, comment) : Request
+    +reassign(user : AuthUser, id, staffId) : Request
+    +changeCategory(user : AuthUser, id, categoryId) : Request
+    +changePriority(user : AuthUser, id, priority) : Request
+    .. only writer of RequestHistory ..
+  }
+  class SlaService <<service>> {
+    +isBreached(request : Request, now) : Boolean
+    +checkBreaches() : void
+    .. runs every 30 s ..
+  }
+}
+
+package "RealtimeModule" {
+  class RealtimeGateway <<gateway>> {
+    namespace /staff
+    +handleConnection(socket) : void
+    +emitToRooms(rooms, event, payload) : void
+  }
+  class GuestStreamController <<controller>> {
+    +stream(room : Room) : Observable<MessageEvent>
+  }
+  class RealtimeService <<service>> {
+    +publishRequestCreated(request : Request) : void
+    +publishRequestUpdated(request : Request, previousDepartmentId) : void
+    +publishSlaBreached(request : Request) : void
+    +roomStream(roomId) : Observable<MessageEvent>
+  }
+}
+
+package "TriageModule" {
+  class TriageController <<controller>> {
+    +suggest(description) : Suggestion
+    +eval() : EvaluationResult
+  }
+  class TriageService <<service>> {
+    +suggest(description, categories) : Suggestion
+    +classifyByRules(description, categories) : Suggestion
+    +suggestAssignee(departmentId) : User or null
+    +evaluate() : EvaluationResult
+  }
+  class LlmClient <<client>> {
+    +classify(description, categoryNames) : Suggestion or null
+    +parseModelAnswer(raw, categories) : Suggestion or null
+    .. 3 s limit ..
+  }
+}
+
+package "DashboardModule" {
+  class DashboardController <<controller>> {
+    +metrics(filter) : DashboardMetrics
+    +staff(filter) : StaffMetrics[]
+  }
+  class DashboardService <<service>> {
+    +metrics(filter) : DashboardMetrics
+    +staffPerformance(filter) : StaffMetrics[]
+  }
+}
+
+package "AdminModule" {
+  class RoomsController <<controller>> {
+    +create(roomNumber) : Room
+    +deactivate(roomNumber) : void
+  }
+  class StaffAccountsController <<controller>> {
+    +create(account) : User
+    +update(username, changes) : User
+    +deactivate(username) : void
+    +setPassword(username, password) : void
+  }
+  class CategoriesController <<controller>> {
+    +listActive(lang) : Category[]
+    +create(category) : Category
+    +update(id, changes) : Category
+    +deactivate(id) : void
+  }
+  class QrCodesController <<controller>> {
+    +token(roomNumber) : String
+    +png(roomNumber) : Stream
+    +pdf(roomNumbers) : Stream
+  }
+  class RoomsService <<service>>
+  class StaffAccountsService <<service>>
+  class CategoriesService <<service>>
+  class QrCodesService <<service>> {
+    +guestLink(roomNumber) : String
+    +png(roomNumber) : Stream
+    +pdf(roomNumbers) : Stream
+  }
+}
+
+package "StorageModule" {
+  class StorageService <<service>> {
+    +putPhoto(file) : String
+    +getPhoto(imageObjectKey) : Stream
+  }
+}
+
+package "HealthModule" {
+  class HealthController <<controller>> {
+    +check() : HealthStatus
+  }
+}
+
+' ---- controller -> service ----
+AuthController --> AuthService
+GuestRequestsController --> RequestsService
+GuestRequestsController --> RequestLifecycleService
+StaffRequestsController --> RequestsService
+StaffRequestsController --> RequestLifecycleService
+GuestStreamController --> RealtimeService
+TriageController --> TriageService
+DashboardController --> DashboardService
+RoomsController --> RoomsService
+StaffAccountsController --> StaffAccountsService
+CategoriesController --> CategoriesService
+QrCodesController --> QrCodesService
+HealthController ..> PrismaService
+
+' ---- service and guard dependencies (components.md, section 2.1) ----
+AuthService ..> PasswordService
+AuthService ..> PrismaService
+QrTokenGuard ..> QrTokenService
+QrTokenGuard ..> PrismaService
+RequestsService ..> TriageService
+RequestsService ..> StorageService
+RequestsService ..> RealtimeService
+RequestsService ..> PrismaService
+RequestLifecycleService ..> RealtimeService
+RequestLifecycleService ..> PrismaService
+SlaService ..> RealtimeService
+SlaService ..> PrismaService
+TriageService ..> LlmClient
+TriageService ..> PrismaService
+DashboardService ..> SlaService
+DashboardService ..> PrismaService
+StaffAccountsService ..> PasswordService
+StaffAccountsService ..> AuthService : revokeAll
+QrCodesService ..> QrTokenService
+RealtimeService ..> RealtimeGateway
+
+' ---- layout only: three rows of modules ----
+PasswordService -[hidden]down- StaffRequestsController
+QrTokenService -[hidden]down- RealtimeService
+RequestLifecycleService -[hidden]down- TriageController
+RequestsService -[hidden]down- DashboardController
+RealtimeService -[hidden]down- HealthController
+
+note "JwtAuthGuard and RolesGuard are global (APP_GUARD):\nthey run before every controller method\nwithout @Public(). QrTokenGuard runs before\nevery /g/:qrToken route. JwtAuthGuard and\nRealtimeGateway check the token with JwtService\n(@nestjs/jwt)." as GuardNote
+GuardNote .. JwtAuthGuard
+
+@enduml
