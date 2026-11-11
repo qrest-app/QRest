@@ -59,10 +59,10 @@ Roles -> Ctrl : queue(user)
 Ctrl -> Svc : listQueue(user)
 alt user.role is STAFF
   Svc -> Db : find Request where status in (CREATED, ASSIGNED, IN_PROGRESS)\nand Category.departmentId = user.departmentId\norder by priority (HIGH first), createdAt
-  note right of Svc : US-RT-01, 1.1 and 1.2: only the own department.\nUS-AI-02, 2.1: HIGH first, then the oldest
+  note right of Svc : US-RT-01, 1.1 and 1.2: only the own department.\nUS-AI-02, 2.1: HIGH first, then the oldest\nOpen states only: DONE leaves the queue (US-LC-03),\nCANCELLED does not stay in it (US-LC-07), RATED comes after DONE
 else MANAGER or ADMIN
   Svc -> Db : find Request where status in (CREATED, ASSIGNED, IN_PROGRESS)\n(all departments)\norder by priority (HIGH first), createdAt
-  note right of Svc : US-RT-01, 1.3; D-RT-2.\nUS-AI-02, 2.1: HIGH first, then the oldest
+  note right of Svc : US-RT-01, 1.3; D-RT-2.\nUS-AI-02, 2.1: HIGH first, then the oldest\nOpen states only: DONE leaves the queue (US-LC-03),\nCANCELLED does not stay in it (US-LC-07), RATED comes after DONE
 end
 Db --> Svc : Request[] (each row once, by id)
 Svc --> Ctrl : Request[]
