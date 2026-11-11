@@ -2,7 +2,7 @@
 ' Actors:            Manager (recipient); triggered by a timer, not by an actor
 ' User stories:      US-LC-11, US-RT-06
 ' Behavioral model:  ../../analysis/behavior/receive-sla-alerts.puml
-' Participants:      SlaService, PostgreSQL, RealtimeService, RealtimeGateway, Manager
+' Participants:      Manager, SlaService, RealtimeService, RealtimeGateway, PostgreSQL
 ' Owner:             Abed
 '
 ' No actor starts this flow: SlaService runs a timer every 30 s (components.md
@@ -15,11 +15,11 @@ title QRest - Receive SLA alerts
 autonumber
 hide footbox
 
+actor "Manager" as Mgr
 participant "SlaService" as Sla
-database "PostgreSQL" as Db
 participant "RealtimeService" as Rt
 participant "RealtimeGateway" as Gw
-actor "Manager" as Mgr
+database "PostgreSQL" as Db
 
 [-> Sla : checkBreaches()
 note right of Sla : components.md 5.3: SlaService timer, every 30 s, no new package.\nD-RT-3: 30 s meets the 60-second limit.
