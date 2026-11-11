@@ -1,0 +1,241 @@
+
+@startuml
+title QRest - Entities and Data Access Class Diagram
+
+hide circle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+left to right direction
+
+' ==========================================
+' DATABASE ENTITIES
+' Source: docs/analysis/data/er-diagram.puml
+' ==========================================
+
+package "Entities" {
+
+class Department <<entity>> {
+  +id : UUID {PK}
+  +name : String {unique}
+}
+
+class User <<entity>> {
+  +id : UUID {PK}
+  +username : String {unique}
+  +passwordHash : String
+  +role : UserRole
+  +departmentId : UUID? {FK}
+  +isActive : Boolean
+}
+
+class Room <<entity>> {
+  +id : UUID {PK}
+  +roomNumber : String {unique}
+  +isActive : Boolean
+}
+
+class Category <<entity>> {
+  +id : UUID {PK}
+  +nameTR : String
+  +nameEN : String
+  +slaTargetMinutes : Integer
+  +isActive : Boolean
+  +departmentId : UUID {FK}
+}
+
+class Request <<entity>> {
+  +id : UUID {PK}
+  +roomId : UUID {FK}
+  +categoryId : UUID {FK}
+  +assignedStaffId : UUID? {FK}
+  +description : String
+  +status : RequestStatus
+  +priority : RequestPriority
+  +slaTargetMinutes : Integer
+  +createdAt : DateTime
+  +firstAssignedAt : DateTime?
+  +startedAt : DateTime?
+  +completedAt : DateTime?
+  +cancelledAt : DateTime?
+  +slaAlertedAt : DateTime?
+  +imageObjectKey : String?
+  +idempotencyKey : String? {unique}
+  +suggestedCategoryId : UUID? {FK}
+  +suggestedStaffId : UUID? {FK}
+  +suggestedPriority : RequestPriority?
+  +triageSource : TriageSource
+}
+
+class RequestHistory <<entity>> {
+  +id : UUID {PK}
+  +requestId : UUID {FK}
+  +actorUserId : UUID? {FK}
+  +actorType : ActorType
+  +oldStatus : RequestStatus?
+  +newStatus : RequestStatus?
+  +oldCategoryId : UUID?
+  +newCategoryId : UUID?
+  +oldAssignedStaffId : UUID?
+  +newAssignedStaffId : UUID?
+  +oldPriority : RequestPriority?
+  +newPriority : RequestPriority?
+  +createdAt : DateTime
+}
+
+class Rating <<entity>> {
+  +id : UUID {PK}
+  +requestId : UUID {FK, unique}
+  +score : Integer
+  +comment : String?
+  +createdAt : DateTime
+}
+
+class RefreshToken <<entity>> {
+  +id : UUID {PK}
+  +userId : UUID {FK}
+  +tokenHash : String {unique}
+  +expiresAt : DateTime
+  +revokedAt : DateTime?
+  +createdAt : DateTime
+}
+
+}
+
+' ==========================================
+' ENUMS
+' ==========================================
+
+package "Enums" {
+
+enum UserRole {
+  STAFF
+  MANAGER
+  ADMIN
+}
+
+enum RequestStatus {
+  CREATED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  RATED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ActorType {
+  GUEST
+  STAFF
+  MANAGER
+  ADMIN
+  SYSTEM
+}
+
+enum TriageSource {
+  LLM
+  RULES
+  NONE
+}
+
+}
+
+' ==========================================
+' ENTITY RELATIONSHIPS
+' ==========================================
+
+Department "1" -- "0..*" Category : contains
+Department "0..1" -- "0..*" User : includes
+
+Room "1" -- "0..*" Request : creates
+Category "1" -- "0..*" Request : actual category
+User "0..1" -- "0..*" Request : assigned staff
+
+Category "0..1" .. "0..*" Request : suggested category
+User "0..1" .. "0..*" Request : suggested staff
+
+Request "1" -- "0..*" RequestHistory : history
+User "0..1" -- "0..*" RequestHistory : actor
+
+Request "1" -- "0..1" Rating : rating
+User "1" -- "0..*" RefreshToken : tokens
+
+' ==========================================
+' DATA ACCESS LAYER
+' ==========================================
+
+package "Data Access Layer" {
+
+class PrismaClient <<external>> {
+}
+
+class PrismaService <<service>> {
+}
+
+class PrismaModule <<NestJS module>> {
+}
+
+PrismaClient <|-- PrismaService
+PrismaModule ..> PrismaService : provides
+
+}
+
+note right of PrismaService
+  Only data access service.
+  Backend services inject PrismaService
+  and access Prisma directly.
+
+  No repository classes.
+end note
+
+' ==========================================
+' INDEXES AND UNIQUE CONSTRAINTS
+' ==========================================
+
+note bottom of RequestHistory
+  Composite index:
+  (requestId, newStatus, createdAt)
+
+  Dashboard time metrics are
+  computed from RequestHistory.
+end note
+
+note bottom of Request
+  Indexes:
+  (createdAt)
+  (categoryId)
+  (status)
+
+  Unique:
+  idempotencyKey
+
+  Timestamp fields:
+  firstAssignedAt, startedAt,
+  completedAt, cancelledAt.
+
+  RequestHistory is the source of truth.
+  These Request timestamps are copies.
+
+  Only RequestLifecycleService updates
+  the timestamp copies, together with
+  the corresponding RequestHistory record,
+  in the same Prisma transaction.
+end note
+
+note bottom of User
+  Unique: username
+end note
+
+note bottom of Room
+  Unique: roomNumber
+end note
+
+note bottom of RefreshToken
+  Unique: tokenHash
+end note
+
+@enduml
