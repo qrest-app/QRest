@@ -35,8 +35,8 @@ else valid signature
     note right of Guard : US-RT-05, scenario 5.2; US-QR-01, scenario 1.4
     Web --> Guest : Show that the room link is invalid
   else room is active
-    Guard -> StreamCtrl : open(Room)
-    StreamCtrl -> Rt : subscribe guest stream for Room.id
+    Guard -> StreamCtrl : stream(Room)
+    StreamCtrl -> Rt : roomStream(Room.id)
     Rt --> StreamCtrl : SSE stream opened
     StreamCtrl --> Web : 200 text/event-stream
     note right of StreamCtrl : US-RT-04
@@ -46,8 +46,8 @@ else valid signature
     Web --> Guest : Show the current status
 
     loop while the guest keeps the status view open
-      Lifecycle ->> Rt : publish for Room.id: request.updated { id, status, assignedStaffId }
-      note over Lifecycle, Rt : Request and RequestHistory status transaction has committed before publication
+      Lifecycle ->> Rt : publishRequestUpdated(request)
+      note over Lifecycle, Rt : Request and RequestHistory status transaction has committed before publication;\nRealtimeService chooses the receivers from Request.roomId (components.md section 4)
       alt Request.roomId matches Room.id
         Rt ->> StreamCtrl : send request.updated to this room's guest stream
         note right of Rt : Within 2 seconds; US-RT-04, scenario 4.1

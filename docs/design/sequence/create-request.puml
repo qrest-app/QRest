@@ -26,11 +26,11 @@ Guard -> Token : verify HMAC signature
 Token --> Guard : valid signature
 Guard -> Db : read active Room by id from the token
 Db --> Guard : Room
-Guard -> Ctrl : create(Room from token, form, idempotencyKey)
-Ctrl -> Svc : create(Room, form, idempotencyKey)
-Svc -> Db : read Category by id (isActive, departmentId, slaTargetMinutes)
-Db --> Svc : active Category, departmentId and slaTargetMinutes; or missing/deactivated Category
-Svc -> Svc : Validate description (1-500 characters after trimming for length)\nand optional one JPEG, PNG or WebP image up to 5 MB
+Guard -> Ctrl : create(Room from token, form, photo)
+Ctrl -> Svc : create(Room, form, photo, idempotencyKey)
+Svc -> Db : read active Categories (id, nameTR, nameEN, departmentId, slaTargetMinutes)
+Db --> Svc : active Categories
+Svc -> Svc : Check that the chosen categoryId is in the active list;\nvalidate description (1-500 characters after trimming for length)\nand optional one JPEG, PNG or WebP image up to 5 MB
 alt invalid Category, description or image
   Svc --> Ctrl : BadRequestException
   Ctrl --> Web : 400
@@ -62,7 +62,7 @@ else valid form
       Svc -> Db : commit
       note right of Svc : US-LC-01, scenarios 1.1-1.2; Request and initial RequestHistory are atomic
 
-      ref over Svc : Included use case: suggest category, priority and assignee\nSee suggest-triage.puml; do not redraw this flow
+      ref over Svc : Included use case: suggest category, priority and assignee\nRequestsService passes the description and the active Categories\nSee suggest-triage.puml; do not redraw this flow
 
       alt guest attached a photo
         Svc -> Storage : putPhoto(photo)
@@ -77,8 +77,8 @@ else valid form
       Svc -> Svc : Leave Request.assignedStaffId empty
       note right of Svc : US-QR-02, scenario 2.1; US-LC-01, scenarios 1.1-1.2
 
-      Svc ->> Rt : publish request.created { request }
-      Rt ->> Gateway : emit to department:<departmentId> and managers
+      Svc ->> Rt : publishRequestCreated(request)
+      Rt ->> Gateway : emitToRooms([department:<departmentId>, managers],\nrequest.created, { request })
       note right of Rt : US-RT-01, scenarios 1.1 and 1.3
       Svc --> Ctrl : created Request
       Ctrl --> Web : 201 Request in CREATED
@@ -94,8 +94,8 @@ else valid form
         Token --> Guard : valid signature
         Guard -> Db : read active Room by id from the token
         Db --> Guard : Room
-        Guard -> Ctrl : create(Room, form, same idempotencyKey)
-        Ctrl -> Svc : create(Room, form, same idempotencyKey)
+        Guard -> Ctrl : create(Room, form, photo)
+        Ctrl -> Svc : create(Room, form, photo, same idempotencyKey)
         Svc -> Db : find Request by Request.roomId and Request.idempotencyKey
         Db --> Svc : existing Request
         Svc --> Ctrl : Existing Request; create no duplicate
