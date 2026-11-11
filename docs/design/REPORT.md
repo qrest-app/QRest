@@ -242,6 +242,7 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 | 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | Decided: breached when `completedAt - createdAt > slaTargetMinutes`; cancelled requests are never breached ([arch/components.md](arch/components.md), section 5.2). Moved to `docs/requirements/backend-request-lifecycle.md` after this deliverable is approved, in a separate pull request, because this deliverable does not change `docs/requirements/`. |
 | 4 | The charter leaves the AI provider to this report. | Decided (Abed): Google Gemini on the free tier, model `gemini-3.8-flash`. Reason, privacy trade-off and model status in section 6.1. |
 | 5 | Two routes are new in the design and not yet in `src/app.js`, which the tests call: `GET /requests/:id/photo` and `GET /g/:qrToken/requests/:id/photo` (components.md, section 2). | Added to `src/app.js` together with the code. |
+| 6 | The review showed that the release part of `claim-or-release-request` has two decisions (409 when the request is not `ASSIGNED` or is released twice at the same time, 403 when the caller is not the owner) that the behavioral model of the analysis phase did not draw. | Added to `docs/analysis/behavior/claim-or-release-request.puml` by its owner, Azra (commit `e4fc500`); the rules themselves come from US-LC-09 and backend-request-lifecycle.md. This is the only change to an analysis artifact in this phase. |
 
 ### 6.1 AI provider (open item 4, Abed)
 
@@ -269,4 +270,9 @@ Every team member worked with an AI coding agent of their own choice, as in the 
   * The design did not say what a dashboard average with nothing to measure returns. The acceptance tests expect `"no data"`, not `0`, so the rule was added to match the tests (commit `c21d8e4`).
   * The first draft let any role claim a request; the design was narrowed to staff only, so a manager never becomes the owner (commit `36306db`).
   * The agent's first draft of the group task asked for repository classes next to `PrismaService`. Nisanur's design has no repositories, and the task was corrected before it was sent.
+* **Corrected in the review.** Nisanur reviewed every diagram on pull request #7 against a fixed checklist (names, template, flow against the behavioral model, HTTP statuses, traceability, rendering). The review found three problems that would have reached the code:
+  * the class diagram made the idempotency key unique across all rooms instead of per room (D-QR-1), fixed by Zeynep (commit `a451cd1`);
+  * `create-request` and `suggest-triage` disagreed on who loads the active categories; `RequestsService` now reads them once and uses them for validation and triage (commit `280d71a`);
+  * `receive-sla-alerts` did not follow the participant order of the template (commit `c09d4ec`).
+  Smaller fixes aligned method names with the class diagram and added sources for two design choices (commits `bc9438e`, `9470a3f`, `2e1d0b6`, `6a69966`).
 * **Checked by the team lead.** Before the pull request, every diagram was rendered, and the report was compared with components.md. Mismatches between files were sent back to their owners instead of being fixed by the agent, because each person edits only their own files.
