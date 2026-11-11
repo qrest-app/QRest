@@ -32,7 +32,15 @@ This report gathers the artifacts of the Software Design phase: the architecture
 
 ### 2.1 Components and interfaces
 
-_To be completed from `arch/components.md` and `arch/architecture.puml` (Nisanur)._
+The component diagram shows the parts of QRest and the interfaces between them. The names are fixed in [`arch/components.md`](arch/components.md) (section 1 for components, section 2 for the NestJS modules and their classes, section 3 for the interfaces); every other diagram uses exactly these names. Source: [`arch/architecture.puml`](arch/architecture.puml).
+
+![Component diagram](arch/architecture.png)
+
+* **Three interfaces into one API.** REST over HTTPS for every action, Socket.IO (namespace `/staff`) for the staff screens and the manager dashboard, and Server-Sent Events (`/g/:qrToken/stream`) for the guest status view. Events only announce a change; every change goes through REST (D-RT-4), so a client that misses an event loses nothing.
+* **Eleven backend modules.** Each module is one folder in `apps/api/src/`. `RequestsModule` holds the request lifecycle; `TriageModule`, `StorageModule` and `RealtimeModule` are used by it and own no request rule of their own. `PrismaModule` is the only data access layer (components.md, section 2).
+* **Guards in front of the routes.** `JwtAuthGuard` and `RolesGuard` run before every staff, manager and admin route; `QrTokenGuard` runs before every guest route and turns the room token into a `Room`. Which role may call which route is listed in components.md, section 2.2.
+* **One write path for a request.** After creation, only `RequestLifecycleService` changes the lifecycle fields of a `Request`, and only it writes `RequestHistory`, in one transaction and with one clock (components.md, section 5.1). This is what keeps the dashboard metrics and the request columns equal.
+* **Shared package.** `packages/shared` holds the types, enums, error codes and event names that the web app and the API both import at build time, so the two sides cannot disagree on a name.
 
 ### 2.2 Deployment
 
@@ -42,13 +50,33 @@ The deployment diagram shows where each part runs and how a change reaches it. S
 
 * **Two front ends, one static site.** The guest interface and the staff, manager and admin screens are one React single-page application (`apps/web`) served as static files by Cloudflare Pages. The guest part opens at `/g/:qrToken`, the rest after login.
 * **One backend.** The NestJS application (`apps/api`) runs as one Docker container on Fly.io and serves three interfaces: REST for every action, Socket.IO for the staff screens and Server-Sent Events for the guest status view (backend-realtime.md, section 1).
-* **Data.** PostgreSQL on Neon through Prisma; photos in a private Cloudflare R2 bucket; the AI provider is called over HTTPS with a 3-second limit (D-AI-3).
+* **Data.** PostgreSQL on Neon through Prisma; photos in a private Cloudflare R2 bucket; the AI provider (Google Gemini, section 6.1) is called over HTTPS with a 3-second limit (D-AI-3).
 * **Two environments.** Staging and production have the same image and separate databases and secrets (US-CICD-05). A merge to `main` deploys staging, a version tag deploys production, and a deployment counts only after `/health` answers (D-CICD-2, D-CICD-3).
 * **Redis is prepared, not active.** One backend instance needs no shared pub/sub; the Socket.IO Redis adapter is used only if the backend is scaled out (charter, Out-of-Scope).
 
 ## 3. Class diagrams
 
-_To be completed from `class/entities.puml` (Zeynep) and `class/backend-services.puml` (Nisanur)._
+Two class diagrams describe the backend. The first shows the data, the second the code that works on it. Entities appear in the second diagram only as parameter and return types.
+
+### 3.1 Entities and data access
+
+Source: [`class/entities.puml`](class/entities.puml) (Zeynep). The entities and fields are those of the ER diagram of the analysis report; this diagram adds the enums, the indexes and the data access layer.
+
+![Entities and data access class diagram](class/entities.png)
+
+* **`Request` is the centre.** It belongs to a `Room` and a `Category`, may have an assigned `User`, one `Rating` and many `RequestHistory` records. The suggestion fields (`suggestedCategoryId`, `suggestedPriority`, `suggestedStaffId`, `triageSource`) are kept apart from the real values, so a suggestion never overwrites a decision (D-3).
+* **`RequestHistory` is the source of truth for time.** The timestamp columns on `Request` (`firstAssignedAt`, `startedAt`, `completedAt`, `cancelledAt`) are copies written in the same transaction (components.md, section 5.1). The composite index on `(requestId, newStatus, createdAt)` keeps the dashboard queries within 2 seconds (D-DASH-4).
+* **Only `PrismaService`.** There are no repository classes: services inject `PrismaService` and use Prisma directly. Prisma already gives typed queries, so a repository layer would only repeat its methods.
+
+### 3.2 Backend modules
+
+Source: [`class/backend-services.puml`](class/backend-services.puml) (Nisanur). Controllers, services, guards and gateways of the API, and which class uses which (components.md, section 2.1).
+
+![Backend modules class diagram](class/backend-services.png)
+
+* **Controllers stay thin.** A controller reads the caller (`AuthUser` from `JwtAuthGuard` or `Room` from `QrTokenGuard`) and calls one service method; every rule is in a service.
+* **`RealtimeService` is the one place that publishes events.** A service passes the whole `Request`; `RealtimeService` chooses the receivers (`department:<id>`, `managers`, the room's SSE stream) and builds the payload for each (components.md, section 4).
+* **`SlaService.isBreached` is the one breach rule.** It is used by the request details, by the periodic check that sends `sla.breached` every 30 seconds and by `DashboardService` (components.md, section 5.2).
 
 ## 4. Sequence diagrams
 
@@ -66,7 +94,59 @@ The assignment asks for sequence diagrams for at least 30 % of the use cases. QR
 | Suggest category, priority and assignee | `suggest-triage.puml` | `suggest-triage.puml` | Abed |
 | Receive SLA alerts | `receive-sla-alerts.puml` | `receive-sla-alerts.puml` | Abed |
 
-_Images to be added when the diagrams are pushed._
+### 4.1 Log in and log out
+
+Source: [`sequence/log-in-and-out.puml`](sequence/log-in-and-out.puml).
+
+![Log in and log out](sequence/log-in-and-out.png)
+
+### 4.2 Open the guest interface with the room QR code
+
+Source: [`sequence/open-guest-interface.puml`](sequence/open-guest-interface.puml).
+
+![Open the guest interface with the room QR code](sequence/open-guest-interface.png)
+
+### 4.3 Create a request
+
+Source: [`sequence/create-request.puml`](sequence/create-request.puml).
+
+![Create a request](sequence/create-request.png)
+
+### 4.4 Follow the request status live
+
+Source: [`sequence/follow-request-status.puml`](sequence/follow-request-status.puml).
+
+![Follow the request status live](sequence/follow-request-status.png)
+
+### 4.5 Claim or release a request
+
+Source: [`sequence/claim-or-release-request.puml`](sequence/claim-or-release-request.puml).
+
+![Claim or release a request](sequence/claim-or-release-request.png)
+
+### 4.6 See the live request queue
+
+Source: [`sequence/see-request-queue.puml`](sequence/see-request-queue.puml).
+
+![See the live request queue](sequence/see-request-queue.png)
+
+### 4.7 See the dashboard
+
+Source: [`sequence/see-dashboard.puml`](sequence/see-dashboard.puml).
+
+![See the dashboard](sequence/see-dashboard.png)
+
+### 4.8 Suggest category, priority and assignee
+
+Source: [`sequence/suggest-triage.puml`](sequence/suggest-triage.puml).
+
+![Suggest category, priority and assignee](sequence/suggest-triage.png)
+
+### 4.9 Receive SLA alerts
+
+Source: [`sequence/receive-sla-alerts.puml`](sequence/receive-sla-alerts.puml).
+
+![Receive SLA alerts](sequence/receive-sla-alerts.png)
 
 ## 5. Design decisions for the non-functional requirements
 
@@ -77,7 +157,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
 | Staff, managers and admins log in; roles limit access (US-AUTH-01, US-AUTH-04) | Short-lived JWT access token (15 min) and refresh token (7 days); a guard checks the role on every endpoint (D-AUTH-1) | Auth module, role guard on every controller | Jest and Supertest tests per endpoint (`tests/functional/US-AUTH-*`) |
-| Logging out works on a shared device (US-AUTH-03) | Refresh tokens are stored as hashes and revoked on the server (D-AUTH-2) | `RefreshToken` table with `revokedAt` | `US-AUTH-03` test |
+| Logging out works on a shared device (US-AUTH-03) | Refresh tokens are stored as SHA-256 hashes and revoked on the server (D-AUTH-2). SHA-256, not Argon2id: the token is long and random, and the server must find the row by its hash (components.md, section 5.3) | `RefreshToken.tokenHash`, `RefreshToken.revokedAt` | `US-AUTH-03` test |
 | A database leak does not expose passwords (US-AUTH-05) | Passwords stored only as Argon2id hashes; no response contains a password field | Auth module | `US-AUTH-05` test; security test in `tests/nonfunctional/security.test.js` |
 | A guest acts only for the own room (US-QR-01, US-QR-02) | Room token signed with HMAC; the room is read only from the token, never from the request body (D-QR-1, D-QR-2) | QR access guard in front of every `/g/:qrToken` route | `US-QR-*` tests |
 | The next guest cannot read the previous guest's requests (D-QR-3) | Finished requests are hidden from guests after 24 hours, using the status history | Guest read endpoints | `US-QR-02` scenario 2.3 test |
@@ -97,7 +177,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
 | A status change reaches connected staff within 2 s, with 50 clients (D-RT-1) | Events are sent only to the Socket.IO room of the request's department and to the managers' room, not to every client; guests get one SSE stream per room | Real-time gateway | k6 script `tests/load/realtime-latency.k6.js` |
-| The dashboard answers within 2 s for 10,000 requests (D-DASH-4) | Metrics are computed in PostgreSQL with indexes on creation time, category and status, not in application code | Dashboard module, Prisma migrations | k6 script `tests/load/dashboard.k6.js` |
+| The dashboard answers within 2 s for 10,000 requests (D-DASH-4) | Metrics are computed in PostgreSQL from `RequestHistory`, with a composite index on `(requestId, newStatus, createdAt)` and indexes on the creation time, category and status of `Request`; only the SLA breach rate uses `SlaService.isBreached` in the API (components.md, sections 2 and 5.1) | Dashboard module, Prisma migrations (`class/entities.puml`) | k6 script `tests/load/dashboard.k6.js` |
 | The guest gets a confirmation within 5 s whatever the AI does (US-AI-04, 4.3) | The AI call has a 3-second limit; after it, keyword rules take over (D-AI-3) | Triage module | k6 script `tests/load/request-create.k6.js`; `US-AI-04` test |
 
 ### 5.4 Reliability
@@ -105,7 +185,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
 | Two staff members cannot own the same request (US-LC-02, 2.3) | A claim is a conditional update ("only if the status is still CREATED") in one transaction; the second claim gets HTTP 409 | Requests service | Reliability test in `tests/nonfunctional/reliability.test.js` |
-| Tapping submit twice creates one request (US-FORM-04, 4.2) | Each submission carries an idempotency key stored with a unique constraint | Requests service, `Request.idempotencyKey` | Reliability test |
+| Tapping submit twice creates one request (US-FORM-04, 4.2) | Each form carries a key (`clientRequestId`) stored with the constraint `UNIQUE (roomId, idempotencyKey)`; a repeated key returns HTTP 200 with the first request. The key is unique per room, so one room can never receive another room's request (D-QR-1; components.md, section 5.3) | Requests service, `Request.idempotencyKey` | Reliability test; `US-FORM-04` test |
 | No request is lost when a staff screen reconnects (US-RT-03) | On reconnect the client fetches the missed requests over REST; events only announce changes, they do not carry rules (D-RT-4) | Real-time gateway, staff screen | `US-RT-03` tests (planned, see analysis report) |
 | A request goes through when the AI service is down (US-AI-04) | Keyword rules as a fallback; the request is created with source `RULES` or `NONE` | Triage module | `US-AI-04` tests |
 | An unhealthy version does not replace a healthy one (D-CICD-3) | A deployment counts only after `GET /health` answers `ok` | Pipeline, Fly.io health check | `US-CICD-02`, `US-CICD-03` tests |
@@ -159,8 +239,9 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 |---|---|---|
 | 1 | The code does not exist yet; the diagrams describe the planned implementation. | Repository skeleton and pipeline are the next step; the code follows the names in `arch/components.md`. |
 | 2 | Analysis report, open item 2: `Request` stores timestamps that `RequestHistory` also records. Which one is the source for the metrics? | Decided: `RequestHistory` is the source; the columns on `Request` are a copy written in the same transaction ([arch/components.md](arch/components.md), section 5.1). |
-| 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | Decided: breached when `completedAt - createdAt > slaTargetMinutes`; cancelled requests are never breached ([arch/components.md](arch/components.md), section 5.2). To be moved to backend-request-lifecycle.md when Güney decides. |
+| 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | Decided: breached when `completedAt - createdAt > slaTargetMinutes`; cancelled requests are never breached ([arch/components.md](arch/components.md), section 5.2). Moved to `docs/requirements/backend-request-lifecycle.md` after this deliverable is approved, in a separate pull request, because this deliverable does not change `docs/requirements/`. |
 | 4 | The charter leaves the AI provider to this report. | Decided (Abed): Google Gemini on the free tier, model `gemini-3.8-flash`. Reason, privacy trade-off and model status in section 6.1. |
+| 5 | Two routes are new in the design and not yet in `src/app.js`, which the tests call: `GET /requests/:id/photo` and `GET /g/:qrToken/requests/:id/photo` (components.md, section 2). | Added to `src/app.js` together with the code. |
 
 ### 6.1 AI provider (open item 4, Abed)
 
@@ -179,4 +260,13 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 
 ## 7. Use of AI
 
-_To be completed at the end of the phase, in the same form as the previous reports: who decided, what the agent did, what was corrected._
+Every team member worked with an AI coding agent of their own choice, as in the previous phases. The pattern was the same for everyone: a person wrote or received a detailed task, the agent drafted the diagram or the text, and the person checked it before pushing.
+
+* **Who decided.** The names of the components, modules and classes, the source of the time metrics and the SLA rule were decided by Nisanur and written in `arch/components.md` before the others started. The AI provider was chosen by Abed. The task split, the deployment and the non-functional decisions were decided by Güney.
+* **What the agents did.** They turned the behavioral models of the analysis phase into sequence diagrams with the names of components.md, drafted the class diagrams from the ER diagram, and drafted the tables of section 5 and this report. Every diagram was rendered with PlantUML before it was pushed.
+* **What was corrected.** The record is in the commit history of the `design_work` branch:
+  * Abed's first triage and SLA diagrams used names that differed from components.md; they were corrected after Nisanur's check (commit `0a75503`).
+  * The design did not say what a dashboard average with nothing to measure returns. The acceptance tests expect `"no data"`, not `0`, so the rule was added to match the tests (commit `c21d8e4`).
+  * The first draft let any role claim a request; the design was narrowed to staff only, so a manager never becomes the owner (commit `36306db`).
+  * The agent's first draft of the group task asked for repository classes next to `PrismaService`. Nisanur's design has no repositories, and the task was corrected before it was sent.
+* **Checked by the team lead.** Before the pull request, every diagram was rendered, and the report was compared with components.md. Mismatches between files were sent back to their owners instead of being fixed by the agent, because each person edits only their own files.

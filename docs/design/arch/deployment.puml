@@ -32,7 +32,7 @@ cloud "Neon" {
   database "PostgreSQL\nstaging" as DbStaging
 }
 
-cloud "AI provider\n(chosen in this phase)" as Llm
+cloud "AI provider\n(Google Gemini, free tier)" as Llm
 
 cloud "Upstash" {
   database "Redis\nprepared, not active" as Redis
