@@ -59,7 +59,7 @@ class Request <<entity>> {
   +cancelledAt : DateTime?
   +slaAlertedAt : DateTime?
   +imageObjectKey : String?
-  +idempotencyKey : String? {unique}
+  +idempotencyKey : String? 
   +suggestedCategoryId : UUID? {FK}
   +suggestedStaffId : UUID? {FK}
   +suggestedPriority : RequestPriority?
@@ -211,7 +211,7 @@ note bottom of Request
   (status)
 
   Unique:
-  idempotencyKey
+  (roomId, idempotencyKey)
 
   Timestamp fields:
   firstAssignedAt, startedAt,
