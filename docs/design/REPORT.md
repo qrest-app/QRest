@@ -158,8 +158,8 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 | # | Item | Plan |
 |---|---|---|
 | 1 | The code does not exist yet; the diagrams describe the planned implementation. | Repository skeleton and pipeline are the next step; the code follows the names in `arch/components.md`. |
-| 2 | Analysis report, open item 2: `Request` stores timestamps that `RequestHistory` also records. Which one is the source for the metrics? | _To be decided in this phase (Nisanur)._ |
-| 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | _To be decided in this phase (Nisanur)._ |
+| 2 | Analysis report, open item 2: `Request` stores timestamps that `RequestHistory` also records. Which one is the source for the metrics? | Decided: `RequestHistory` is the source; the columns on `Request` are a copy written in the same transaction ([arch/components.md](arch/components.md), section 5.1). |
+| 3 | Analysis report, open item 4: definition of an SLA breach for a completed request. | Decided: breached when `completedAt - createdAt > slaTargetMinutes`; cancelled requests are never breached ([arch/components.md](arch/components.md), section 5.2). To be moved to backend-request-lifecycle.md when Güney decides. |
 | 4 | The charter leaves the AI provider to this report. | Decided (Abed): Google Gemini on the free tier, model `gemini-3.8-flash`. Reason, privacy trade-off and model status in section 6.1. |
 
 ### 6.1 AI provider (open item 4, Abed)
