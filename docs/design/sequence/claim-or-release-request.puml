@@ -137,7 +137,7 @@ else owner, request ASSIGNED
     Svc -> Db : rollback
     Svc --> Ctrl : ConflictException
     Ctrl --> Web : 409
-    note right of Svc : US-LC-09, 9.1
+    note right of Svc : US-LC-09, 9.1; the decision "still ASSIGNED?"\nof the behavioral model, checked again at the write
     Web --> Actor : cannot release, queue refreshed
   else 1 row
     Svc -> Db : insert RequestHistory (requestId,\noldStatus ASSIGNED, newStatus CREATED,\noldAssignedStaffId user.sub, newAssignedStaffId null,\nactorType STAFF, actorUserId = user.sub, createdAt = now)
