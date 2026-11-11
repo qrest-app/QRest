@@ -1,0 +1,109 @@
+' Use case:          Create a request
+' Actors:            Guest, none
+' User stories:      US-FORM-01, US-FORM-02, US-FORM-03, US-FORM-04, US-LC-01, US-QR-02
+' Behavioral model:  ../../analysis/behavior/create-request.puml
+' Participants:      Guest, Web app, QrTokenGuard, GuestRequestsController, QrTokenService, RequestsService, StorageService, RealtimeService, RealtimeGateway, PostgreSQL, R2 bucket
+' Owner:             Nehir
+@startuml
+title QRest - Create a request
+autonumber
+hide footbox
+actor "Guest" as Guest
+participant "Web app" as Web
+participant "QrTokenGuard" as Guard
+participant "GuestRequestsController" as Ctrl
+participant "QrTokenService" as Token
+participant "RequestsService" as Svc
+participant "StorageService" as Storage
+participant "RealtimeService" as Rt
+participant "RealtimeGateway" as Gateway
+database "PostgreSQL" as Db
+collections "R2 bucket" as R2
+
+Guest -> Web : Submit Category, description, idempotencyKey and optional photo
+Web -> Guard : POST /g/:qrToken/requests
+Guard -> Token : verify HMAC signature
+Token --> Guard : valid signature
+Guard -> Db : read active Room by id from the token
+Db --> Guard : Room
+Guard -> Ctrl : create(Room from token, form, idempotencyKey)
+Ctrl -> Svc : create(Room, form, idempotencyKey)
+Svc -> Db : read Category by id (isActive, departmentId, slaTargetMinutes)
+Db --> Svc : active Category, departmentId and slaTargetMinutes; or missing/deactivated Category
+Svc -> Svc : Validate description (1-500 characters after trimming for length)\nand optional one JPEG, PNG or WebP image up to 5 MB
+alt invalid Category, description or image
+  Svc --> Ctrl : BadRequestException
+  Ctrl --> Web : 400
+  note right of Svc : US-FORM-01, scenario 1.2; US-FORM-02, scenario 2.2; US-FORM-03, scenario 3.3
+  Web --> Guest : Show field errors; keep Category and description
+else valid form
+  Svc -> Db : find Request by Request.roomId and Request.idempotencyKey
+  Db --> Svc : existing Request or no row
+  alt idempotencyKey already used
+    Svc --> Ctrl : Existing Request; create no duplicate
+    Ctrl --> Web : 200 existing Request
+    note right of Svc : US-FORM-04, scenario 4.2; components.md 5.3
+    Web --> Guest : Open the live status view for that Request
+  else new idempotencyKey
+    Svc -> Db : begin transaction
+    Svc -> Db : insert Request(roomId from Room, categoryId, description as entered,\nstatus CREATED, assignedStaffId null, priority NORMAL, triageSource NONE,\nslaTargetMinutes from Category, createdAt, idempotencyKey with unique constraint)
+    alt concurrent submit uses the same idempotencyKey
+      Db --> Svc : unique key conflict
+      Svc -> Db : rollback
+      Svc -> Db : find Request by Request.roomId and Request.idempotencyKey
+      Db --> Svc : existing Request
+      Svc --> Ctrl : Existing Request; create no duplicate
+      Ctrl --> Web : 200 existing Request
+      note right of Svc : US-FORM-04, scenario 4.2; components.md 5.3
+      Web --> Guest : Open the live status view for that Request
+    else Request insert succeeds
+      Db --> Svc : Request.id
+      Svc -> Db : insert RequestHistory(requestId, oldStatus null, newStatus CREATED,\nactorType GUEST, actorUserId null, createdAt)
+      Svc -> Db : commit
+      note right of Svc : US-LC-01, scenarios 1.1-1.2; Request and initial RequestHistory are atomic
+
+      ref over Svc : Included use case: suggest category, priority and assignee\nSee suggest-triage.puml; do not redraw this flow
+
+      alt guest attached a photo
+        Svc -> Storage : putPhoto(photo)
+        Storage -> R2 : Put private photo object
+        R2 --> Storage : object key
+        Storage --> Svc : imageObjectKey
+        Svc -> Db : update Request.imageObjectKey
+        note right of Storage : US-FORM-03, scenario 3.1; D-FORM-2\nPrivate photo; accessible through API to department staff, managers, admins, or the same-room guest within 24 hours
+      else no photo
+        note right of Svc : US-FORM-03, scenario 3.2
+      end
+      Svc -> Svc : Leave Request.assignedStaffId empty
+      note right of Svc : US-QR-02, scenario 2.1; US-LC-01, scenarios 1.1-1.2
+
+      Svc ->> Rt : publish request.created { request }
+      Rt ->> Gateway : emit to department:<departmentId> and managers
+      note right of Rt : US-RT-01, scenarios 1.1 and 1.3
+      Svc --> Ctrl : created Request
+      Ctrl --> Web : 201 Request in CREATED
+      alt guest receives the confirmation
+        note right of Ctrl : US-FORM-04, scenario 4.1
+        Web --> Guest : Open the live status view
+      else network failure before the response reaches the guest
+        Web --> Guest : Show network error; keep Category and description
+        note right of Web : US-FORM-04, scenario 4.3
+        Guest -> Web : Retry with the same idempotencyKey
+        Web -> Guard : POST /g/:qrToken/requests
+        Guard -> Token : verify HMAC signature
+        Token --> Guard : valid signature
+        Guard -> Db : read active Room by id from the token
+        Db --> Guard : Room
+        Guard -> Ctrl : create(Room, form, same idempotencyKey)
+        Ctrl -> Svc : create(Room, form, same idempotencyKey)
+        Svc -> Db : find Request by Request.roomId and Request.idempotencyKey
+        Db --> Svc : existing Request
+        Svc --> Ctrl : Existing Request; create no duplicate
+        Ctrl --> Web : 200 existing Request
+        note right of Svc : US-FORM-04, scenarios 4.2-4.3; components.md 5.3
+        Web --> Guest : Open the live status view for that Request
+      end
+    end
+  end
+end
+@enduml

@@ -1,0 +1,63 @@
+' Use case:          Follow the request status live
+' Actors:            Guest, none
+' User stories:      US-RT-04, US-RT-05
+' Behavioral model:  ../../analysis/behavior/follow-request-status.puml
+' Participants:      Guest, Web app, QrTokenGuard, GuestStreamController, GuestRequestsController, QrTokenService, RequestLifecycleService, RequestsService, RealtimeService, PostgreSQL
+' Owner:             Nehir
+@startuml
+title QRest - Follow the request status live
+autonumber
+hide footbox
+actor "Guest" as Guest
+participant "Web app" as Web
+participant "QrTokenGuard" as Guard
+participant "GuestStreamController" as StreamCtrl
+participant "GuestRequestsController" as RequestsCtrl
+participant "QrTokenService" as Token
+participant "RequestLifecycleService" as Lifecycle
+participant "RequestsService" as RequestsSvc
+participant "RealtimeService" as Rt
+database "PostgreSQL" as Db
+
+Guest -> Web : Open the live status view for a request
+Web -> Guard : GET /g/:qrToken/stream
+Guard -> Token : verify HMAC signature
+Token --> Guard : valid signature or invalid token
+alt invalid or forged token
+  Guard --> Web : 401
+  note right of Guard : US-RT-05, scenario 5.2
+  Web --> Guest : Show that the room link is invalid
+else valid signature
+  Guard -> Db : read active Room by id from the token
+  Db --> Guard : active Room or no row
+  alt room is deleted or inactive
+    Guard --> Web : 401
+    note right of Guard : US-RT-05, scenario 5.2; US-QR-01, scenario 1.4
+    Web --> Guest : Show that the room link is invalid
+  else room is active
+    Guard -> StreamCtrl : open(Room)
+    StreamCtrl -> Rt : subscribe guest stream for Room.id
+    Rt --> StreamCtrl : SSE stream opened
+    StreamCtrl --> Web : 200 text/event-stream
+    note right of StreamCtrl : US-RT-04
+
+    Web -> Guard : GET /g/:qrToken/requests/:id
+    ref over Web, Guard, RequestsCtrl, RequestsSvc, Db : Read one request by id\nSee open-guest-interface.puml (403 for another room, D-QR-1; 24-hour rule, D-QR-3)
+    Web --> Guest : Show the current status
+
+    loop while the guest keeps the status view open
+      Lifecycle ->> Rt : publish for Room.id: request.updated { id, status, assignedStaffId }
+      note over Lifecycle, Rt : Request and RequestHistory status transaction has committed before publication
+      alt Request.roomId matches Room.id
+        Rt ->> StreamCtrl : send request.updated to this room's guest stream
+        note right of Rt : Within 2 seconds; US-RT-04, scenario 4.1
+        StreamCtrl ->> Web : request.updated { id, status }
+        Web -> Web : Apply status to the room request matching event.id
+        Web --> Guest : Show the updated status for the selected Request.id
+      else Request belongs to another room
+        note right of Rt : Send no event to this stream; US-RT-04, scenario 4.2
+      end
+    end
+  end
+end
+@enduml
