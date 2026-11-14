@@ -21,14 +21,14 @@ database "PostgreSQL" as Db
 
 Guest -> Web : Open the live status view for a request
 Web -> Guard : GET /g/:qrToken/stream
-Guard -> Token : verify HMAC signature
-Token --> Guard : valid signature or invalid token
-alt invalid or forged token
+Guard -> Token : verify(qrToken)
+Token --> Guard : roomNumber or null
+alt null: invalid or forged token
   Guard --> Web : 401
   note right of Guard : US-RT-05, scenario 5.2
   Web --> Guest : Show that the room link is invalid
-else valid signature
-  Guard -> Db : read active Room by id from the token
+else roomNumber
+  Guard -> Db : read active Room by roomNumber
   Db --> Guard : active Room or no row
   alt room is deleted or inactive
     Guard --> Web : 401
@@ -37,7 +37,7 @@ else valid signature
   else room is active
     Guard -> StreamCtrl : stream(Room)
     StreamCtrl -> Rt : roomStream(Room.id)
-    Rt --> StreamCtrl : SSE stream opened
+    Rt --> StreamCtrl : Observable<MessageEvent> for Room.id
     StreamCtrl --> Web : 200 text/event-stream
     note right of StreamCtrl : US-RT-04
 
@@ -46,11 +46,16 @@ else valid signature
     Web --> Guest : Show the current status
 
     loop while the guest keeps the status view open
-      Lifecycle ->> Rt : publishRequestUpdated(request)
+      Lifecycle ->> Rt : publishRequestUpdated(request, null)
       note over Lifecycle, Rt : Request and RequestHistory status transaction has committed before publication;\nRealtimeService chooses the receivers from Request.roomId (components.md section 4)
       alt Request.roomId matches Room.id
-        Rt ->> StreamCtrl : send request.updated to this room's guest stream
-        note right of Rt : Within 2 seconds; US-RT-04, scenario 4.1
+        Rt -->> StreamCtrl : next on stream: request.updated { id, status }
+        note right of Rt
+          Not a call into the controller: RealtimeService emits the event
+          on the Observable it returned from roomStream(Room.id) (step above),
+          and the controller is subscribed to it.
+          Within 2 seconds; US-RT-04, scenario 4.1
+        end note
         StreamCtrl ->> Web : request.updated { id, status }
         Web -> Web : Apply status to the room request matching event.id
         Web --> Guest : Show the updated status for the selected Request.id

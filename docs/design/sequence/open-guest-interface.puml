@@ -19,14 +19,14 @@ database "PostgreSQL" as Db
 
 Guest -> Web : Open the room QR link
 Web -> Guard : GET /g/:qrToken/resolve
-Guard -> Token : verify HMAC signature
-Token --> Guard : valid signature or invalid token
-alt HMAC changed, forged or malformed
+Guard -> Token : verify(qrToken)
+Token --> Guard : roomNumber or null
+alt null: HMAC changed, forged or malformed
   Guard --> Web : 401
   note right of Guard : US-QR-01, scenarios 1.2-1.3
   Web --> Guest : Show that the room link is invalid
-else valid signature
-  Guard -> Db : read active Room by id from the token
+else roomNumber
+  Guard -> Db : read active Room by roomNumber
   Db --> Guard : active Room or no row
   alt room is deleted or inactive
     Guard --> Web : 401
@@ -42,12 +42,13 @@ else valid signature
     alt read one request by id
       Guest -> Web : Open a request by id
       Web -> Guard : GET /g/:qrToken/requests/:id
-      Guard -> Token : verify HMAC signature
-      Token --> Guard : valid signature
-      Guard -> Db : read active Room by id from the token
+      Guard -> Token : verify(qrToken)
+      Token --> Guard : roomNumber
+      Guard -> Db : read active Room by roomNumber
       Db --> Guard : Room
+      note right of Guard : null or no active Room: 401, as above
       Guard -> RequestsCtrl : read(Room, id)
-      RequestsCtrl -> Svc : read Request and check guest visibility
+      RequestsCtrl -> Svc : readForRoom(Room, id)
       Svc -> Db : read Request by id (roomId, status, completedAt, cancelledAt)
       Db --> Svc : Request
       alt Request.roomId does not match Room.id
@@ -73,23 +74,27 @@ else valid signature
     else list the room's requests
       Guest -> Web : Open the request list
       Web -> Guard : GET /g/:qrToken/requests
-      Guard -> Token : verify HMAC signature
-      Token --> Guard : valid signature
-      Guard -> Db : read active Room by id from the token
+      Guard -> Token : verify(qrToken)
+      Token --> Guard : roomNumber
+      Guard -> Db : read active Room by roomNumber
       Db --> Guard : Room
+      note right of Guard : null or no active Room: 401, as above
       Guard -> RequestsCtrl : list(Room)
-      RequestsCtrl -> Svc : list requests for Room.id
+      RequestsCtrl -> Svc : listForRoom(Room)
       Svc -> Db : read Request by roomId (status, completedAt, cancelledAt)
       Db --> Svc : room requests
-      Svc -> Svc : Apply D-QR-3 using Request.completedAt and Request.cancelledAt
-      note right of Svc : RATED uses completedAt; these columns copy RequestHistory (components.md 5.1)
-      alt finished more than 24 hours ago
-        Svc --> RequestsCtrl : Exclude DONE, RATED or CANCELLED request
-        note right of Svc : US-QR-02, scenario 2.3; D-QR-3
-      else open, or finished within the last 24 hours
-        Svc --> RequestsCtrl : Include request
-        note right of Svc : US-QR-02, scenarios 2.2 and 2.4; D-QR-3
+      loop for each Request of the room
+        Svc -> Svc : Apply D-QR-3 using Request.completedAt and Request.cancelledAt
+        alt finished more than 24 hours ago
+          Svc -> Svc : leave out the DONE, RATED or CANCELLED request
+          note right of Svc : US-QR-02, scenario 2.3; D-QR-3
+        else open, or finished within the last 24 hours
+          Svc -> Svc : keep the request
+          note right of Svc : US-QR-02, scenarios 2.2 and 2.4; D-QR-3
+        end
       end
+      note right of Svc : RATED uses completedAt; these columns copy RequestHistory (components.md 5.1)
+      Svc --> RequestsCtrl : Request[] (eligible requests only)
       RequestsCtrl --> Web : 200 eligible requests for Room.id
       Web --> Guest : Show only eligible requests for this room
     end
