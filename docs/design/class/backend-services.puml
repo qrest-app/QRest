@@ -8,7 +8,8 @@
 ' RefreshToken) are drawn in entities.puml (Zeynep) and appear here only as
 ' parameter and return types. AuthUser is the user read from the access
 ' token (sub, role, departmentId); Room is the room read from the QR token.
-' Arrows: controller -> service it calls; dashed -> service or guard it uses.
+' Arrows: --> means "uses" (constructor injection), for controllers,
+' services, guards and the gateway alike (see the legend).
 ' PrismaService is used by almost every service; only those arrows are drawn
 ' that the table in components.md section 2.1 lists.
 
@@ -96,7 +97,7 @@ package "RequestsModule" {
     +changePriority(user : AuthUser, id, priority) : Request
   }
   class RequestsService <<service>> {
-    +create(room : Room, form, photo, idempotencyKey) : Request
+    +create(room : Room, form, photo, idempotencyKey) : { request : Request, created : Boolean }
     +listForRoom(room : Room) : Request[]
     +readForRoom(room : Room, id) : Request
     +listQueue(user : AuthUser) : Request[]
@@ -116,7 +117,7 @@ package "RequestsModule" {
     +reassign(user : AuthUser, id, staffId) : Request
     +changeCategory(user : AuthUser, id, categoryId) : Request
     +changePriority(user : AuthUser, id, priority) : Request
-    .. only writer of RequestHistory ..
+    .. only writer of RequestHistory after creation ..
   }
   class SlaService <<service>> {
     +isBreached(request : Request, now) : Boolean
@@ -148,7 +149,8 @@ package "TriageModule" {
     +eval() : EvaluationResult
   }
   class TriageService <<service>> {
-    +suggest(description, categories) : Suggestion
+    +suggest(description, categoryId, categories) : Suggestion
+    +suggestForText(description) : Suggestion
     +classifyByRules(description, categories) : Suggestion
     +suggestAssignee(departmentId) : User or null
     +evaluate() : EvaluationResult
@@ -203,6 +205,12 @@ package "AdminModule" {
   }
 }
 
+class JwtService <<external>> {
+  @nestjs/jwt
+  +sign(payload, options) : String
+  +verify(token) : Claims
+}
+
 package "StorageModule" {
   class StorageService <<service>> {
     +putPhoto(file) : String
@@ -229,29 +237,35 @@ RoomsController --> RoomsService
 StaffAccountsController --> StaffAccountsService
 CategoriesController --> CategoriesService
 QrCodesController --> QrCodesService
-HealthController ..> PrismaService
+HealthController --> PrismaService
 
 ' ---- service and guard dependencies (components.md, section 2.1) ----
-AuthService ..> PasswordService
-AuthService ..> PrismaService
-QrTokenGuard ..> QrTokenService
-QrTokenGuard ..> PrismaService
-RequestsService ..> TriageService
-RequestsService ..> StorageService
-RequestsService ..> RealtimeService
-RequestsService ..> PrismaService
-RequestLifecycleService ..> RealtimeService
-RequestLifecycleService ..> PrismaService
-SlaService ..> RealtimeService
-SlaService ..> PrismaService
-TriageService ..> LlmClient
-TriageService ..> PrismaService
-DashboardService ..> SlaService
-DashboardService ..> PrismaService
-StaffAccountsService ..> PasswordService
-StaffAccountsService ..> AuthService : revokeAll
-QrCodesService ..> QrTokenService
-RealtimeService ..> RealtimeGateway
+AuthService --> PasswordService
+AuthService --> PrismaService
+AuthService --> JwtService
+JwtAuthGuard --> JwtService
+QrTokenGuard --> QrTokenService
+QrTokenGuard --> PrismaService
+RequestsService --> TriageService
+RequestsService --> StorageService
+RequestsService --> RealtimeService
+RequestsService --> PrismaService
+RequestLifecycleService --> RealtimeService
+RequestLifecycleService --> PrismaService
+SlaService --> RealtimeService
+SlaService --> PrismaService
+TriageService --> LlmClient
+TriageService --> PrismaService
+DashboardService --> SlaService
+DashboardService --> PrismaService
+StaffAccountsService --> PrismaService
+StaffAccountsService --> PasswordService
+StaffAccountsService --> AuthService : revokeAll
+QrCodesService --> QrTokenService
+QrCodesService --> PrismaService
+RealtimeGateway --> JwtService
+RealtimeService --> RealtimeGateway
+RealtimeService --> PrismaService
 
 ' ---- layout only: three rows of modules ----
 PasswordService -[hidden]down- StaffRequestsController
@@ -262,5 +276,15 @@ RealtimeService -[hidden]down- HealthController
 
 note "JwtAuthGuard and RolesGuard are global (APP_GUARD):\nthey run before every controller method\nwithout @Public(). QrTokenGuard runs before\nevery /g/:qrToken route. JwtAuthGuard and\nRealtimeGateway check the token with JwtService\n(@nestjs/jwt)." as GuardNote
 GuardNote .. JwtAuthGuard
+
+note "create: one INSERT ... ON CONFLICT (roomId, idempotencyKey)\nDO NOTHING RETURNING. No row back: reads the existing\nRequest and returns created = false. The controller sends\n201 when created is true, 200 when false (components.md 5.3)." as CreateNote
+CreateNote .. RequestsService
+
+note "suggest: called by RequestsService with the guest's\ncategoryId; the assignee comes from that category's department.\nsuggestForText: called by TriageController; loads the active\ncategories itself through PrismaService." as TriageNote
+TriageNote .. TriageService
+
+legend bottom
+  Arrow (-->): the class uses the other class through constructor injection; the same notation for controller-to-service and service-to-service.
+endlegend
 
 @enduml

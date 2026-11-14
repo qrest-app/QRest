@@ -64,7 +64,7 @@ end
 
 Web -> Jwt : GET /staff/requests\nAuthorization: Bearer accessToken
 alt access token valid
-  Jwt -> Ctrl : the call continues (see TEMPLATE.puml)
+  ref over Jwt : the call continues through RolesGuard\nto StaffRequestsController; see see-request-queue.puml
 else access token expired, malformed or edited
   Jwt --> Web : 401
   note right of Jwt

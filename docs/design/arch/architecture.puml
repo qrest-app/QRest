@@ -75,6 +75,9 @@ StoM -[hidden]right- PriM
 ReqM --> RtM : publish events
 DashM --> ReqM : SlaService
 AdmM --> QrM : QrTokenService
+AdmM --> AuthM : PasswordService, revokeAll
+ReqM --> QrM : QrTokenGuard
+RtM --> QrM : QrTokenGuard
 
 PriM -down-> Db : SQL via Prisma, TLS
 StoM -down-> R2 : S3 API, HTTPS
