@@ -26,8 +26,8 @@ participant "AI provider" as Ai
 Req -> Triage : suggest(description, categoryId, categories)
 note right of Req : included by "Create a request"; the Request is already CREATED.\nRequestsService passes the guest's categoryId and the active Categories\nit loaded to validate the guest's choice (components.md 2.1).
 
-Triage -> Llm : classify(description, categoryNames)
-note right of Triage : US-AI-05, 5.1: only the description and the\ncategory names leave the server
+Triage -> Llm : classify(description, categories)
+note right of Triage : US-AI-05, 5.1: LlmClient keeps the categories for parseModelAnswer;\nonly the description and the category names leave the server
 Llm -> Ai : HTTPS POST { description, categoryNames }, 3-second limit
 note right of Llm : D-AI-3: 3-second limit
 
