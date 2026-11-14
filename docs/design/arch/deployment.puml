@@ -3,28 +3,38 @@
 ' Owner: Güney
 '
 ' Planned deployment; the code and the cloud resources are not created yet.
-' Staging and production have the same shape; only production is drawn in
-' full, staging is shown as the second environment it is.
+' Staging and production have the same shape and share no data, bucket or
+' secret (US-CICD-05). Production is drawn in full; staging lists the same
+' resources inside its own node.
 
 @startuml
 !pragma layout smetana
 title QRest - Deployment
 
-actor "Guest\n(phone browser)" as Guest
-actor "Staff, manager, admin\n(browser)" as Staff
+actor "Guest" as Guest
+actor "Staff, manager, admin" as Staff
+
+node "Browser <<device>>\n(phone or computer)" as Browser {
+  artifact "apps/web SPA\ndownloaded from Pages;\nAPI URL fixed at build time" as Spa
+}
 
 cloud "Cloudflare" {
-  node "Cloudflare Pages" as Pages {
-    artifact "apps/web\nReact SPA (static files)" as Web
+  node "Cloudflare Pages\nproduction" as PagesProd {
+    artifact "apps/web static files\nAPI URL = qrest-api" as WebProd
   }
-  database "Cloudflare R2\nprivate bucket" as R2
+  node "Cloudflare Pages\npreview (staging)" as PagesStaging {
+    artifact "apps/web static files\nAPI URL = qrest-api-staging" as WebStaging
+  }
+  storage "R2 bucket\nproduction, private" as R2Prod
+  storage "R2 bucket\nstaging, private" as R2Staging
 }
 
 cloud "Fly.io" {
-  node "qrest-api (production)\nDocker container, 1 instance" as ApiProd {
-    artifact "apps/api\nNestJS: REST, Socket.IO, SSE\nGET /health" as Api
+  node "qrest-api (production)\nDocker container, 1 instance\nFly health check: GET /health" as ApiProd {
+    artifact "apps/api\nNestJS: REST, Socket.IO, SSE" as Api
+    artifact "Fly secrets (env)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, R2 and AI keys" as SecProd
   }
-  node "qrest-api-staging\nsame image" as ApiStaging
+  node "qrest-api-staging\nsame image, same shape\nown Fly secrets (env)" as ApiStaging
 }
 
 cloud "Neon" {
@@ -40,30 +50,35 @@ cloud "Upstash" {
 
 cloud "GitHub" {
   node "Repository\nmain, pull requests, tags" as Repo
-  node "GitHub Actions\ntests, CodeQL, secret scan,\ndeploy" as Actions
-  node "GitHub Secrets\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, R2 and AI keys" as Secrets
+  node "GitHub Actions\ntests, CodeQL, secret scan,\nmigrate, deploy" as Actions
+  node "GitHub Secrets\ndeploy tokens and\nper-environment values" as Secrets
 }
 
-Guest --> Web : HTTPS
-Staff --> Web : HTTPS
-Guest --> Api : HTTPS REST /g/:qrToken\nSSE status stream
-Staff --> Api : HTTPS REST + JWT\nWSS Socket.IO
+Guest --> Browser : opens /g/:qrToken
+Staff --> Browser : logs in
+Browser --> PagesProd : HTTPS, download SPA
+Spa --> Api : HTTPS REST (/g/:qrToken or JWT)\nWSS Socket.IO, SSE
 
 Api --> DbProd : TLS, Prisma
-Api --> R2 : S3 API, photos
+Api --> R2Prod : S3 API, photos
 Api --> Llm : HTTPS JSON\n3 s time limit
 Api ..> Redis : Socket.IO adapter\n(only with more than one instance)
 ApiStaging --> DbStaging : TLS, Prisma
+ApiStaging --> R2Staging : S3 API, photos
+ApiStaging --> Llm : HTTPS JSON\n(staging key)
+PagesStaging ..> ApiStaging : SPA calls the staging API
 
 Repo --> Actions : pull request, push to main, tag v*
 Actions --> Secrets : read at deploy time
-Actions --> ApiStaging : push to main:\ndeploy, then /health
-Actions --> ApiProd : tag v*:\ndeploy, then /health
-Actions --> Pages : build and publish apps/web
+Actions --> ApiStaging : push to main: fly secrets set,\nprisma migrate deploy, deploy, then /health
+Actions --> ApiProd : tag v*: fly secrets set,\nprisma migrate deploy, deploy, then /health
+Actions --> PagesStaging : push to main: build and publish
+Actions --> PagesProd : tag v*: build and publish
 
 legend bottom
-  Solid arrow: used in this version. Dashed arrow: prepared, not active (charter, Out-of-Scope).
-  Secrets are injected as environment variables; none is stored in the repository (US-CICD-05).
+  Solid arrow: used in this version. Dashed arrow: prepared, not active (charter, Out-of-Scope), or the staging path.
+  Secrets are set as Fly.io secrets and read by the container at run time as environment variables; none is stored in the repository (US-CICD-05).
+  Staging and production share no database, bucket or secret (US-CICD-05, 5.1). The migration runs before /health, because /health checks the database.
 endlegend
 
 @enduml

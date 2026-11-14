@@ -48,10 +48,12 @@ The deployment diagram shows where each part runs and how a change reaches it. S
 
 ![Deployment diagram](arch/deployment.png)
 
-* **Two front ends, one static site.** The guest interface and the staff, manager and admin screens are one React single-page application (`apps/web`) served as static files by Cloudflare Pages. The guest part opens at `/g/:qrToken`, the rest after login.
+* **Two front ends, one static site.** The guest interface and the staff, manager and admin screens are one React single-page application (`apps/web`) served as static files by Cloudflare Pages. The browser downloads it and the application in the browser calls the API; the guest part opens at `/g/:qrToken`, the rest after login. The API address is fixed when the site is built, so the production site always calls the production API and the preview site the staging API.
 * **One backend.** The NestJS application (`apps/api`) runs as one Docker container on Fly.io and serves three interfaces: REST for every action, Socket.IO for the staff screens and Server-Sent Events for the guest status view (backend-realtime.md, section 1).
 * **Data.** PostgreSQL on Neon through Prisma; photos in a private Cloudflare R2 bucket; the AI provider (Google Gemini, section 6.1) is called over HTTPS with a 3-second limit (D-AI-3).
-* **Two environments.** Staging and production have the same image and separate databases and secrets (US-CICD-05). A merge to `main` deploys staging, a version tag deploys production, and a deployment counts only after `/health` answers (D-CICD-2, D-CICD-3).
+* **Two environments.** Staging and production have the same image and share no database, photo bucket or secret (US-CICD-05). A merge to `main` deploys the staging API and the preview site; a version tag deploys the production API and the production site (D-CICD-2).
+* **Order of a deployment.** The pipeline sets the Fly.io secrets, runs `prisma migrate deploy`, deploys the image and calls `/health`. The migration comes first because `/health` checks the database, and the new indexes (section 5.3) must exist before the new code runs. A deployment counts only after `/health` answers `ok` (D-CICD-3); after that, the Fly.io health check calls the same address and restarts an instance that stops answering.
+* **Secrets at run time.** The keys are Fly.io secrets, read by the container as environment variables when it starts (US-CICD-05 5.2). GitHub Secrets hold only what the pipeline needs to deploy.
 * **Redis is prepared, not active.** One backend instance needs no shared pub/sub; the Socket.IO Redis adapter is used only if the backend is scaled out (charter, Out-of-Scope).
 
 ## 3. Class diagrams
@@ -243,6 +245,7 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 | 4 | The charter leaves the AI provider to this report. | Decided (Abed): Google Gemini on the free tier, model `gemini-3.8-flash`. Reason, privacy trade-off and model status in section 6.1. |
 | 5 | Two routes are new in the design and not yet in `src/app.js`, which the tests call: `GET /requests/:id/photo` and `GET /g/:qrToken/requests/:id/photo` (components.md, section 2). | Added to `src/app.js` together with the code. |
 | 6 | The review showed that the release part of `claim-or-release-request` has two decisions (409 when the request is not `ASSIGNED` or is released twice at the same time, 403 when the caller is not the owner) that the behavioral model of the analysis phase did not draw. | Added to `docs/analysis/behavior/claim-or-release-request.puml` by its owner, Azra (commit `e4fc500`); the rules themselves come from US-LC-09 and backend-request-lifecycle.md. This is the only change to an analysis artifact in this phase. |
+| 7 | `Request.idempotencyKey` is unique per room in `class/entities.puml`, `UNIQUE (roomId, idempotencyKey)`; the ER diagram of the analysis phase marks it unique across the table. | Deliberate change of this phase: a table-wide key would let a guest who sends another room's key receive that room's request (D-QR-1). Decision and reason in `arch/components.md`, section 5.3. The ER diagram is not changed, because analysis artifacts are not changed in this phase. |
 
 ### 6.1 AI provider (open item 4, Abed)
 
