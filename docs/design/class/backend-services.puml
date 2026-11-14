@@ -156,9 +156,10 @@ package "TriageModule" {
     +evaluate() : EvaluationResult
   }
   class LlmClient <<client>> {
-    +classify(description, categoryNames) : Suggestion or null
+    +classify(description, categories) : Suggestion or null
     +parseModelAnswer(raw, categories) : Suggestion or null
-    .. 3 s limit ..
+    .. 3 s limit; sends only the description
+    and the category names (US-AI-05) ..
   }
 }
 

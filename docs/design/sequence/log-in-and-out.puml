@@ -2,7 +2,7 @@
 ' Actors:            Staff, Manager or Admin (one flow for all three); secondary actors: none
 ' User stories:      US-AUTH-01, US-AUTH-02, US-AUTH-03 (also US-AUTH-04 4.3, US-AUTH-05 5.2, US-ADMIN-02 2.4)
 ' Behavioral model:  none (omitted in analysis); decisions D-AUTH-1 to D-AUTH-4 in backend-auth.md
-' Participants:      Web app, JwtAuthGuard, AuthController, AuthService, PasswordService, PostgreSQL
+' Participants:      Web app, JwtAuthGuard, AuthController, AuthService, PasswordService, JwtService, PostgreSQL
 ' Owner:             Nisanur
 '
 ' D-AUTH-3: there is no sign-up route. Accounts are created by an admin
@@ -20,6 +20,7 @@ participant "JwtAuthGuard" as Jwt
 participant "AuthController" as Ctrl
 participant "AuthService" as Svc
 participant "PasswordService" as Pwd
+participant "JwtService" as JwtSvc
 database "PostgreSQL" as Db
 
 == Log in ==
@@ -47,8 +48,10 @@ alt no User, User.isActive is false, or wrong password
   end note
   Web --> Actor : "Wrong username or password"
 else correct credentials
-  Svc -> Svc : sign accessToken with JwtService\n(sub, role, departmentId; 15 min)
-  Svc -> Svc : sign refreshToken with JwtService\n(sub; 7 days)
+  Svc -> JwtSvc : sign({ sub, role, departmentId }, { expiresIn: 15 min })
+  JwtSvc --> Svc : accessToken
+  Svc -> JwtSvc : sign({ sub }, { expiresIn: 7 days })
+  JwtSvc --> Svc : refreshToken
   Svc -> Db : insert RefreshToken (userId,\ntokenHash = SHA-256(refreshToken), expiresAt = now + 7 days)
   note right of Db : D-AUTH-2: only the hash is stored
   Svc --> Ctrl : TokenPair
@@ -63,6 +66,8 @@ end
 == Stay logged in: the access token has expired ==
 
 Web -> Jwt : GET /staff/requests\nAuthorization: Bearer accessToken
+Jwt -> JwtSvc : verify(accessToken)
+JwtSvc --> Jwt : Claims, or error (expired, bad signature)
 alt access token valid
   ref over Jwt : the call continues through RolesGuard\nto StaffRequestsController; see see-request-queue.puml
 else access token expired, malformed or edited
@@ -75,7 +80,8 @@ else access token expired, malformed or edited
   Web -> Ctrl : POST /auth/refresh\n{ refreshToken }
   note right of Web : @Public()
   Ctrl -> Svc : refresh(refreshToken)
-  Svc -> Svc : verify signature and expiry with JwtService
+  Svc -> JwtSvc : verify(refreshToken)
+  JwtSvc --> Svc : Claims, or error (expired, bad signature)
   Svc -> Db : find RefreshToken where\ntokenHash = SHA-256(refreshToken), with User
   Db --> Svc : RefreshToken or none
   alt bad signature, expired, no row, revokedAt set, or User.isActive is false
@@ -87,7 +93,8 @@ else access token expired, malformed or edited
     end note
     Web --> Actor : login page
   else valid refresh token
-    Svc -> Svc : sign new accessToken with JwtService (15 min)
+    Svc -> JwtSvc : sign({ sub, role, departmentId }, { expiresIn: 15 min })
+    JwtSvc --> Svc : new accessToken
     Svc --> Ctrl : AccessToken
     Ctrl --> Web : 200 { accessToken }
     note right of Svc
@@ -102,6 +109,8 @@ end
 
 Actor -> Web : log out
 Web -> Jwt : POST /auth/logout\nAuthorization: Bearer accessToken\n{ refreshToken }
+Jwt -> JwtSvc : verify(accessToken)
+JwtSvc --> Jwt : Claims, or error
 alt access token expired or invalid
   Jwt --> Web : 401
   note right of Jwt : US-AUTH-04, 4.1. The Web app refreshes first\n(section above) and sends the log out again.
@@ -126,6 +135,8 @@ end
 Web -> Ctrl : POST /auth/refresh\n{ old refreshToken }
 note right of Web : for example a copy left on the shared device
 Ctrl -> Svc : refresh(refreshToken)
+Svc -> JwtSvc : verify(refreshToken)
+JwtSvc --> Svc : Claims (signature and expiry still valid)
 Svc -> Db : find RefreshToken where tokenHash = SHA-256(refreshToken)
 Db --> Svc : RefreshToken with revokedAt set
 Svc --> Ctrl : UnauthorizedException
