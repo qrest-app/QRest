@@ -2,7 +2,7 @@
 ' Actors:            Manager (recipient); triggered by a timer, not by an actor
 ' User stories:      US-LC-11, US-RT-06
 ' Behavioral model:  ../../analysis/behavior/receive-sla-alerts.puml
-' Participants:      Manager, SlaService, RealtimeService, RealtimeGateway, PostgreSQL
+' Participants:      Manager, Web app, SlaService, RealtimeService, RealtimeGateway, PostgreSQL
 ' Owner:             Abed
 '
 ' No actor starts this flow: SlaService runs a timer every 30 s (components.md
@@ -16,6 +16,7 @@ autonumber
 hide footbox
 
 actor "Manager" as Mgr
+participant "Web app" as Web
 participant "SlaService" as Sla
 participant "RealtimeService" as Rt
 participant "RealtimeGateway" as Gw
@@ -40,8 +41,12 @@ loop for each candidate Request
     Db --> Sla : rows changed
     alt 1 row: this check set the alert first
       Sla ->> Rt : publishSlaBreached(request)
-      Rt ->> Gw : sla.breached to room "managers"
-      Gw ->> Mgr : sla.breached { id, roomNumber, categoryId }
+      Rt -> Db : read Room.roomNumber by Request.roomId\nand Category.departmentId by Request.categoryId
+      Db --> Rt : roomNumber, departmentId
+      note right of Rt : components.md 2.1 and 4: RealtimeService reads the routing\nand payload data itself through PrismaService
+      Rt ->> Gw : emitToRooms([managers], sla.breached,\n{ id, roomNumber, categoryId })
+      Gw ->> Web : sla.breached { id, roomNumber, categoryId }
+      Web --> Mgr : show the SLA alert
       note right of Sla : US-RT-06, 6.1 (one alert within 60 s);\nUS-LC-11, 11.1 (status unchanged)
     else 0 rows: already alerted
       note right of Sla : US-RT-06, 6.2 (no second alert)

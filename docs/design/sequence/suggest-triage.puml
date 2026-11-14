@@ -23,17 +23,17 @@ participant "LlmClient" as Llm
 database "PostgreSQL" as Db
 participant "AI provider" as Ai
 
-Req -> Triage : suggest(description, categories)
-note right of Req : included by "Create a request"; the Request is already CREATED.\nRequestsService passes the active Category names it loaded to validate the guest's choice.
+Req -> Triage : suggest(description, categoryId, categories)
+note right of Req : included by "Create a request"; the Request is already CREATED.\nRequestsService passes the guest's categoryId and the active Categories\nit loaded to validate the guest's choice (components.md 2.1).
 
-Triage -> Llm : classify(description, categories)
+Triage -> Llm : classify(description, categoryNames)
 note right of Triage : US-AI-05, 5.1: only the description and the\ncategory names leave the server
-Llm -> Ai : HTTPS POST { description, categories }, 3-second limit
+Llm -> Ai : HTTPS POST { description, categoryNames }, 3-second limit
 note right of Llm : D-AI-3: 3-second limit
 
 alt usable answer within 3 s
   Ai --> Llm : JSON { category, priority }
-  Llm -> Llm : parseModelAnswer(JSON):\nvalid JSON, known Category, known RequestPriority
+  Llm -> Llm : parseModelAnswer(raw, categories):\nvalid JSON, known Category, known RequestPriority
   Llm --> Triage : { category, priority }
   Triage -> Triage : suggestedCategoryId, suggestedPriority from the answer;\ntriageSource = LLM
   note right of Triage : US-AI-01, 1.1 and 1.2 (urgent -> HIGH, TR and EN);\n1.3 (routine -> LOW or NORMAL)
@@ -51,7 +51,8 @@ else no usable answer (timeout, error, over quota, bad JSON or unknown value)
   end
 end
 
-Triage -> Triage : suggestAssignee(department of the request's Category)
+Triage -> Triage : suggestAssignee(departmentId of the guest's categoryId)
+note right of Triage : components.md 2.1: the assignee follows the category\nthe guest chose, not the suggested one
 Triage -> Db : find the active STAFF User in that department with the fewest\nopen requests (status ASSIGNED or IN_PROGRESS); a manager is never suggested
 Db --> Triage : User or none
 alt at least one active staff in the department
