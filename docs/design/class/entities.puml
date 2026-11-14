@@ -155,8 +155,8 @@ Room "1" -- "0..*" Request : creates
 Category "1" -- "0..*" Request : actual category
 User "0..1" -- "0..*" Request : assigned staff
 
-Category "0..1" .. "0..*" Request : suggested category
-User "0..1" .. "0..*" Request : suggested staff
+Category "0..1" -- "0..*" Request : suggested category
+User "0..1" -- "0..*" Request : suggested staff
 
 Request "1" -- "0..*" RequestHistory : history
 User "0..1" -- "0..*" RequestHistory : actor
