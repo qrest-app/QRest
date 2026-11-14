@@ -93,7 +93,7 @@ legend bottom
   Events only announce a change; every change goes through REST (D-RT-4).
   JwtAuthGuard and RolesGuard (AuthModule) run before every route without @Public();
   QrTokenGuard (QrAccessModule) runs before every /g/:qrToken route.
-  Every module that stores data uses PrismaModule; those arrows are left out.
+  Every module that reads or stores data uses PrismaModule; those arrows are left out.
 endlegend
 
 @enduml
