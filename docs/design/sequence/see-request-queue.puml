@@ -94,7 +94,7 @@ end
 == A colleague claims a request ==
 
 ref over Lc, Db : claim-or-release-request.puml: the claim is committed
-Lc ->> Rt : publishRequestUpdated(request)
+Lc ->> Rt : publishRequestUpdated(request, null)
 Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
 Gw ->> Web : request.updated
 Web -> Web : update the request with this id\n(new status and owner)

@@ -58,15 +58,15 @@ else valid access token
     else same department
       Svc -> Svc : now = server time (read once)
       Svc -> Db : begin transaction
-      Svc -> Db : update Request set status = ASSIGNED,\nassignedStaffId = user.sub,\nfirstAssignedAt = coalesce(firstAssignedAt, now)\nwhere id and status = CREATED
+      Svc -> Db : update Request set status = ASSIGNED,\nassignedStaffId = user.sub,\nfirstAssignedAt = coalesce(firstAssignedAt, now)\nwhere id and status = CREATED\nRETURNING the updated row
       note right of Db
         Conditional update. With two claims at the same time,
         PostgreSQL locks the row: the second update waits,
-        then checks status = CREATED again and changes 0 rows.
+        then checks status = CREATED again and returns no row.
       end note
-      Db --> Svc : rows changed (0 or 1)
+      Db --> Svc : updated Request (status ASSIGNED, assignedStaffId, firstAssignedAt)\nor no row
 
-      alt 0 rows: another claim was first, or the request is no longer CREATED
+      alt no row: another claim was first, or the request is no longer CREATED
         Svc -> Db : rollback
         Svc --> Ctrl : ConflictException
         Ctrl --> Web : 409
@@ -76,20 +76,22 @@ else valid access token
           US-LC-09, 9.1
         end note
         Web --> Actor : already claimed, queue refreshed
-      else 1 row
+      else updated Request returned
         Svc -> Db : insert RequestHistory (requestId,\noldStatus CREATED, newStatus ASSIGNED,\noldAssignedStaffId null, newAssignedStaffId user.sub,\nactorType STAFF, actorUserId = user.sub, createdAt = now)
         Svc -> Db : commit
         note right of Svc : US-LC-10, 10.1: one record per change,\nin the same transaction
-        Svc ->> Rt : publishRequestUpdated(request)
+        Svc ->> Rt : publishRequestUpdated(updated Request, null)
         Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
         Gw ->> Web : request.updated (colleagues and managers)
         note right of Gw
           US-RT-02, 2.1: within 2 seconds (D-RT-1); D-RT-2.
+          The event carries the row returned by the update
+          (ASSIGNED, the new owner), not the row read before it.
           The SSE stream of the request's room gets it too
           (follow-request-status.puml).
         end note
-        Svc --> Ctrl : Request
-        Ctrl --> Web : 200 Request
+        Svc --> Ctrl : updated Request
+        Ctrl --> Web : 200 updated Request
         note right of Svc : US-LC-02, 2.1
         Web --> Actor : request is mine
       end
@@ -130,16 +132,16 @@ else Request.assignedStaffId <> user.sub
 else owner, request ASSIGNED
   Svc -> Svc : now = server time (read once)
   Svc -> Db : begin transaction
-  Svc -> Db : update Request set status = CREATED,\nassignedStaffId = null\nwhere id and status = ASSIGNED\nand assignedStaffId = user.sub
+  Svc -> Db : update Request set status = CREATED,\nassignedStaffId = null\nwhere id and status = ASSIGNED\nand assignedStaffId = user.sub\nRETURNING the updated row
   note right of Db : firstAssignedAt is not changed
-  Db --> Svc : rows changed (0 or 1)
-  alt 0 rows: the request changed in the meantime
+  Db --> Svc : updated Request (status CREATED, assignedStaffId null)\nor no row
+  alt no row: the request changed in the meantime
     Svc -> Db : rollback
     Svc --> Ctrl : ConflictException
     Ctrl --> Web : 409
     note right of Svc : US-LC-09, 9.1; the decision "still ASSIGNED?"\nof the behavioral model, checked again at the write
     Web --> Actor : cannot release, queue refreshed
-  else 1 row
+  else updated Request returned
     Svc -> Db : insert RequestHistory (requestId,\noldStatus ASSIGNED, newStatus CREATED,\noldAssignedStaffId user.sub, newAssignedStaffId null,\nactorType STAFF, actorUserId = user.sub, createdAt = now)
     Svc -> Db : commit
     note right of Svc
@@ -147,12 +149,12 @@ else owner, request ASSIGNED
       ASSIGNED record are kept, so first response
       time stays at the first claim.
     end note
-    Svc ->> Rt : publishRequestUpdated(request)
+    Svc ->> Rt : publishRequestUpdated(updated Request, null)
     Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
     Gw ->> Web : request.updated (colleagues and managers)
     note right of Gw : US-RT-02, 2.1; D-RT-2
-    Svc --> Ctrl : Request
-    Ctrl --> Web : 200 Request
+    Svc --> Ctrl : updated Request
+    Ctrl --> Web : 200 updated Request
     note right of Svc : US-LC-04, 4.1: status CREATED,\nno assignee, can be claimed again
     Web --> Actor : the request is back in the queue
   end
