@@ -2,8 +2,10 @@
   "name": "qrest",
   "version": "0.0.0",
   "private": true,
-  "description": "QRest — QR-based hotel service request system. Test suite (QA deliverable).",
+  "description": "QRest — QR-based hotel service request system. pnpm monorepo: apps/api, apps/web, packages/shared; acceptance tests in tests/.",
   "scripts": {
+    "build": "pnpm -r build",
+    "pretest": "pnpm --filter @qrest/shared build && pnpm --filter @qrest/api build",
     "test": "jest",
     "test:functional": "jest tests/functional",
     "test:nonfunctional": "jest tests/nonfunctional",
@@ -39,5 +41,14 @@
       "<rootDir>/node_modules"
     ],
     "verbose": true
+  },
+  "packageManager": "pnpm@10.34.9",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild"
+    ]
   }
 }

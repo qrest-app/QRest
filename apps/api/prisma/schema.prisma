@@ -1,0 +1,13 @@
+// Prisma schema of QRest.
+// Owner of the models: Zeynep (WBS 5.2). Source: docs/design/class/entities.puml.
+// The skeleton (WBS 5.1) holds only the generator and the datasource; the enums,
+// models and indexes are added by the database pull request.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@qrest/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Types shared by apps/api and apps/web: enums, event names, payload shapes. No runtime rules.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
