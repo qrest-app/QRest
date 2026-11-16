@@ -38,3 +38,9 @@ node ci/check-expected-failures.js jest-results.json --write  # rewrite the list
 ```
 
 Run it with `DATABASE_URL` set, as CI does; otherwise the health and logging tests fail locally only because there is no database.
+
+## Static analysis
+
+CI runs [Semgrep](https://semgrep.dev) with the `p/typescript` and `p/nodejs` rule packs on every pull request; a finding fails the job, and the report is kept as the `semgrep-sarif` artifact of the run. The charter names CodeQL, but the CodeQL terms allow free use only on open-source code (and for academic research); on a private repository it needs GitHub Advanced Security. Semgrep's rules may be used for internal purposes on private code. If the repository becomes public, CodeQL can be added next to it.
+
+Run it locally: `pip install semgrep==1.183.0`, then `semgrep scan --config p/typescript --config p/nodejs --metrics=off --error apps packages src ci`.
