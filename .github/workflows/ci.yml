@@ -1,6 +1,7 @@
 # Continuous integration (US-CICD-01, D-CICD-1; docs/requirements/cicd-deployment.md).
 #
-# Runs on every pull request to main and on every push to main:
+# Runs on every pull request to main or to feat/skeleton (the base of the code
+# phase pull requests until the skeleton is merged) and on every push to main:
 #   test         builds the workspace and runs the acceptance tests against a
 #                PostgreSQL service; ci/check-expected-failures.js decides the result
 #   secret-scan  gitleaks over the whole history (US-CICD-05 scenario 5.3)
@@ -14,7 +15,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/skeleton]
   push:
     branches: [main]
 
@@ -50,6 +51,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
+      # Tables and the test accounts of tests/support/helpers.js (WBS 5.2).
+      - run: pnpm --filter @qrest/api prisma migrate deploy
+      - run: pnpm --filter @qrest/api db:seed
       # Jest exits with 1 while the fail-by-design tests fail, so its exit code
       # cannot decide the job. It writes the results to a file, and the checker
       # fails the job only for a failure that is not on ci/expected-failures.json,
