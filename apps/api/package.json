@@ -7,7 +7,8 @@
   "scripts": {
     "build": "prisma generate && tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "prisma": "prisma"
+    "prisma": "prisma",
+    "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",
@@ -15,6 +16,7 @@
     "@nestjs/platform-express": "11.2.8",
     "@prisma/client": "6.19.3",
     "@qrest/shared": "workspace:*",
+    "argon2": "0.45.2",
     "express": "5.2.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
@@ -23,6 +25,10 @@
     "@types/express": "5.0.6",
     "@types/node": "22.20.5",
     "prisma": "6.19.3",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   }
 }
