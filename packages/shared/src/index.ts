@@ -100,6 +100,17 @@ export const ApiErrorCode = {
    * finished more than 24 hours ago (D-QR-3). One code for both.
    */
   REQUEST_NOT_VISIBLE: 'REQUEST_NOT_VISIBLE',
+  /** 403: a staff member acting on a request of another department (US-LC-02 2.2). */
+  OTHER_DEPARTMENT: 'OTHER_DEPARTMENT',
+  /** 403: only the staff member who holds the request may do this (US-LC-03 3.3). */
+  NOT_REQUEST_OWNER: 'NOT_REQUEST_OWNER',
+  /** 403: the change exists, but not for this kind of caller (for example a guest cancelling IN_PROGRESS, D-2). */
+  ACTOR_NOT_ALLOWED: 'ACTOR_NOT_ALLOWED',
+  /**
+   * 409: the request is not in a state that allows this change (transition table),
+   * or another change came first (two claims at once, US-LC-02 2.3). Read the request again.
+   */
+  INVALID_TRANSITION: 'INVALID_TRANSITION',
   /** 403: the role of the caller may not use this route. */
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   /** 404: the route or the resource does not exist. */

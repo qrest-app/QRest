@@ -19,3 +19,8 @@ export function requireString(body: unknown, field: string): string {
   }
   return value;
 }
+
+/** One field of a JSON body, unchecked; the service that uses it checks it. */
+export function bodyField(body: unknown, field: string): unknown {
+  return typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[field] : undefined;
+}

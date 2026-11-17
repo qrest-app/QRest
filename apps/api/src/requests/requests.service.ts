@@ -2,7 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Room } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
-import { ActorType, ApiErrorCode, RequestStatus } from '@qrest/shared';
+import { ActorType, ApiErrorCode, RequestStatus, UserRole } from '@qrest/shared';
+import type { AuthUser } from '../auth/auth-user';
 import { ApiException } from '../common/api-exception';
 import { isUuid } from '../common/uuid';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,8 +11,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { StorageService } from '../storage/storage.service';
 import { parseGuestForm, UploadedPhoto } from './guest-form';
 import { REQUEST_INCLUDE, RequestWithRelations } from './request-json';
-
-const OPEN_STATUSES: RequestStatus[] = [RequestStatus.CREATED, RequestStatus.ASSIGNED, RequestStatus.IN_PROGRESS];
+import { OPEN_STATUSES } from './transitions';
 
 /** D-QR-3 and D-6: a finished request stays visible (and ratable) to the guest for 24 hours. */
 export const GUEST_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -142,7 +142,7 @@ export class RequestsService {
       where: {
         roomId: room.id,
         OR: [
-          { status: { in: OPEN_STATUSES } },
+          { status: { in: [...OPEN_STATUSES] } },
           { status: { in: [RequestStatus.DONE, RequestStatus.RATED] }, completedAt: { gte: cutoff } },
           { status: RequestStatus.CANCELLED, cancelledAt: { gte: cutoff } },
         ],
@@ -164,6 +164,55 @@ export class RequestsService {
       throw new ApiException(HttpStatus.FORBIDDEN, ApiErrorCode.REQUEST_NOT_VISIBLE, 'This request is not visible from this room');
     }
     return request;
+  }
+
+  /**
+   * GET /staff/requests: the open requests (CREATED, ASSIGNED, IN_PROGRESS; a done
+   * or cancelled request leaves the queue, US-LC-03, US-LC-07). STAFF: only the own
+   * department; MANAGER and ADMIN: all. HIGH first, then the oldest first
+   * (US-AI-02 2.1). Also the catch-up after a reconnect (US-RT-03).
+   */
+  async listQueue(user: AuthUser): Promise<RequestWithRelations[]> {
+    // A STAFF account always has a department (US-ADMIN-02 2.3). If one ever has
+    // none, it sees nothing: `departmentId: undefined` would drop the filter and
+    // show every department.
+    if (user.role === UserRole.STAFF && !user.departmentId) return [];
+    return this.prisma.request.findMany({
+      where: {
+        status: { in: [...OPEN_STATUSES] },
+        ...(user.role === UserRole.STAFF ? { category: { departmentId: user.departmentId! } } : {}),
+      },
+      // PostgreSQL sorts an enum in declaration order (LOW, NORMAL, HIGH), so desc puts HIGH first.
+      orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+      include: REQUEST_INCLUDE,
+    });
+  }
+
+  /** GET /requests/:id. STAFF: only a request of the own department (403), components.md 2.2. */
+  async read(user: AuthUser, id: string): Promise<RequestWithRelations> {
+    if (!isUuid(id)) throw notFound();
+    const request = await this.prisma.request.findUnique({ where: { id }, include: REQUEST_INCLUDE });
+    if (!request) throw notFound();
+    if (user.role === UserRole.STAFF && request.category.departmentId !== user.departmentId) {
+      throw new ApiException(HttpStatus.FORBIDDEN, ApiErrorCode.OTHER_DEPARTMENT, 'This request belongs to another department');
+    }
+    return request;
+  }
+
+  /** GET /requests/:id/history: every record, oldest first, with the usernames of actor and owners (US-LC-10). */
+  async history(user: AuthUser, id: string) {
+    const request = await this.read(user, id);
+    const records = await this.prisma.requestHistory.findMany({
+      where: { requestId: request.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    const userIds = new Set<string>();
+    for (const r of records) {
+      for (const u of [r.actorUserId, r.oldAssignedStaffId, r.newAssignedStaffId]) if (u) userIds.add(u);
+    }
+    const users = await this.prisma.user.findMany({ where: { id: { in: [...userIds] } }, select: { id: true, username: true } });
+    const usernames = new Map(users.map((u) => [u.id, u.username]));
+    return { records, usernames };
   }
 
   /** The photo of a request whose access rule the caller has already checked (D-FORM-2). 404 without a photo. */

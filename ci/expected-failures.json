@@ -79,8 +79,6 @@
   "functional/US-LC-07.test.js | US-LC-07 Cancel a request as a manager Scenario 7.1: manager cancels a CREATED request -> CANCELLED",
   "functional/US-LC-07.test.js | US-LC-07 Cancel a request as a manager Scenario 7.1: manager cancels a IN_PROGRESS request -> CANCELLED",
   "functional/US-LC-08.test.js | US-LC-08 Rate a completed request Scenario 8.1: rate a DONE request 4 -> RATED, rating stored",
-  "functional/US-LC-08.test.js | US-LC-08 Rate a completed request Scenario 8.2: rating 0 is out of range -> 400, still DONE",
-  "functional/US-LC-08.test.js | US-LC-08 Rate a completed request Scenario 8.2: rating 6 is out of range -> 400, still DONE",
   "functional/US-LC-08.test.js | US-LC-08 Rate a completed request Scenario 8.3: rating window passed (>24h after DONE) -> 403, still DONE (D-6)",
   "functional/US-LC-08.test.js | US-LC-08 Rate a completed request Scenario 8.4: rating another room's request -> 403 (no rating stored, still DONE)",
   "functional/US-LC-09.test.js | US-LC-09 Reject invalid status changes (one test per forbidden cell) Scenario 9.1: ASSIGNED -> DONE is forbidden -> HTTP 409, status unchanged",

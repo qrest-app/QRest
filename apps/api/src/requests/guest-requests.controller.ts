@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Res,
@@ -14,12 +16,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Room } from '@prisma/client';
 import type { Response } from 'express';
 import { Public } from '../auth/decorators';
-import { notImplemented } from '../common/not-implemented';
+import { bodyField } from '../common/validation';
 import { CurrentRoom } from '../qr-access/current-room.decorator';
 import { QrTokenGuard } from '../qr-access/qr-token.guard';
 import { StorageService } from '../storage/storage.service';
 import { MAX_PHOTO_BYTES, UploadedPhoto } from './guest-form';
 import { guestRequestJson } from './request-json';
+import { RequestLifecycleService } from './request-lifecycle.service';
 import { RequestsService } from './requests.service';
 
 /**
@@ -37,7 +40,10 @@ const UPLOAD_HARD_LIMIT_BYTES = 2 * MAX_PHOTO_BYTES;
 @UseGuards(QrTokenGuard)
 @Controller('g/:qrToken/requests')
 export class GuestRequestsController {
-  constructor(private readonly requests: RequestsService) {}
+  constructor(
+    private readonly requests: RequestsService,
+    private readonly lifecycle: RequestLifecycleService,
+  ) {}
 
   /**
    * JSON, or multipart/form-data when a photo is attached (field `photo`).
@@ -71,14 +77,19 @@ export class GuestRequestsController {
     return guestRequestJson(await this.requests.readForRoom(room, id), qrToken);
   }
 
+  /** CREATED or ASSIGNED of the own room; IN_PROGRESS is for a manager only (D-2, 403). */
   @Post(':id/cancel')
-  cancel(): never {
-    return notImplemented('5.3');
+  @HttpCode(HttpStatus.OK)
+  async cancel(@CurrentRoom() room: Room, @Param('qrToken') qrToken: string, @Param('id') id: string) {
+    return guestRequestJson(await this.lifecycle.cancelByGuest(room, id), qrToken);
   }
 
+  /** Body `{ score, comment }` (backend-services.puml, Rating); within 24 hours after DONE (D-6). */
   @Post(':id/rate')
-  rate(): never {
-    return notImplemented('5.3');
+  @HttpCode(HttpStatus.OK)
+  async rate(@CurrentRoom() room: Room, @Param('qrToken') qrToken: string, @Param('id') id: string, @Body() body: unknown) {
+    const request = await this.lifecycle.rate(room, id, bodyField(body, 'score'), bodyField(body, 'comment'));
+    return guestRequestJson(request, qrToken);
   }
 
   /**
