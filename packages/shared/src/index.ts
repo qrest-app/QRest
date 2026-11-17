@@ -90,6 +90,11 @@ export const ApiErrorCode = {
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   /** 401 on refresh: the refresh token is invalid, expired, revoked or its account is deactivated. */
   REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
+  /**
+   * 401 on a guest route: the QR token is malformed, wrongly signed, or its room was
+   * removed (US-QR-01 1.2 to 1.4). One code for all, the guest can only scan again.
+   */
+  QR_TOKEN_INVALID: 'QR_TOKEN_INVALID',
   /** 403: the role of the caller may not use this route. */
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   /** 404: the route or the resource does not exist. */

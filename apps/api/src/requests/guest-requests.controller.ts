@@ -1,6 +1,7 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { notImplemented } from '../common/not-implemented';
 import { Public } from '../auth/decorators';
+import { QrTokenGuard } from '../qr-access/qr-token.guard';
 
 /**
  * Routes of RequestsModule (components.md, section 2). Method names follow
@@ -9,6 +10,7 @@ import { Public } from '../auth/decorators';
  */
 // Guests have no login; QrTokenGuard checks the room token (components.md 2.2).
 @Public()
+@UseGuards(QrTokenGuard)
 @Controller('g/:qrToken/requests')
 export class GuestRequestsController {
   @Post()

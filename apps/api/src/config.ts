@@ -18,19 +18,30 @@ export function assertProductionSettings(env: NodeJS.ProcessEnv = process.env): 
   }
 }
 
-let devJwtSecret: string | undefined;
+const devSecrets = new Map<string, string>();
 
 /**
- * Key that signs and checks the access and refresh tokens (components.md 4).
+ * Reads a signing key from the environment.
  *
  * In production assertProductionSettings has already stopped the start-up when
- * JWT_SECRET is missing. Outside production a missing key is replaced by a random
+ * the key is missing. Outside production a missing key is replaced by a random
  * one for the life of the process: tokens then stop working after a restart,
  * which is harmless in development, and no fixed fallback key exists in the code
  * that someone could copy into a real deployment.
  */
+function secret(name: (typeof REQUIRED_IN_PRODUCTION)[number], env: NodeJS.ProcessEnv): string {
+  const value = env[name];
+  if (value) return value;
+  if (!devSecrets.has(name)) devSecrets.set(name, randomBytes(32).toString('base64url'));
+  return devSecrets.get(name)!;
+}
+
+/** Key that signs and checks the access and refresh tokens (components.md 4). */
 export function jwtSecret(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.JWT_SECRET) return env.JWT_SECRET;
-  devJwtSecret ??= randomBytes(32).toString('base64url');
-  return devJwtSecret;
+  return secret('JWT_SECRET', env);
+}
+
+/** Key that signs and checks the room QR tokens (US-QR-04: it never leaves the API). */
+export function qrSecret(env: NodeJS.ProcessEnv = process.env): string {
+  return secret('QR_SECRET', env);
 }
