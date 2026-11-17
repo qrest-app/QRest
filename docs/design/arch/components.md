@@ -111,6 +111,7 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Socket.IO namespace and rooms | `/staff`; `department:<departmentId>`, `managers` |
 | Access token claims | `sub` (User.id), `role`, `departmentId` |
 | Caller types in method signatures | `AuthUser` (the claims above, set on the HTTP request by `JwtAuthGuard`), `Room` (set by `QrTokenGuard`) |
+| Response fields | Responses carry the id fields of the entity plus readable keys where needed: category = Category.nameEN, assignee = User.username. |
 | Environment secrets (from deployment.puml) | `QR_SECRET`, `JWT_SECRET`, `DATABASE_URL`, R2 and AI keys |
 | Request header for logs | `X-Request-Id` |
 
