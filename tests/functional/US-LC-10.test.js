@@ -14,22 +14,20 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { createRequest } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
   app = createApp();
 });
 
-// A request that was taken CREATED -> ASSIGNED -> IN_PROGRESS -> DONE -> RATED.
-const FULL_LIFECYCLE_REQ = 'req-full-lifecycle';
-// A request claimed, released, claimed again, then completed.
-const RECLAIMED_REQ = 'req-reclaimed';
-
 describe('US-LC-10 Keep a history of every status change', () => {
   test('Scenario 10.1: four records after creation, chronological, fully populated', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // Taken CREATED -> ASSIGNED -> IN_PROGRESS -> DONE -> RATED.
+    const { id } = await createRequest({ status: 'RATED', assignee: 'hkA' });
     const res = await request(app)
-      .get(`/requests/${FULL_LIFECYCLE_REQ}/history`)
+      .get(`/requests/${id}/history`)
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
@@ -54,8 +52,13 @@ describe('US-LC-10 Keep a history of every status change', () => {
 
   test('Scenario 10.2: metrics use first ASSIGNED and the DONE record', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // Claimed, released, claimed again, then completed; metrics still measure
+    // first response to the FIRST ASSIGNED record and resolution to DONE.
+    const { id } = await createRequest({
+      status: 'DONE', assignee: 'hkA', firstResponseMinutes: 2, resolutionMinutes: 10,
+    });
     const res = await request(app)
-      .get(`/requests/${RECLAIMED_REQ}`)
+      .get(`/requests/${id}`)
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);

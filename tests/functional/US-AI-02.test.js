@@ -15,6 +15,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken, login, bearer, ACCOUNTS } = require('../support/helpers');
+const { createRequest, seedVariant } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -24,8 +25,10 @@ beforeEach(() => {
 describe('US-AI-02 Use the suggestion without losing control', () => {
   test('Scenario 2.1: suggested priority HIGH is applied and sorts above NORMAL/LOW', async () => {
     const hk = await login(app, ACCOUNTS.housekeepingA.username, ACCOUNTS.housekeepingA.password);
+    // CHANGED (Güney 2): no ?seed= query — seed the variant, then plain request.
+    await seedVariant('mixed-priorities');
     const res = await request(app)
-      .get('/staff/requests?seed=mixed-priorities')
+      .get('/staff/requests')
       .set('Authorization', bearer(hk));
 
     expect(res.status).toBe(200);
@@ -52,7 +55,7 @@ describe('US-AI-02 Use the suggestion without losing control', () => {
 
   test('Scenario 2.3: manager re-categorises a CREATED request; history records it (D-AI-5)', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
-    const reqId = 'req-created-hk-suggest-tech';
+    const { id: reqId } = await createRequest({ category: 'housekeeping', status: 'CREATED' });
     const res = await request(app)
       .patch(`/requests/${reqId}/category`)
       .set('Authorization', bearer(mgr))
@@ -70,8 +73,9 @@ describe('US-AI-02 Use the suggestion without losing control', () => {
 
   test('Scenario 2.4: staff or manager can lower priority HIGH -> NORMAL', async () => {
     const hk = await login(app, ACCOUNTS.housekeepingA.username, ACCOUNTS.housekeepingA.password);
+    const { id } = await createRequest({ category: 'housekeeping', status: 'CREATED', priority: 'HIGH' });
     const res = await request(app)
-      .patch('/requests/req-high-priority/priority')
+      .patch(`/requests/${id}/priority`)
       .set('Authorization', bearer(hk))
       .send({ priority: 'NORMAL' });
 

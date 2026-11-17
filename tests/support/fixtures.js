@@ -242,6 +242,25 @@ async function createRoom(roomNumber, { isActive = true } = {}) {
   return r;
 }
 
+/**
+ * Insert a User not in the seed and cache its id (for destructive admin tests
+ * that must act on their OWN account, e.g. US-ADMIN-02 2.4). Returns the row.
+ * The caller keeps the plaintext `password` it passed in, to log in with.
+ */
+async function createStaff(username, { role = 'STAFF', department = 'housekeeping', password = 'pw-temp', isActive = true } = {}) {
+  const u = await prisma.user.create({
+    data: {
+      username,
+      passwordHash: await passwordHashFor(password),
+      role,
+      departmentId: department ? departmentId(department) : null,
+      isActive,
+    },
+  });
+  ids.user[username] = u.id;
+  return u;
+}
+
 // --- public: seedVariant (dashboard etc.) -----------------------------------
 // Each named data set a US-DASH-* / US-AI-02 / US-ADMIN-01 test needs. The
 // shared setup resets the database before each test, so seedVariant only ADDS
@@ -357,6 +376,7 @@ module.exports = {
   categoryId,
   roomId,
   createRoom,
+  createStaff,
   createRequest,
   seedVariant,
   disconnect,

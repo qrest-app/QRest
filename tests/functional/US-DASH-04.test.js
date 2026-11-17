@@ -12,6 +12,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { seedVariant } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -21,8 +22,10 @@ beforeEach(() => {
 describe('US-DASH-04 Compare staff workload and results', () => {
   test('Scenario 4.1: A completed 4, B completed 1, each with its metrics', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('a4-b1');
     const res = await request(app)
-      .get('/dashboard/staff?seed=a4-b1')
+      .get('/dashboard/staff')
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
@@ -42,8 +45,10 @@ describe('US-DASH-04 Compare staff workload and results', () => {
 
   test('Scenario 4.2: a request claimed by A, released, finished by B counts for B only', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('released-A-finished-B');
     const res = await request(app)
-      .get('/dashboard/staff?seed=released-A-finished-B')
+      .get('/dashboard/staff')
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
