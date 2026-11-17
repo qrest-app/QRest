@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
+import { Public } from '../auth/decorators';
 
 /** Version of apps/api/package.json, read once at start-up (dist/health -> apps/api). */
 const { version } = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as {
@@ -17,9 +18,8 @@ type CheckResult = 'up' | 'down';
  * The pipeline calls it after a deployment and Fly.io calls it to restart an
  * instance that stops answering. It needs no login and returns only the status,
  * the version and the result of each check, never configuration.
- *
- * When the global JwtAuthGuard is added (WBS 5.3), this route gets @Public().
  */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

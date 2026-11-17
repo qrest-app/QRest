@@ -1,13 +1,18 @@
 import { Controller, Delete, Get, Patch, Post } from '@nestjs/common';
+import { UserRole } from '@qrest/shared';
 import { notImplemented } from '../common/not-implemented';
+import { Public, Roles } from '../auth/decorators';
 
 /**
  * Routes of AdminModule (components.md, section 2). Method names follow
  * docs/design/class/backend-services.puml. Each body answers 501 until
  * WBS 5.3 builds it; the parameters are added together with the rule.
  */
+@Roles(UserRole.ADMIN)
 @Controller()
 export class CategoriesController {
+  /** The guest form reads the categories without a login (components.md 2.2). */
+  @Public()
   @Get('categories')
   listActive(): never {
     return notImplemented('5.3');

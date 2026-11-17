@@ -69,3 +69,40 @@ export type DashboardAverage = number | typeof NO_DATA;
 
 /** Header that carries the request id of a log line (US-CICD-04). */
 export const REQUEST_ID_HEADER = 'X-Request-Id';
+
+/**
+ * Error codes of the API (D-I18N-3). Every error response has the body
+ * `{ code, message }`: `code` is one of these values and the Web app turns it into
+ * a sentence in the selected language; `message` is an English text for logs and
+ * developers, never shown to a user as it is. Some errors add fields (for example
+ * `errors` per form field); those are documented where they are thrown.
+ *
+ * A code names what went wrong for the caller, not the HTTP status: one status
+ * (401) has several codes, so the Web app can tell "wrong password" from
+ * "your session has expired".
+ */
+export const ApiErrorCode = {
+  /** 400: the body or the query is not valid. */
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  /** 401 on log in: unknown username, wrong password or deactivated account (one code, US-AUTH-01 1.2). */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** 401: the access token is missing, malformed, expired or wrongly signed. */
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  /** 401 on refresh: the refresh token is invalid, expired, revoked or its account is deactivated. */
+  REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
+  /** 403: the role of the caller may not use this route. */
+  FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
+  /** 404: the route or the resource does not exist. */
+  NOT_FOUND: 'NOT_FOUND',
+  /** 501: the route is designed but not built yet. */
+  NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+  /** Any other error the API did not expect (500 and statuses without a code of their own). */
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
+
+/** Body of every error response (D-I18N-3). */
+export interface ApiErrorBody {
+  code: ApiErrorCode;
+  message: string;
+}

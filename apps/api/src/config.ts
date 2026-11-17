@@ -1,3 +1,5 @@
+import { randomBytes } from 'crypto';
+
 /**
  * Settings read from the environment (US-CICD-05, components.md section 4).
  *
@@ -14,4 +16,21 @@ export function assertProductionSettings(env: NodeJS.ProcessEnv = process.env): 
   if (missing.length > 0) {
     throw new Error(`Missing required setting(s) in production: ${missing.join(', ')}`);
   }
+}
+
+let devJwtSecret: string | undefined;
+
+/**
+ * Key that signs and checks the access and refresh tokens (components.md 4).
+ *
+ * In production assertProductionSettings has already stopped the start-up when
+ * JWT_SECRET is missing. Outside production a missing key is replaced by a random
+ * one for the life of the process: tokens then stop working after a restart,
+ * which is harmless in development, and no fixed fallback key exists in the code
+ * that someone could copy into a real deployment.
+ */
+export function jwtSecret(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.JWT_SECRET) return env.JWT_SECRET;
+  devJwtSecret ??= randomBytes(32).toString('base64url');
+  return devJwtSecret;
 }
