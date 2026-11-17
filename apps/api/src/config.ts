@@ -99,3 +99,19 @@ const DEV_GUEST_BASE_URL = 'http://localhost:5173';
 export function publicGuestBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return (env.PUBLIC_GUEST_BASE_URL || DEV_GUEST_BASE_URL).replace(/\/+$/, '');
 }
+
+/**
+ * Time zone of the hotel, an IANA name such as "Europe/Istanbul". Dashboard days
+ * and hours are counted in it, never in the server's zone (D-DASH-3, US-DASH-02 2.2).
+ * Default Europe/Istanbul: the hotel of this project is in Turkey. An unknown name
+ * stops the start-up instead of silently counting in the wrong zone.
+ */
+export function hotelTimeZone(env: NodeJS.ProcessEnv = process.env): string {
+  const zone = env.HOTEL_TIME_ZONE || 'Europe/Istanbul';
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+  } catch {
+    throw new Error(`HOTEL_TIME_ZONE is not a known time zone: ${zone}`);
+  }
+  return zone;
+}

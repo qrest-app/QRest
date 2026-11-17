@@ -157,6 +157,10 @@ export const FieldErrorCode = {
   UNKNOWN_DEPARTMENT: 'UNKNOWN_DEPARTMENT',
   /** No active room with this number (the PDF of several rooms lists them in `unknownRooms`). */
   UNKNOWN_ROOM: 'UNKNOWN_ROOM',
+  /** No STAFF account with this id (dashboard filter). */
+  UNKNOWN_STAFF: 'UNKNOWN_STAFF',
+  /** The end date is before the start date (US-DASH-06 6.4). */
+  BEFORE_FROM: 'BEFORE_FROM',
 } as const;
 export type FieldErrorCode = (typeof FieldErrorCode)[keyof typeof FieldErrorCode];
 
