@@ -1,13 +1,12 @@
-import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { UserRole } from '@qrest/shared';
-import { notImplemented } from '../common/not-implemented';
 import { Public, Roles } from '../auth/decorators';
+import { categoryJson } from './admin-json';
 import { CategoriesService, CategoryOption } from './categories.service';
 
 /**
- * Routes of AdminModule (components.md, section 2). Method names follow
- * docs/design/class/backend-services.puml. Each body answers 501 until
- * WBS 5.3 builds it; the parameters are added together with the rule.
+ * Category routes of AdminModule (components.md, section 2). Method names follow
+ * docs/design/class/backend-services.puml. Admins only, except the public list.
  */
 @Roles(UserRole.ADMIN)
 @Controller()
@@ -21,18 +20,20 @@ export class CategoriesController {
     return { categories: await this.categories.listActive(CategoriesService.parseLanguage(lang)) };
   }
 
+  /** Body `{ nameTR, nameEN, departmentId, slaTargetMinutes }` (names of schema.prisma, decision of Güney). */
   @Post('admin/categories')
-  create(): never {
-    return notImplemented('5.3');
+  async create(@Body() body: unknown) {
+    return categoryJson(await this.categories.create(body));
   }
 
   @Patch('admin/categories/:id')
-  update(): never {
-    return notImplemented('5.3');
+  async update(@Param('id') id: string, @Body() body: unknown) {
+    return categoryJson(await this.categories.update(id, body));
   }
 
+  /** "Remove" deactivates (D-ADMIN-1). */
   @Delete('admin/categories/:id')
-  deactivate(): never {
-    return notImplemented('5.3');
+  async deactivate(@Param('id') id: string) {
+    return categoryJson(await this.categories.deactivate(id));
   }
 }

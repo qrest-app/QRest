@@ -111,6 +111,16 @@ export const ApiErrorCode = {
    * or another change came first (two claims at once, US-LC-02 2.3). Read the request again.
    */
   INVALID_TRANSITION: 'INVALID_TRANSITION',
+  /** 409: a room number, username or category name (nameEN) that is already used (US-ADMIN-01 1.2, US-ADMIN-02 2.2). */
+  ALREADY_EXISTS: 'ALREADY_EXISTS',
+  /** 409: the change would leave no active admin (US-ADMIN-02 2.7). */
+  LAST_ADMIN: 'LAST_ADMIN',
+  /**
+   * 409: the account or category still has requests in ASSIGNED or IN_PROGRESS
+   * (D-ADMIN-2). The answer lists them in `openRequests`, so the admin knows what
+   * a manager must reassign or cancel first.
+   */
+  HAS_OPEN_REQUESTS: 'HAS_OPEN_REQUESTS',
   /** 403: the role of the caller may not use this route. */
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   /** 404: the route or the resource does not exist. */
@@ -143,6 +153,10 @@ export const FieldErrorCode = {
   UNSUPPORTED_TYPE: 'UNSUPPORTED_TYPE',
   /** Photo is larger than 5 MB (D-FORM-3). */
   TOO_LARGE: 'TOO_LARGE',
+  /** No department with this id. */
+  UNKNOWN_DEPARTMENT: 'UNKNOWN_DEPARTMENT',
+  /** No active room with this number (the PDF of several rooms lists them in `unknownRooms`). */
+  UNKNOWN_ROOM: 'UNKNOWN_ROOM',
 } as const;
 export type FieldErrorCode = (typeof FieldErrorCode)[keyof typeof FieldErrorCode];
 

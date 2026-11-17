@@ -112,7 +112,8 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Access token claims | `sub` (User.id), `role`, `departmentId` |
 | Caller types in method signatures | `AuthUser` (the claims above, set on the HTTP request by `JwtAuthGuard`), `Room` (set by `QrTokenGuard`) |
 | Response fields | Responses carry the id fields of the entity plus readable keys where needed: category = Category.nameEN, assignee = User.username. |
-| Environment secrets (from deployment.puml) | `QR_SECRET`, `JWT_SECRET`, `DATABASE_URL`, R2 and AI keys |
+| Environment secrets (from deployment.puml) | `QR_SECRET`, `JWT_SECRET`, `DATABASE_URL`, R2 keys (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`) and AI keys |
+| Environment settings (not secret) | `PUBLIC_GUEST_BASE_URL`: the address of the guest interface inside every QR code, `https://` in production (D-ADMIN-4) |
 | Request header for logs | `X-Request-Id` |
 
 ## 5. Design decisions

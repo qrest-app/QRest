@@ -18,6 +18,8 @@ export const REQUIRED_IN_PRODUCTION = [
   'R2_ACCESS_KEY_ID',
   'R2_SECRET_ACCESS_KEY',
   'R2_BUCKET',
+  // Address of the guest interface inside every QR code (D-ADMIN-4).
+  'PUBLIC_GUEST_BASE_URL',
 ] as const;
 
 export function assertProductionSettings(env: NodeJS.ProcessEnv = process.env): void {
@@ -25,6 +27,10 @@ export function assertProductionSettings(env: NodeJS.ProcessEnv = process.env): 
   const missing = REQUIRED_IN_PRODUCTION.filter((name) => !env[name]);
   if (missing.length > 0) {
     throw new Error(`Missing required setting(s) in production: ${missing.join(', ')}`);
+  }
+  // A printed QR code cannot be fixed later, so a wrong address must stop the start.
+  if (!env.PUBLIC_GUEST_BASE_URL!.startsWith('https://')) {
+    throw new Error('PUBLIC_GUEST_BASE_URL must start with https:// in production');
   }
 }
 
@@ -79,4 +85,17 @@ export function r2Settings(env: NodeJS.ProcessEnv = process.env): R2Settings | n
     secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
     bucket: env.R2_BUCKET!,
   };
+}
+
+/** Address of the guest interface outside production: the Vite dev server of apps/web. */
+const DEV_GUEST_BASE_URL = 'http://localhost:5173';
+
+/**
+ * Base address of the guest interface, without a trailing slash; a QR code holds
+ * `<base>/g/<qrToken>` (D-ADMIN-4). It comes only from the environment, never
+ * from a request header, so a caller cannot make the API print a QR code that
+ * points somewhere else.
+ */
+export function publicGuestBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return (env.PUBLIC_GUEST_BASE_URL || DEV_GUEST_BASE_URL).replace(/\/+$/, '');
 }

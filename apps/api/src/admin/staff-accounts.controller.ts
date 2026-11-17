@@ -1,33 +1,37 @@
-import { Controller, Patch, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { UserRole } from '@qrest/shared';
-import { notImplemented } from '../common/not-implemented';
 import { Roles } from '../auth/decorators';
+import { userJson } from './admin-json';
+import { StaffAccountsService } from './staff-accounts.service';
 
 /**
- * Routes of AdminModule (components.md, section 2). Method names follow
- * docs/design/class/backend-services.puml. Each body answers 501 until
- * WBS 5.3 builds it; the parameters are added together with the rule.
+ * Staff account routes of AdminModule (components.md, section 2). Admins only
+ * (US-ADMIN-05). Answers never contain a password or its hash (US-AUTH-05 5.2).
  */
 @Roles(UserRole.ADMIN)
 @Controller('admin/staff')
 export class StaffAccountsController {
+  constructor(private readonly accounts: StaffAccountsService) {}
+
   @Post()
-  create(): never {
-    return notImplemented('5.3');
+  async create(@Body() body: unknown) {
+    return userJson(await this.accounts.create(body));
   }
 
   @Patch(':username')
-  update(): never {
-    return notImplemented('5.3');
+  async update(@Param('username') username: string, @Body() body: unknown) {
+    return userJson(await this.accounts.update(username, body));
   }
 
   @Post(':username/deactivate')
-  deactivate(): never {
-    return notImplemented('5.3');
+  @HttpCode(HttpStatus.OK)
+  async deactivate(@Param('username') username: string) {
+    return userJson(await this.accounts.deactivate(username));
   }
 
   @Post(':username/password')
-  setPassword(): never {
-    return notImplemented('5.3');
+  @HttpCode(HttpStatus.OK)
+  async setPassword(@Param('username') username: string, @Body() body: unknown): Promise<void> {
+    await this.accounts.setPassword(username, body);
   }
 }
