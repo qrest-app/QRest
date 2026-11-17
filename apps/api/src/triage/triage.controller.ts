@@ -1,20 +1,39 @@
-import { Controller, Get, Post } from '@nestjs/common';
-import { notImplemented } from '../common/not-implemented';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Roles } from '../auth/roles.decorator';
+import { TriageService } from './triage.service';
+import type { EvaluationReport } from './triage.service';
+import type { Suggestion } from './suggestion';
 
 /**
- * Routes of TriageModule (components.md, section 2). Method names follow
- * docs/design/class/backend-services.puml. Each body answers 501 until
- * WBS 5.7 builds it; the parameters are added together with the rule.
+ * TriageModule routes (components.md, section 2; backend-services.puml).
+ *
+ * Both routes are staff-only tools, restricted to managers and admins
+ * (@Roles — enforced by the global RolesGuard, WBS 5.3). The per-request
+ * suggestion that runs when a guest submits a form is produced inside the
+ * request flow (RequestsModule calls TriageService), not through this
+ * controller.
  */
 @Controller('triage')
 export class TriageController {
+  constructor(private readonly triage: TriageService) {}
+
+  /** Suggest a category/priority/assignee for a description (advisory; never assigns). */
   @Post('suggest')
-  suggest(): never {
-    return notImplemented('5.7');
+  @Roles('MANAGER', 'ADMIN')
+  async suggest(@Body() body: SuggestBody): Promise<Suggestion> {
+    return this.triage.suggest(body?.description ?? '', body?.categoryId ?? null, body?.categories ?? []);
   }
 
+  /** Classifier quality over the labeled set, per language (US-AI-06). */
   @Get('eval')
-  eval(): never {
-    return notImplemented('5.7');
+  @Roles('MANAGER', 'ADMIN')
+  eval(): EvaluationReport {
+    return this.triage.evaluate();
   }
+}
+
+interface SuggestBody {
+  description?: string;
+  categoryId?: string | null;
+  categories?: string[];
 }
