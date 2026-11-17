@@ -8,7 +8,17 @@ import { randomBytes } from 'crypto';
  * request. Outside production the settings may be missing: a developer can start
  * the API without a database, and /health then reports the database as down.
  */
-export const REQUIRED_IN_PRODUCTION = ['QR_SECRET', 'JWT_SECRET', 'DATABASE_URL'] as const;
+export const REQUIRED_IN_PRODUCTION = [
+  'QR_SECRET',
+  'JWT_SECRET',
+  'DATABASE_URL',
+  // Photo bucket (components.md 4, "R2 keys"). Production must not fall back to
+  // the local disk: the disk of a Fly.io machine is lost on every deployment.
+  'R2_ACCOUNT_ID',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_BUCKET',
+] as const;
 
 export function assertProductionSettings(env: NodeJS.ProcessEnv = process.env): void {
   if (env.NODE_ENV !== 'production') return;
@@ -44,4 +54,29 @@ export function jwtSecret(env: NodeJS.ProcessEnv = process.env): string {
 /** Key that signs and checks the room QR tokens (US-QR-04: it never leaves the API). */
 export function qrSecret(env: NodeJS.ProcessEnv = process.env): string {
   return secret('QR_SECRET', env);
+}
+
+export interface R2Settings {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+}
+
+/**
+ * The R2 bucket settings, or null when none of them is set (local work and tests
+ * then store photos on the local disk, see StorageModule). Some but not all of
+ * them set is a configuration mistake and stops the start-up.
+ */
+export function r2Settings(env: NodeJS.ProcessEnv = process.env): R2Settings | null {
+  const names = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;
+  const missing = names.filter((name) => !env[name]);
+  if (missing.length === names.length) return null;
+  if (missing.length > 0) throw new Error(`Incomplete R2 settings, missing: ${missing.join(', ')}`);
+  return {
+    accountId: env.R2_ACCOUNT_ID!,
+    accessKeyId: env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+    bucket: env.R2_BUCKET!,
+  };
 }

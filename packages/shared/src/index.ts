@@ -99,6 +99,11 @@ export const ApiErrorCode = {
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   /** 404: the route or the resource does not exist. */
   NOT_FOUND: 'NOT_FOUND',
+  /**
+   * 503: the photo storage did not answer. On create, nothing is saved and the
+   * guest may send the form again (components.md 5.3).
+   */
+  PHOTO_STORAGE_UNAVAILABLE: 'PHOTO_STORAGE_UNAVAILABLE',
   /** 501: the route is designed but not built yet. */
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
   /** Any other error the API did not expect (500 and statuses without a code of their own). */

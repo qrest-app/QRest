@@ -18,13 +18,21 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 let shared: PrismaService | undefined;
 
 /**
- * One PrismaService, and so one connection pool, per process.
+ * One PrismaService, and so one connection pool, per loaded copy of this module.
  *
- * A pool belongs to the process, not to one Nest application. The running server
- * builds one application, so nothing changes there. The test suite builds a new
- * application for every test (`createApp()` in `beforeEach`) and never closes
- * one; with a pool per application the open connections grew with every test
- * until PostgreSQL refused new ones ("sorry, too many clients already", HTTP 500).
+ * A pool belongs to the process, not to one Nest application: each
+ * `NestFactory.create()` builds new providers, so a plain provider would open a
+ * new pool per application.
+ * - Running server: this module is loaded once and builds one application, so
+ *   there is one pool per process (no change).
+ * - Test suite: every test builds a new application (`createApp()` in
+ *   `beforeEach`) and never closes it. With a pool per application, the open
+ *   connections grew with every test until PostgreSQL refused new ones ("sorry,
+ *   too many clients already", seen as HTTP 500). Jest loads all modules again
+ *   for every test file, so here the pool is shared per test file, not per
+ *   process; the pools of earlier files in a worker stay open until the worker
+ *   ends. That reduces the leak (peak 29 connections instead of over 73) but does
+ *   not remove it; closing each application in the tests would.
  *
  * After a $disconnect (one application closed), Prisma connects again on the next
  * query, so another application that shares the client keeps working.
