@@ -232,6 +232,16 @@ async function createRequest({
 
 const STATUS_ORDER = ['CREATED', 'ASSIGNED', 'IN_PROGRESS', 'DONE', 'RATED'];
 
+/**
+ * Insert a Room not in the seed and cache its id (for destructive tests that
+ * must use their own room, e.g. US-ADMIN-01 1.3). Returns the row.
+ */
+async function createRoom(roomNumber, { isActive = true } = {}) {
+  const r = await prisma.room.create({ data: { roomNumber: String(roomNumber), isActive } });
+  ids.room[String(roomNumber)] = r.id;
+  return r;
+}
+
 // --- public: seedVariant (dashboard etc.) -----------------------------------
 // Each named data set a US-DASH-* / US-AI-02 / US-ADMIN-01 test needs. The
 // shared setup resets the database before each test, so seedVariant only ADDS
@@ -346,6 +356,7 @@ module.exports = {
   userId,
   categoryId,
   roomId,
+  createRoom,
   createRequest,
   seedVariant,
   disconnect,
