@@ -26,45 +26,27 @@ export interface AuthenticatedRequest extends Request {
 export const TokenType = { ACCESS: 'access', REFRESH: 'refresh' } as const;
 
 /**
- * Claims of the access token.
- *
- * `sub`, `role` and `departmentId` are the claims of components.md section 4.
- * `department` (the department name) and the lower-case `role` value are what the
- * test US-AUTH-01 1.1 reads from the token; components.md does not fix the role's
- * spelling or forbid a further claim. The Web app may show both without a lookup.
- * Open question to Güney (PR description); if the answer changes them, only
- * toAccessClaims and fromAccessClaims change.
+ * Claims of the access token: exactly those of components.md section 4 (`sub`,
+ * `role`, `departmentId`), with `role` as the UserRole value of packages/shared
+ * ("STAFF"), plus `typ` (see TokenType). Decided by Güney: no department name in
+ * the token.
  */
 export interface AccessClaims {
   sub: string;
   typ: typeof TokenType.ACCESS;
-  role: Lowercase<UserRole>;
-  departmentId: string | null;
-  department: string | null;
-}
-
-export function toAccessClaims(user: {
-  id: string;
   role: UserRole;
   departmentId: string | null;
-  department: { name: string } | null;
-}): AccessClaims {
-  return {
-    sub: user.id,
-    typ: TokenType.ACCESS,
-    role: user.role.toLowerCase() as Lowercase<UserRole>,
-    departmentId: user.departmentId,
-    department: user.department?.name ?? null,
-  };
+}
+
+export function toAccessClaims(user: { id: string; role: UserRole; departmentId: string | null }): AccessClaims {
+  return { sub: user.id, typ: TokenType.ACCESS, role: user.role, departmentId: user.departmentId };
 }
 
 /** Returns null when the claims are not those of an access token of this API. */
 export function fromAccessClaims(claims: Record<string, unknown>): AuthUser | null {
-  if (claims.typ !== TokenType.ACCESS || typeof claims.sub !== 'string' || typeof claims.role !== 'string') {
-    return null;
-  }
-  const role = claims.role.toUpperCase();
-  if (!Object.values(UserRole).includes(role as UserRole)) return null;
+  if (claims.typ !== TokenType.ACCESS || typeof claims.sub !== 'string') return null;
+  // Object.values, not `in`: `'toString' in UserRole` is true (inherited).
+  if (!(Object.values(UserRole) as unknown[]).includes(claims.role)) return null;
   const departmentId = typeof claims.departmentId === 'string' ? claims.departmentId : null;
-  return { sub: claims.sub, role: role as UserRole, departmentId };
+  return { sub: claims.sub, role: claims.role as UserRole, departmentId };
 }

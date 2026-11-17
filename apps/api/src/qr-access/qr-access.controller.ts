@@ -1,7 +1,6 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import type { Room } from '@prisma/client';
 import { Public } from '../auth/decorators';
-import { roomNumberJson } from '../common/room-number';
 import { CurrentRoom } from './current-room.decorator';
 import { QrTokenGuard } from './qr-token.guard';
 
@@ -17,7 +16,8 @@ export class QrAccessController {
    * anything else of the token (US-QR-04).
    */
   @Get('resolve')
-  resolve(@CurrentRoom() room: Room): { room: number } {
-    return { room: roomNumberJson(room.roomNumber) };
+  resolve(@CurrentRoom() room: Room): { room: string } {
+    // Text, as in the schema ("12A" is a valid room number; decided by Güney).
+    return { room: room.roomNumber };
   }
 }

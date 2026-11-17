@@ -55,7 +55,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(username: string, password: string): Promise<TokenPair> {
-    const user = await this.prisma.user.findUnique({ where: { username }, include: { department: true } });
+    const user = await this.prisma.user.findUnique({ where: { username } });
 
     if (!user) {
       dummyHash ??= this.passwords.hash(randomUUID());
@@ -106,7 +106,7 @@ export class AuthService implements OnModuleInit {
     // was revoked (log out, deactivation).
     const row = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: sha256(refreshToken) },
-      include: { user: { include: { department: true } } },
+      include: { user: true },
     });
     if (!row || row.revokedAt || row.expiresAt <= new Date() || !row.user.isActive) {
       throw invalidRefreshToken();

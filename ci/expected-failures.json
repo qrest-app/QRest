@@ -35,6 +35,7 @@
   "functional/US-AI-04.test.js | US-AI-04 Keep working when the model does not Scenario 4.3: the guest confirmation arrives within 5 seconds",
   "functional/US-AI-05.test.js | US-AI-05 Protect guest data Scenario 5.1: only description + category names are sent to the model",
   "functional/US-AI-06.test.js | US-AI-06 Know how good the suggestions are Scenario 6.1: evaluation reports accuracy per language",
+  "functional/US-AUTH-01.test.js | US-AUTH-01 Log in Scenario 1.1: correct credentials -> 200, tokens, role+department in access token",
   "functional/US-AUTH-05.test.js | US-AUTH-05 Keep passwords safe Scenario 5.2: no API response that contains a user includes a password or hash",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.1: a push to main triggers a deployment to staging",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.2: the deployment job depends on the test job",
@@ -107,15 +108,18 @@
   "functional/US-LC-10.test.js | US-LC-10 Keep a history of every status change Scenario 10.1: four records after creation, chronological, fully populated",
   "functional/US-LC-10.test.js | US-LC-10 Keep a history of every status change Scenario 10.2: metrics use first ASSIGNED and the DONE record",
   "functional/US-LC-11.test.js | US-LC-11 See requests that exceed their SLA Scenario 11.1: open request past its target is flagged breached, status unchanged",
+  "functional/US-QR-01.test.js | US-QR-01 Open the guest interface by scanning Scenario 1.1: valid token resolves to its room (HTTP 200, room 101)",
   "functional/US-QR-02.test.js | US-QR-02 Act only for my own room Scenario 2.1: room comes from the token, not the body",
   "functional/US-QR-02.test.js | US-QR-02 Act only for my own room Scenario 2.2: only my room's requests are returned",
   "functional/US-QR-02.test.js | US-QR-02 Act only for my own room Scenario 2.3: finished >24h ago is hidden from the list and 403 by id (D-QR-3)",
   "functional/US-QR-02.test.js | US-QR-02 Act only for my own room Scenario 2.4: open request older than 24h stays visible",
   "functional/US-QR-03.test.js | US-QR-03 Generate the QR token of a room Scenario 3.1: admin-generated token resolves to room 101",
+  "functional/US-QR-04.test.js | US-QR-04 Keep the signing key secret Scenario 4.1: the signing key is never present in an API response",
   "nonfunctional/reliability.test.js | Reliability: graceful degradation request creation stays under 5s even when the AI path is exercised",
   "nonfunctional/reliability.test.js | Reliability: no duplicate work under races a double-submitted form yields exactly one request",
   "nonfunctional/reliability.test.js | Reliability: no duplicate work under races two concurrent claims leave exactly one owner (one 200, one 409)",
   "nonfunctional/security.test.js | Security: input handling a SQL/script-looking description is stored verbatim as text, not executed",
   "nonfunctional/security.test.js | Security: input handling the room is taken from the token, not a room field in the body (D-QR-2)",
-  "nonfunctional/security.test.js | Security: secret and data exposure no user-bearing response includes a password or password hash"
+  "nonfunctional/security.test.js | Security: secret and data exposure no user-bearing response includes a password or password hash",
+  "nonfunctional/security.test.js | Security: secret and data exposure the QR signing key never appears in a resolve response"
 ]
