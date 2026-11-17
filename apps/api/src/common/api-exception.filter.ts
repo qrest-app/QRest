@@ -8,6 +8,8 @@ const CODE_BY_STATUS: Partial<Record<number, ApiErrorCode>> = {
   [HttpStatus.UNAUTHORIZED]: ApiErrorCode.UNAUTHENTICATED,
   [HttpStatus.FORBIDDEN]: ApiErrorCode.FORBIDDEN_ROLE,
   [HttpStatus.NOT_FOUND]: ApiErrorCode.NOT_FOUND,
+  // multer: an upload over the hard limit of GuestRequestsController.
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ApiErrorCode.VALIDATION_FAILED,
   [HttpStatus.NOT_IMPLEMENTED]: ApiErrorCode.NOT_IMPLEMENTED,
 };
 

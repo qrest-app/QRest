@@ -1,7 +1,8 @@
-import { Controller, Delete, Get, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
 import { UserRole } from '@qrest/shared';
 import { notImplemented } from '../common/not-implemented';
 import { Public, Roles } from '../auth/decorators';
+import { CategoriesService, CategoryOption } from './categories.service';
 
 /**
  * Routes of AdminModule (components.md, section 2). Method names follow
@@ -11,11 +12,13 @@ import { Public, Roles } from '../auth/decorators';
 @Roles(UserRole.ADMIN)
 @Controller()
 export class CategoriesController {
+  constructor(private readonly categories: CategoriesService) {}
+
   /** The guest form reads the categories without a login (components.md 2.2). */
   @Public()
   @Get('categories')
-  listActive(): never {
-    return notImplemented('5.3');
+  async listActive(@Query('lang') lang: unknown): Promise<{ categories: CategoryOption[] }> {
+    return { categories: await this.categories.listActive(CategoriesService.parseLanguage(lang)) };
   }
 
   @Post('admin/categories')

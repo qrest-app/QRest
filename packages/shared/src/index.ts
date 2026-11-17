@@ -95,6 +95,11 @@ export const ApiErrorCode = {
    * removed (US-QR-01 1.2 to 1.4). One code for all, the guest can only scan again.
    */
   QR_TOKEN_INVALID: 'QR_TOKEN_INVALID',
+  /**
+   * 403 on a guest route: the request belongs to another room (D-QR-1) or was
+   * finished more than 24 hours ago (D-QR-3). One code for both.
+   */
+  REQUEST_NOT_VISIBLE: 'REQUEST_NOT_VISIBLE',
   /** 403: the role of the caller may not use this route. */
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   /** 404: the route or the resource does not exist. */
@@ -110,6 +115,25 @@ export const ApiErrorCode = {
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
+
+/**
+ * Reason of one invalid field in a VALIDATION_FAILED answer:
+ * `{ code: 'VALIDATION_FAILED', errors: { <field>: FieldErrorCode } }`.
+ * The Web app shows a sentence per field (D-I18N-3).
+ */
+export const FieldErrorCode = {
+  REQUIRED: 'REQUIRED',
+  /** Not the expected type or format. */
+  INVALID: 'INVALID',
+  TOO_LONG: 'TOO_LONG',
+  /** No active category with this id (US-FORM-01). */
+  UNKNOWN_CATEGORY: 'UNKNOWN_CATEGORY',
+  /** Photo is not JPEG, PNG or WebP (D-FORM-3). */
+  UNSUPPORTED_TYPE: 'UNSUPPORTED_TYPE',
+  /** Photo is larger than 5 MB (D-FORM-3). */
+  TOO_LARGE: 'TOO_LARGE',
+} as const;
+export type FieldErrorCode = (typeof FieldErrorCode)[keyof typeof FieldErrorCode];
 
 /** Body of every error response (D-I18N-3). */
 export interface ApiErrorBody {
