@@ -12,6 +12,7 @@
  * screens are loaded only when one of its routes is opened.
  */
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { guestRoutes } from './guest/routes';
 import { staffRoutes } from './staff/routes';
 
 function Placeholder() {
@@ -24,6 +25,8 @@ function Placeholder() {
 }
 
 const router = createBrowserRouter([
+  // Guest screens (WBS 5.5), opened from a room QR code without login.
+  ...guestRoutes,
   // Staff, manager and admin screens (WBS 5.6): /staff and /admin.
   ...staffRoutes,
   { path: '*', element: <Placeholder /> },
