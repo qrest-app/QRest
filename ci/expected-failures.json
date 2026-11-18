@@ -1,5 +1,4 @@
 [
-  "frontend/US-I18N-02.test.js | US-I18N-02 Nothing is left untranslated Scenario 2.1: TR and EN have the same keys and no empty value",
   "functional/US-ADMIN-01.test.js | US-ADMIN-01 Manage rooms Scenario 1.1: add room 101 -> created and a QR can be generated",
   "functional/US-ADMIN-01.test.js | US-ADMIN-01 Manage rooms Scenario 1.2: adding an existing room number -> 409, no second room",
   "functional/US-ADMIN-01.test.js | US-ADMIN-01 Manage rooms Scenario 1.3: remove a room -> its QR no longer resolves, past requests remain",
