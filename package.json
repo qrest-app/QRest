@@ -50,6 +50,11 @@
       "argon2",
       "esbuild",
       "prisma"
-    ]
+    ],
+    "overrides": {
+      "engine.io-client": "6.6.7",
+      "enhanced-resolve": "5.26.0",
+      "tapable": "2.3.3"
+    }
   }
 }

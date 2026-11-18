@@ -1,0 +1,5 @@
+/*
+ * Styles of the whole web app: Tailwind CSS (components.md section 1), imported
+ * once here for the guest interface and the staff screens alike.
+ */
+@import 'tailwindcss';
