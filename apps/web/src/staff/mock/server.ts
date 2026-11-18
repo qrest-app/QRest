@@ -14,7 +14,7 @@
  */
 import { NO_DATA, RealtimeEvent, RequestPriority, RequestStatus, UserRole } from '@qrest/shared';
 import { realtime, type FakeRealtime } from '../realtime';
-import { decodeClaims, toRole } from '../session';
+import { decodeClaims } from '../session';
 import {
   HOTEL_OFFSET_MS,
   departments,
@@ -116,7 +116,6 @@ function caller(headers: Headers, ...roles: UserRole[]): MockAccount {
 // ---------------------------------------------------------------- requests
 
 const categoryById = (id: string) => state.categories.find((c) => c.id === id);
-const categoryByKeyOrId = (value: unknown) => state.categories.find((c) => c.id === value || c.key === value);
 
 function breached(request: MockRequest, at = Date.now()): boolean {
   if (request.status === RequestStatus.CANCELLED) return false;
@@ -135,11 +134,13 @@ function toApi(request: MockRequest, withMetrics = false): Json {
     description: request.description,
     status: request.status,
     priority: request.priority,
+    // The id and a readable key side by side (Güney, PR #11).
     categoryId: request.categoryId,
-    category: categoryById(request.categoryId)?.key ?? null,
+    category: categoryById(request.categoryId)?.nameEn ?? null,
     departmentId: request.departmentId,
     assignee: request.assignee,
     assignedStaffId: request.assignedStaffId,
+    assignedAt: request.assignedAt,
     targetMinutes: request.targetMinutes,
     createdAt: request.createdAt,
     firstAssignedAt: request.firstAssignedAt,
@@ -148,7 +149,7 @@ function toApi(request: MockRequest, withMetrics = false): Json {
     slaBreached: breached(request),
     photoUrl: request.hasPhoto ? `/requests/${request.id}/photo` : null,
     suggestion: {
-      category: suggested?.key ?? null,
+      category: suggested?.nameEn ?? null,
       categoryId: request.suggestion.categoryId,
       priority: request.suggestion.priority,
       assignee: request.suggestion.assignee,
@@ -236,7 +237,7 @@ function rows(): Row[] {
   return [...state.past.map((p) => ({ ...p, owner: p.completedBy })), ...live];
 }
 
-/** from, to (YYYY-MM-DD, both included, hotel time), category (key or id), staff (username). */
+/** from, to (YYYY-MM-DD, both included, hotel time), category (id), staff (username). */
 function applyFilter(query: URLSearchParams) {
   const fromParam = query.get('from') ?? '';
   const toParam = query.get('to') ?? '';
@@ -248,7 +249,7 @@ function applyFilter(query: URLSearchParams) {
   const from = fromParam || hotelDate(dayStart(to) - 6 * DAY);
   const start = dayStart(from);
   const end = dayStart(to) + DAY;
-  const categoryId = category ? categoryByKeyOrId(category)?.id ?? category : '';
+  const categoryId = category;
   const matching = rows().filter(
     (r) =>
       r.createdAt >= start &&
@@ -279,7 +280,8 @@ function metrics(query: URLSearchParams): Json {
   const peakHours: Record<string, number> = {};
   for (let hour = 0; hour < 24; hour++) peakHours[String(hour)] = 0;
   for (const row of matching) {
-    const key = categoryById(row.categoryId)?.key ?? row.categoryId;
+    // Keyed by the category's name, so an inactive category keeps its name on the dashboard.
+    const key = categoryById(row.categoryId)?.nameEn ?? row.categoryId;
     categoryDistribution[key] = (categoryDistribution[key] ?? 0) + 1;
     peakHours[String(new Date(row.createdAt + HOTEL_OFFSET_MS).getUTCHours())] += 1;
   }
@@ -338,9 +340,30 @@ function publicAccount(account: MockAccount): Json {
   };
 }
 
+/** A category as the API sends it: schema field names (nameTR, nameEN, departmentId, slaTargetMinutes). */
+function categoryToApi(category: (typeof state.categories)[number]): Json {
+  return {
+    id: category.id,
+    nameTR: category.nameTr,
+    nameEN: category.nameEn,
+    departmentId: category.departmentId,
+    slaTargetMinutes: category.targetMinutes,
+    isActive: category.isActive,
+  };
+}
+
+/** A room as the API sends it: roomNumber, a string. */
+function roomToApi(room: (typeof state.rooms)[number]): Json {
+  return { roomNumber: room.number, isActive: room.isActive, requestCount: room.requestCount, deactivatedAt: room.deactivatedAt };
+}
+
+/** Roles are the uppercase UserRole values only (Güney, PR #11). */
+const exactRole = (value: unknown): UserRole | null =>
+  (Object.values(UserRole) as unknown[]).includes(value) ? (value as UserRole) : null;
+
 const validTarget = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0;
 const activeAdmins = () => state.accounts.filter((a) => a.role === UserRole.ADMIN && a.isActive);
-const departmentExists = (value: unknown) => departments.some((d) => d.id === value || d.name === value);
+const departmentExists = (value: unknown) => departments.some((d) => d.id === value);
 
 // ---------------------------------------------------------------- routes
 
@@ -402,7 +425,8 @@ const routes: Array<[string, RegExp, Handler]> = [
       r.status = RequestStatus.ASSIGNED;
       r.assignee = account.username;
       r.assignedStaffId = account.id;
-      r.firstAssignedAt ??= now();
+      r.assignedAt = now();
+      r.firstAssignedAt ??= r.assignedAt;
     }, false);
   }],
   ['POST', /^\/requests\/([^/]+)\/release$/, ({ headers, params }) =>
@@ -410,6 +434,7 @@ const routes: Array<[string, RegExp, Handler]> = [
       r.status = RequestStatus.CREATED;
       r.assignee = null;
       r.assignedStaffId = null;
+      r.assignedAt = null;
     }, true)],
   ['POST', /^\/requests\/([^/]+)\/start$/, ({ headers, params }) =>
     change(params[0], caller(headers, UserRole.STAFF), [RequestStatus.ASSIGNED], (r) => {
@@ -430,7 +455,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['PATCH', /^\/requests\/([^/]+)\/category$/, ({ headers, params, body }) => {
     const account = caller(headers, UserRole.MANAGER, UserRole.ADMIN);
-    const category = categoryByKeyOrId(body.category ?? body.categoryId);
+    const category = state.categories.find((c) => c.id === body.categoryId);
     if (!category || !category.isActive) fail(400);
     // D-AI-5: only while CREATED.
     return change(params[0], account, [RequestStatus.CREATED], (r) => {
@@ -449,7 +474,8 @@ const routes: Array<[string, RegExp, Handler]> = [
       r.status = RequestStatus.ASSIGNED;
       r.assignee = target.username;
       r.assignedStaffId = target.id;
-      r.firstAssignedAt ??= now();
+      r.assignedAt = now();
+      r.firstAssignedAt ??= r.assignedAt;
     }, false);
   }],
   ['POST', /^\/requests\/([^/]+)\/cancel$/, ({ headers, params }) =>
@@ -474,68 +500,69 @@ const routes: Array<[string, RegExp, Handler]> = [
     return ok({
       categories: state.categories
         .filter((c) => c.isActive)
-        .map((c) => ({ id: c.id, key: c.key, name: lang === 'tr' ? c.nameTr : c.nameEn, departmentId: c.departmentId })),
+        .map((c) => ({ id: c.id, name: lang === 'tr' ? c.nameTr : c.nameEn, departmentId: c.departmentId })),
     });
   }],
   ['GET', /^\/admin\/categories$/, ({ headers }) => {
     caller(headers, UserRole.ADMIN);
     const counts = new Map<string, number>();
     for (const row of rows()) counts.set(row.categoryId, (counts.get(row.categoryId) ?? 0) + 1);
-    return ok({ categories: state.categories.map((c) => ({ ...c, requestCount: counts.get(c.id) ?? 0 })) });
+    return ok({ categories: state.categories.map((c) => ({ ...categoryToApi(c), requestCount: counts.get(c.id) ?? 0 })) });
   }],
   ['POST', /^\/admin\/categories$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
-    if (!String(body.nameTr ?? '').trim() || !String(body.nameEn ?? '').trim() || !departmentExists(body.department)) fail(400);
-    if (!validTarget(body.targetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
+    // Schema field names: nameTR, nameEN, departmentId, slaTargetMinutes.
+    if (!String(body.nameTR ?? '').trim() || !String(body.nameEN ?? '').trim() || !departmentExists(body.departmentId)) fail(400);
+    if (!validTarget(body.slaTargetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
     const category = {
       id: `cat-${Date.now()}`,
-      key: String(body.nameEn).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      nameTr: String(body.nameTr).trim(),
-      nameEn: String(body.nameEn).trim(),
-      departmentId: String(body.department),
-      targetMinutes: body.targetMinutes as number,
+      nameTr: String(body.nameTR).trim(),
+      nameEn: String(body.nameEN).trim(),
+      departmentId: String(body.departmentId),
+      targetMinutes: body.slaTargetMinutes as number,
       isActive: true,
     };
     state.categories.push(category);
-    return created({ ...category, requestCount: 0 });
+    return created({ ...categoryToApi(category), requestCount: 0 });
   }],
   ['PATCH', /^\/admin\/categories\/([^/]+)$/, ({ headers, params, body }) => {
     caller(headers, UserRole.ADMIN);
-    const category = categoryByKeyOrId(params[0]) ?? fail(404);
-    if (body.targetMinutes !== undefined && !validTarget(body.targetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
-    if (body.department !== undefined && !departmentExists(body.department)) fail(400);
+    const category = categoryById(params[0]) ?? fail(404);
+    if (body.slaTargetMinutes !== undefined && !validTarget(body.slaTargetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
+    if (body.departmentId !== undefined && !departmentExists(body.departmentId)) fail(400);
     // D-ADMIN-3: requests already created keep their own targetMinutes.
-    if (body.nameTr !== undefined) category.nameTr = String(body.nameTr).trim();
-    if (body.nameEn !== undefined) category.nameEn = String(body.nameEn).trim();
-    if (body.department !== undefined) category.departmentId = String(body.department);
-    if (body.targetMinutes !== undefined) category.targetMinutes = body.targetMinutes as number;
-    return ok({ ...category });
+    if (body.nameTR !== undefined) category.nameTr = String(body.nameTR).trim();
+    if (body.nameEN !== undefined) category.nameEn = String(body.nameEN).trim();
+    if (body.departmentId !== undefined) category.departmentId = String(body.departmentId);
+    if (body.slaTargetMinutes !== undefined) category.targetMinutes = body.slaTargetMinutes as number;
+    return ok(categoryToApi(category));
   }],
   ['DELETE', /^\/admin\/categories\/([^/]+)$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    const category = categoryByKeyOrId(params[0]) ?? fail(404);
+    const category = categoryById(params[0]) ?? fail(404);
     category.isActive = false;
     return ok();
   }],
   ['GET', /^\/admin\/rooms$/, ({ headers }) => {
     caller(headers, UserRole.ADMIN);
-    return ok({ rooms: state.rooms.map((r) => ({ ...r })) });
+    return ok({ rooms: state.rooms.map(roomToApi) });
   }],
   ['POST', /^\/admin\/rooms\/qr\.pdf$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
-    const rooms = Array.isArray(body.rooms) ? body.rooms.map(String) : [];
-    if (!rooms.length || rooms.some((n) => !state.rooms.some((r) => r.number === n && r.isActive))) fail(400);
+    const rooms = Array.isArray(body.rooms) ? body.rooms : [];
+    if (!rooms.length || rooms.some((n) => typeof n !== 'string' || !state.rooms.some((r) => r.number === n && r.isActive))) fail(400);
     return ok(mockPdf(rooms));
   }],
   ['POST', /^\/admin\/rooms$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
-    const number = String(body.number ?? '').trim();
-    if (!number) fail(400);
+    // { roomNumber } as a string (schema field name).
+    if (typeof body.roomNumber !== 'string' || !body.roomNumber.trim()) fail(400);
+    const number = body.roomNumber.trim();
     if (state.rooms.some((r) => r.number === number)) fail(409, 'ROOM_EXISTS');
     const room = { number, isActive: true, requestCount: 0, deactivatedAt: null };
     state.rooms.push(room);
     state.rooms.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
-    return created(room);
+    return created(roomToApi(room));
   }],
   ['DELETE', /^\/admin\/rooms\/([^/]+)$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
@@ -562,15 +589,15 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/admin\/staff$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
     const username = String(body.username ?? '').trim();
-    const role = toRole(body.role);
+    const role = exactRole(body.role);
     if (!username || !role || !body.password) fail(400);
-    if (role === UserRole.STAFF && !departmentExists(body.department)) fail(400, 'DEPARTMENT_REQUIRED');
+    if (role === UserRole.STAFF && !departmentExists(body.departmentId)) fail(400, 'DEPARTMENT_REQUIRED');
     if (state.accounts.some((a) => a.username === username)) fail(409, 'USERNAME_EXISTS');
     const account: MockAccount = {
       id: `user-${username}`,
       username,
       role,
-      departmentId: role === UserRole.STAFF ? String(body.department) : null,
+      departmentId: role === UserRole.STAFF ? String(body.departmentId) : null,
       isActive: true,
       deactivatedAt: null,
       password: String(body.password),
@@ -581,8 +608,8 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['PATCH', /^\/admin\/staff\/([^/]+)$/, ({ headers, params, body }) => {
     caller(headers, UserRole.ADMIN);
     const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404);
-    const role = body.role === undefined ? account.role : toRole(body.role) ?? fail(400);
-    const department = body.department === undefined ? account.departmentId : body.department;
+    const role = body.role === undefined ? account.role : exactRole(body.role) ?? fail(400);
+    const department = body.departmentId === undefined ? account.departmentId : body.departmentId;
     if (role === UserRole.STAFF && !departmentExists(department)) fail(400, 'DEPARTMENT_REQUIRED');
     if (account.role === UserRole.ADMIN && role !== UserRole.ADMIN && activeAdmins().length <= 1) fail(409, 'LAST_ADMIN');
     account.role = role;
@@ -662,6 +689,7 @@ function addGuestRequest(): void {
     departmentId: category.departmentId,
     assignee: null,
     assignedStaffId: null,
+    assignedAt: null,
     targetMinutes: category.targetMinutes,
     createdAt: now(),
     firstAssignedAt: null,
@@ -685,7 +713,8 @@ function colleagueClaims(): void {
   request.status = RequestStatus.ASSIGNED;
   request.assignee = 'hkB';
   request.assignedStaffId = 'user-hkB';
-  request.firstAssignedAt ??= now();
+  request.assignedAt = now();
+  request.firstAssignedAt ??= request.assignedAt;
   publishUpdated(request);
 }
 

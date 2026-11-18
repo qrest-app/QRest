@@ -9,7 +9,16 @@ import { api } from '../api';
 import { useI18n } from '../i18n';
 import { queueKey, useQueueSync } from '../live';
 import { ManagerActions } from './manager-tools';
-import { ActionNotice, PrioritySelect, RequestCard, RequestDetails, useActiveCategories, useDepartments, useRequestActions } from './requests';
+import {
+  ActionNotice,
+  PrioritySelect,
+  RequestCard,
+  RequestDetails,
+  useActiveCategories,
+  useClaimedByText,
+  useDepartments,
+  useRequestActions,
+} from './requests';
 import { Shell } from '../Shell';
 import { Alert, Field, Loading, PageTitle, Select, useErrorText } from '../ui';
 
@@ -20,6 +29,7 @@ export function ManagerQueuePage() {
   const categories = useActiveCategories();
   const departments = useDepartments();
   const actions = useRequestActions();
+  const claimedBy = useClaimedByText();
   const [department, setDepartment] = useState('');
   const [detailsId, setDetailsId] = useState<string | null>(null);
 
@@ -68,7 +78,7 @@ export function ManagerQueuePage() {
               actions={
                 <>
                   {request.assignee && (
-                    <p className="rounded-lg bg-gray-100 px-4 py-3 text-gray-800">{t('queue.ownerIs', { name: request.assignee })}</p>
+                    <p className="rounded-lg bg-gray-100 px-4 py-3 text-gray-800">{claimedBy(request)}</p>
                   )}
                   <PrioritySelect
                     request={request}

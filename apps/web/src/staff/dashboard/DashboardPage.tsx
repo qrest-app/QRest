@@ -69,16 +69,20 @@ function Tiles({ metrics }: { metrics: DashboardMetrics }) {
   );
 }
 
-/** Label of a category distribution key: a category id, or a name the API uses (tests: housekeeping). */
+/**
+ * Label of a category in the distribution. The API keys it by the category's
+ * English name (Category.nameEN), so the English list gives the id and the list
+ * of the chosen language gives the name to show.
+ */
 function useKeyLabel(categories: Category[] | undefined) {
-  const { t, categoryName } = useI18n();
+  const { categoryName } = useI18n();
+  const english = useQuery({ queryKey: ['categories', 'active', 'en'], queryFn: () => api.listActiveCategories('en'), staleTime: 60_000 });
   return (key: string) => {
-    const category = findCategory(categories, key, key);
+    const id = categories?.some((c) => c.id === key) ? key : english.data?.find((c) => c.nameEn === key)?.id;
+    const category = id ? categories?.find((c) => c.id === id) : undefined;
     if (category) return categoryName(category);
-    const department = t(`departments.${key}`);
-    if (department !== `departments.${key}`) return department;
-    // A key the active categories do not name: a removed category (managers cannot read those names yet).
-    return t('dashboard.otherCategory');
+    // Not among the active categories (an inactive one): the key itself is its English name.
+    return key;
   };
 }
 
@@ -425,8 +429,7 @@ export function DashboardPage() {
               <Select {...props} value={draft.category ?? ''} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
                 <option value="">{t('dashboard.allCategories')}</option>
                 {(categories.data ?? []).map((c) => (
-                  // The category filter as the tests send it: the short name (category=technical), else the id.
-                  <option key={c.id} value={c.key ?? c.id}>
+                  <option key={c.id} value={c.id}>
                     {categoryName(c)}
                   </option>
                 ))}

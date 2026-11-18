@@ -12,7 +12,16 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { queueKey, useQueueSync, useRealtimeEvent } from '../live';
-import { ActionNotice, findCategory, PrioritySelect, RequestCard, RequestDetails, useActiveCategories, useRequestActions } from './requests';
+import {
+  ActionNotice,
+  findCategory,
+  PrioritySelect,
+  RequestCard,
+  RequestDetails,
+  useActiveCategories,
+  useClaimedByText,
+  useRequestActions,
+} from './requests';
 import { Shell } from '../Shell';
 import type { StaffRequest } from '../types';
 import { Alert, Button, Loading, useErrorText } from '../ui';
@@ -66,6 +75,7 @@ export function QueuePage() {
   const queue = useQuery({ queryKey: queueKey, queryFn: api.listQueue, refetchInterval: 60_000 });
   const categories = useActiveCategories();
   const actions = useRequestActions();
+  const claimedBy = useClaimedByText();
   const [sound, setSound] = useSoundSetting();
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [arrival, setArrival] = useState<StaffRequest | null>(null);
@@ -182,9 +192,7 @@ export function QueuePage() {
                           <span className="sr-only">: {t('queue.roomNumber', room(request))}</span>
                         </Button>
                       ) : (
-                        // No time here: the request carries only the first claim time (firstAssignedAt),
-                        // which is wrong after a release or a reassignment.
-                        <p className="rounded-lg bg-gray-100 px-4 py-3 text-gray-800">{t('queue.claimedBy', { name: request.assignee ?? '—' })}</p>
+                        <p className="rounded-lg bg-gray-100 px-4 py-3 text-gray-800">{claimedBy(request)}</p>
                       )}
                       {priorityControl(request)}
                     </>

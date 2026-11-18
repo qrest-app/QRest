@@ -22,6 +22,8 @@ export interface MockRequest {
   departmentId: string;
   assignee: string | null;
   assignedStaffId: string | null;
+  /** Time of the last assignment (the API computes it from RequestHistory). */
+  assignedAt: string | null;
   targetMinutes: number;
   createdAt: string;
   firstAssignedAt: string | null;
@@ -55,11 +57,11 @@ export const departments: Department[] = [
 
 export function initialCategories(): Category[] {
   return [
-    { id: 'cat-housekeeping', key: 'housekeeping', nameTr: 'Kat hizmetleri', nameEn: 'Housekeeping', departmentId: 'housekeeping', targetMinutes: 30, isActive: true },
-    { id: 'cat-technical', key: 'technical', nameTr: 'Teknik', nameEn: 'Technical', departmentId: 'technical', targetMinutes: 45, isActive: true },
-    { id: 'cat-roomService', key: 'roomService', nameTr: 'Oda servisi', nameEn: 'Room service', departmentId: 'roomService', targetMinutes: 20, isActive: true },
-    { id: 'cat-reception', key: 'reception', nameTr: 'Resepsiyon', nameEn: 'Reception', departmentId: 'roomService', targetMinutes: 15, isActive: true },
-    { id: 'cat-minibar', key: 'minibar', nameTr: 'Minibar dolumu', nameEn: 'Minibar refill', departmentId: 'roomService', targetMinutes: 60, isActive: false },
+    { id: 'cat-housekeeping', nameTr: 'Kat hizmetleri', nameEn: 'Housekeeping', departmentId: 'housekeeping', targetMinutes: 30, isActive: true },
+    { id: 'cat-technical', nameTr: 'Teknik', nameEn: 'Technical', departmentId: 'technical', targetMinutes: 45, isActive: true },
+    { id: 'cat-roomService', nameTr: 'Oda servisi', nameEn: 'Room service', departmentId: 'roomService', targetMinutes: 20, isActive: true },
+    { id: 'cat-reception', nameTr: 'Resepsiyon', nameEn: 'Reception', departmentId: 'roomService', targetMinutes: 15, isActive: true },
+    { id: 'cat-minibar', nameTr: 'Minibar dolumu', nameEn: 'Minibar refill', departmentId: 'roomService', targetMinutes: 60, isActive: false },
   ];
 }
 
@@ -121,6 +123,7 @@ export function initialOpenRequests(): MockRequest[] {
     departmentId,
     assignee: null,
     assignedStaffId: null,
+    assignedAt: null,
     targetMinutes,
     createdAt: minutesAgo(createdMinutesAgo),
     firstAssignedAt: null,
@@ -151,6 +154,7 @@ export function initialOpenRequests(): MockRequest[] {
       assignee: 'hkB',
       assignedStaffId: 'user-hkB',
       firstAssignedAt: minutesAgo(9),
+      assignedAt: minutesAgo(9),
     },
     {
       ...hk('req-221', '221', 'No full cleaning today, just fresh towels when convenient.', 9),
@@ -163,6 +167,7 @@ export function initialOpenRequests(): MockRequest[] {
       assignee: 'hkA',
       assignedStaffId: 'user-hkA',
       firstAssignedAt: minutesAgo(20),
+      assignedAt: minutesAgo(20),
       startedAt: minutesAgo(17),
     },
     {
@@ -172,6 +177,7 @@ export function initialOpenRequests(): MockRequest[] {
       assignee: 'hkA',
       assignedStaffId: 'user-hkA',
       firstAssignedAt: minutesAgo(3),
+      assignedAt: minutesAgo(3),
     },
     {
       ...hk('req-219', '219', 'The tap is leaking', 4),
@@ -183,6 +189,7 @@ export function initialOpenRequests(): MockRequest[] {
       assignee: 'techA',
       assignedStaffId: 'user-techA',
       firstAssignedAt: minutesAgo(40),
+      assignedAt: minutesAgo(40),
       startedAt: minutesAgo(35),
     },
     {

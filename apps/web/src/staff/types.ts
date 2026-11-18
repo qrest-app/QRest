@@ -32,8 +32,6 @@ export interface Department {
 
 export interface Category {
   id: string;
-  /** Short name the API may use for the category, e.g. technical (tests US-AI-02, US-DASH-02). */
-  key?: string;
   nameTr: string;
   nameEn: string;
   departmentId: string;
@@ -60,12 +58,14 @@ export interface StaffRequest {
   status: RequestStatus;
   priority: RequestPriority;
   categoryId: string;
-  /** Short name of the category, as in `category: 'technical'` of the tests. */
+  /** The API's readable `category` next to the id: the category's English name (Category.nameEN). */
   categoryKey: string | null;
   departmentId: string;
-  /** Username of the owner (tests), null when nobody holds it. */
+  /** Username of the owner, next to assignedStaffId; null when nobody holds it. */
   assignee: string | null;
   assignedStaffId: string | null;
+  /** Time of the last assignment, from RequestHistory ("Claimed by X at 14:49", mockup 05). */
+  assignedAt: string | null;
   /** Target stored on the request when it was created (D-ADMIN-3). */
   targetMinutes: number;
   createdAt: string;
@@ -98,7 +98,7 @@ export interface DashboardMetrics {
   firstResponseCount?: number;
   resolutionMinutes: DashboardAverage;
   resolutionCount?: number;
-  /** Requests per category key (cancelled included). */
+  /** Requests per category, keyed by the category's English name (cancelled included). */
   categoryDistribution: Record<string, number>;
   /** Requests per hour "0" to "23", hotel local time. */
   peakHours: Record<string, number>;

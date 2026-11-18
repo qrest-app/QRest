@@ -19,9 +19,18 @@ export function useActiveCategories() {
   return useQuery({ queryKey: ['categories', 'active', lang], queryFn: () => api.listActiveCategories(lang), staleTime: 60_000 });
 }
 
-/** The category of a request, by id or by the short name the API may send (`category: 'technical'`). */
-export function findCategory(categories: Category[] | undefined, id: string | null, key?: string | null): Category | undefined {
-  return categories?.find((c) => (id && c.id === id) || (key && c.key === key));
+/** The category of a request: by its id, else by the readable name the API sends next to it (Category.nameEN). */
+export function findCategory(categories: Category[] | undefined, id: string | null, nameEn?: string | null): Category | undefined {
+  return categories?.find((c) => (id && c.id === id) || (nameEn && c.nameEn === nameEn));
+}
+
+/** "Claimed by X" with the time of the last assignment when the API sends it (assignedAt). */
+export function useClaimedByText(): (request: StaffRequest) => string {
+  const { t, time } = useI18n();
+  return (request) =>
+    request.assignedAt
+      ? t('queue.claimedByAt', { name: request.assignee ?? '—', time: time(request.assignedAt) })
+      : t('queue.claimedBy', { name: request.assignee ?? '—' });
 }
 
 export function useDepartments() {
@@ -220,6 +229,12 @@ export function RequestCard({ request, categories, departments, isNew, showDepar
                 {age < 1 ? t('queue.justNow') : t('queue.minutesAgo', { minutes: age })} ({time(request.createdAt)})
               </dd>
             </div>
+            {request.assignedAt && request.status !== RequestStatus.CREATED && (
+              <div className="flex gap-1">
+                <dt>{t('queue.claimed')}</dt>
+                <dd className="font-semibold text-gray-900">{time(request.assignedAt)}</dd>
+              </div>
+            )}
             {request.startedAt && (
               <div className="flex gap-1">
                 <dt>{t('queue.started')}</dt>

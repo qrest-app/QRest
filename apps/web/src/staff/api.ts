@@ -119,15 +119,17 @@ function list(answer: unknown, key: string): Json[] {
 }
 
 /**
- * A request. components.md names `assignedStaffId` and `categoryId`; the tests
- * read `assignee` (username) and `category` (short name). Both are kept.
+ * A request. The API sends the id and a readable key side by side:
+ * `categoryId` + `category` (Category.nameEN), `assignedStaffId` + `assignee`
+ * (username), `departmentId` (Güney, PR #11). The other spellings read here can
+ * go once the backend is merged.
  */
 function normalizeRequest(raw: Json): StaffRequest {
   const room = raw.room as Json | undefined;
   const category = raw.category as Json | string | undefined;
   const suggestion = (raw.suggestion ?? null) as Json | null;
   const metrics = (raw.metrics ?? null) as Json | null;
-  const categoryKey = typeof category === 'string' ? category : str(category?.key);
+  const categoryKey = typeof category === 'string' ? category : str(category?.nameEN);
   const suggestedKey = str(suggestion?.category);
   return {
     id: String(raw.id),
@@ -140,6 +142,7 @@ function normalizeRequest(raw: Json): StaffRequest {
     departmentId: String(raw.departmentId ?? (typeof category === 'object' ? category?.departmentId : '') ?? ''),
     assignee: str(raw.assignee ?? (raw.assignedStaff as Json | undefined)?.username),
     assignedStaffId: str(raw.assignedStaffId),
+    assignedAt: str(raw.assignedAt),
     targetMinutes: Number(raw.targetMinutes ?? raw.slaTargetMinutes ?? 0),
     createdAt: String(raw.createdAt),
     firstAssignedAt: str(raw.firstAssignedAt),
@@ -165,7 +168,6 @@ function normalizeCategory(raw: Json): Category {
   const name = str(raw.name);
   return {
     id: String(raw.id),
-    key: str(raw.key) ?? undefined,
     nameTr: String(raw.nameTr ?? raw.nameTR ?? name ?? ''),
     nameEn: String(raw.nameEn ?? raw.nameEN ?? name ?? ''),
     departmentId: String(raw.departmentId ?? raw.department ?? ''),
@@ -246,9 +248,6 @@ function query(filter: DashboardFilter): string {
 
 const id = encodeURIComponent;
 
-/** Room numbers are sent as numbers when they are numeric, as the tests send them. */
-const roomValue = (number: string) => (/^\d+$/.test(number) ? Number(number) : number);
-
 const request = async (path: string, options?: CallOptions) => normalizeRequest(await call<Json>(path, options));
 
 // ---------------------------------------------------------------- the routes
@@ -284,9 +283,9 @@ export const api = {
   /** PATCH /requests/:id/priority { priority } (US-AI-02 2.4) */
   changePriority: (requestId: string, priority: RequestPriority) =>
     request(`/requests/${id(requestId)}/priority`, { method: 'PATCH', body: { priority } }),
-  /** PATCH /requests/:id/category { category } (US-AI-02 2.3; only while CREATED, D-AI-5) */
+  /** PATCH /requests/:id/category { categoryId } (US-AI-02 2.3; only while CREATED, D-AI-5) */
   changeCategory: (requestId: string, category: Category) =>
-    request(`/requests/${id(requestId)}/category`, { method: 'PATCH', body: { category: category.key ?? category.id } }),
+    request(`/requests/${id(requestId)}/category`, { method: 'PATCH', body: { categoryId: category.id } }),
   /** POST /requests/:id/reassign { staffId } */
   reassign: (requestId: string, staffId: string) =>
     request(`/requests/${id(requestId)}/reassign`, { method: 'POST', body: { staffId } }),
@@ -306,16 +305,16 @@ export const api = {
   /** GET /categories?lang=: the active categories with their name in that language (public, US-FORM-01). */
   listActiveCategories: async (lang: 'tr' | 'en'): Promise<Category[]> =>
     list(await call(`/categories?lang=${lang}`, { isPublic: true }), 'categories').map(normalizeCategory),
-  /** POST /admin/categories { nameTr, nameEn, department, targetMinutes } */
+  /** POST /admin/categories { nameTR, nameEN, departmentId, slaTargetMinutes } (schema field names) */
   createCategory: async (category: NewCategory) =>
     normalizeCategory(
       await call<Json>('/admin/categories', {
         method: 'POST',
         body: {
-          nameTr: category.nameTr,
-          nameEn: category.nameEn,
-          department: category.departmentId,
-          targetMinutes: category.targetMinutes,
+          nameTR: category.nameTr,
+          nameEN: category.nameEn,
+          departmentId: category.departmentId,
+          slaTargetMinutes: category.targetMinutes,
         },
       }),
     ),
@@ -325,21 +324,21 @@ export const api = {
       await call<Json>(`/admin/categories/${id(categoryId)}`, {
         method: 'PATCH',
         body: {
-          nameTr: change.nameTr,
-          nameEn: change.nameEn,
-          department: change.departmentId,
-          targetMinutes: change.targetMinutes,
+          nameTR: change.nameTr,
+          nameEN: change.nameEn,
+          departmentId: change.departmentId,
+          slaTargetMinutes: change.targetMinutes,
         },
       }),
     ),
   /** DELETE /admin/categories/:id: deactivates (D-ADMIN-1) */
   deactivateCategory: (categoryId: string) => call<void>(`/admin/categories/${id(categoryId)}`, { method: 'DELETE', as: 'none' }),
-  /** POST /admin/rooms { number } */
+  /** POST /admin/rooms { roomNumber } (a string) */
   createRoom: async (number: string) =>
-    normalizeRoom((await call<Json | undefined>('/admin/rooms', { method: 'POST', body: { number: roomValue(number) } })) ?? { number }),
+    normalizeRoom((await call<Json | undefined>('/admin/rooms', { method: 'POST', body: { roomNumber: number } })) ?? { roomNumber: number }),
   /** DELETE /admin/rooms/:number: deactivates (D-ADMIN-1) */
   deactivateRoom: (number: string) => call<void>(`/admin/rooms/${id(number)}`, { method: 'DELETE', as: 'none' }),
-  /** POST /admin/staff { username, role, department, password } */
+  /** POST /admin/staff { username, role, departmentId, password }; role is the uppercase UserRole */
   createStaffAccount: async (account: NewStaffAccount) =>
     normalizeAccount(
       (await call<Json | undefined>('/admin/staff', {
@@ -347,17 +346,17 @@ export const api = {
         body: {
           username: account.username,
           role: account.role,
-          department: account.departmentId ?? undefined,
+          departmentId: account.departmentId ?? undefined,
           password: account.password,
         },
       })) ?? { ...account },
     ),
-  /** PATCH /admin/staff/:username { role, department } */
+  /** PATCH /admin/staff/:username { role, departmentId } */
   updateStaffAccount: async (username: string, change: { role: UserRole; departmentId: string | null }) =>
     normalizeAccount(
       (await call<Json | undefined>(`/admin/staff/${id(username)}`, {
         method: 'PATCH',
-        body: { role: change.role, department: change.departmentId },
+        body: { role: change.role, departmentId: change.departmentId },
       })) ?? { username, ...change },
     ),
   /** POST /admin/staff/:username/deactivate (409 with openRequests, D-ADMIN-2) */
@@ -372,19 +371,19 @@ export const api = {
   getQrPng: (number: string) => call<Blob>(`/admin/rooms/${id(number)}/qr.png`, { as: 'blob' }),
   /** POST /admin/rooms/qr.pdf { rooms }: one PDF, a page per room. */
   getQrPdf: (numbers: string[]) =>
-    call<Blob>('/admin/rooms/qr.pdf', { method: 'POST', body: { rooms: numbers.map(roomValue) }, as: 'blob' }),
+    call<Blob>('/admin/rooms/qr.pdf', { method: 'POST', body: { rooms: numbers }, as: 'blob' }),
 
-  // Not in components.md: the admin screens need these lists. Proposed to the
-  // backend; until it decides, the paths below are a proposal.
+  // Approved by Güney for the admin screens (PR #11); Nisanur adds them to
+  // components.md and builds them.
 
-  /** PROPOSED GET /admin/rooms: every room, active and inactive. */
+  /** GET /admin/rooms: every room, active and inactive. */
   listRooms: async (): Promise<Room[]> => list(await call('/admin/rooms'), 'rooms').map(normalizeRoom),
-  /** PROPOSED GET /admin/staff: every account, active and inactive. */
+  /** GET /admin/staff: every account, active and inactive. */
   listStaffAccounts: async (): Promise<StaffAccount[]> => list(await call('/admin/staff'), 'staff').map(normalizeAccount),
-  /** PROPOSED GET /admin/categories: every category with both names, active and inactive. */
+  /** GET /admin/categories: every category with both names, active and inactive. */
   listAllCategories: async (): Promise<Category[]> =>
     list(await call('/admin/categories'), 'categories').map(normalizeCategory),
-  /** PROPOSED GET /departments: id and name of each department. */
+  /** GET /departments: id and name of each department. */
   listDepartments: async (): Promise<Department[]> =>
     list(await call('/departments'), 'departments').map((raw) => ({
       id: String(raw.id ?? raw.name),
