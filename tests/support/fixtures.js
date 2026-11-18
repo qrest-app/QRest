@@ -81,13 +81,44 @@ function roomId(roomNumber) { return must(ids.room[String(roomNumber)], `room "$
 
 // --- public: reset + seed ---------------------------------------------------
 
+/**
+ * Refuse to wipe anything that is not clearly a disposable test database.
+ * `resetDatabase()` TRUNCATEs every table, so running `pnpm test` with a
+ * staging/production DATABASE_URL in the shell would empty it with no prompt.
+ * Allowed only when: NODE_ENV is not "production", AND the host is
+ * localhost/127.0.0.1 (CI's postgres service), OR ALLOW_DB_RESET=1 is set.
+ */
+function assertTestDatabase() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('fixtures: refusing to reset the database with NODE_ENV=production');
+  }
+  if (process.env.ALLOW_DB_RESET === '1') return;
+
+  const url = process.env.DATABASE_URL || '';
+  let host;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    throw new Error('fixtures: DATABASE_URL is missing or unparseable; refusing to reset');
+  }
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (!local) {
+    throw new Error(
+      `fixtures: refusing to TRUNCATE a non-local database (host "${host}"). ` +
+      'Point DATABASE_URL at a local/CI test database, or set ALLOW_DB_RESET=1 to override.',
+    );
+  }
+}
+
 async function truncateAll() {
+  assertTestDatabase();
   const list = ALL_TABLES.map((t) => `"${t}"`).join(', ');
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE;`);
 }
 
 /** Truncate every table and recreate the seed. Refreshes the id cache. */
 async function resetDatabase() {
+  assertTestDatabase();
   await truncateAll();
   ids.department = {}; ids.user = {}; ids.category = {}; ids.room = {};
 
