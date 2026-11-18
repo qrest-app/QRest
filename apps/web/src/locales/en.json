@@ -382,6 +382,8 @@
   "guest.cancelledMessage": "Your request was cancelled.",
   "guest.rateRequest": "Rate this request",
   "guest.ratingTitle": "How satisfied are you?",
+  "guest.ratingDoneHeadline": "Your request is done",
+  "guest.ratingDoneSummary": "Completed {time}",
   "guest.ratingLow": "1 · Not satisfied",
   "guest.ratingHigh": "5 · Very satisfied",
   "guest.ratingLabel": "{score} out of 5 stars",

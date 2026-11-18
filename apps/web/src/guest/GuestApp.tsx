@@ -62,7 +62,7 @@ function formatTime(language: GuestLanguage, value?: string | null) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(date);
+  return new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' }).format(date);
 }
 
 function LanguageSwitch({ language, onChange }: { language: GuestLanguage; onChange: (language: GuestLanguage) => void }) {
@@ -87,7 +87,7 @@ function LanguageOnlyHeader({ language, onLanguageChange }: {
 
 function GuestHeader({ route, room, language, onLanguageChange, navigate }: {
   route: GuestRoute;
-  room: number;
+  room: string;
   language: GuestLanguage;
   onLanguageChange: (language: GuestLanguage) => void;
   navigate: GuestAppProps['onNavigate'];
@@ -132,7 +132,7 @@ function RequestCard({ request, language, categoryName, onOpen, onRate }: {
   );
 }
 
-function HomeScreen({ qrToken, room, language, navigate }: { qrToken: string; room: number; language: GuestLanguage; navigate: GuestAppProps['onNavigate'] }) {
+function HomeScreen({ qrToken, room, language, navigate }: { qrToken: string; room: string; language: GuestLanguage; navigate: GuestAppProps['onNavigate'] }) {
   const [requests, setRequests] = useState<GuestRequest[]>([]);
   const [categories, setCategories] = useState<GuestCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,7 +153,7 @@ function HomeScreen({ qrToken, room, language, navigate }: { qrToken: string; ro
     return () => { active = false; };
   }, [qrToken, language]);
 
-  const categoryName = (request: GuestRequest) => categories.find((category) => category.id === request.categoryId)?.name || request.categoryName || guestText(language, 'guest.category');
+  const categoryName = (request: GuestRequest) => categories.find((category) => category.id === request.categoryId)?.name || request.category || guestText(language, 'guest.category');
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-5 py-8">
       <h1 className="text-3xl font-bold text-slate-950">{text(language, 'guest.welcome', { room })}</h1>
@@ -173,7 +173,7 @@ function HomeScreen({ qrToken, room, language, navigate }: { qrToken: string; ro
   );
 }
 
-function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; room: number; language: GuestLanguage; onCreated: (id: string) => void }) {
+function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; room: string; language: GuestLanguage; onCreated: (id: string) => void }) {
   const [categories, setCategories] = useState<GuestCategory[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
@@ -320,7 +320,7 @@ function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: str
   ];
   const currentStatus = request.status === RequestStatus.RATED ? RequestStatus.DONE : request.status;
   const currentIndex = timeline.findIndex((item) => item.status === currentStatus);
-  const category = categories.find((item) => item.id === request.categoryId)?.name || request.categoryName || guestText(language, 'guest.category');
+  const category = categories.find((item) => item.id === request.categoryId)?.name || request.category || guestText(language, 'guest.category');
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-5 py-8">
@@ -372,20 +372,27 @@ function RatingScreen({ qrToken, requestId, language, navigate }: { qrToken: str
 
   if (!request && !error) return <main className="mx-auto max-w-3xl px-5 py-8" role="status">{guestText(language, 'guest.loading')}</main>;
   if (error && !request) return <main className="mx-auto max-w-3xl px-5 py-8"><ErrorNotice language={language} error={error} /><button type="button" onClick={() => navigate({ screen: 'home' })} className="min-h-11 underline">{guestText(language, 'guest.back')}</button></main>;
+  if (!request) return null;
   if (request?.status === RequestStatus.RATED) return <main className="mx-auto max-w-3xl space-y-5 px-5 py-8"><p className="text-lg font-semibold text-green-900" role="status">{guestText(language, 'guest.ratingSent')}</p><button type="button" onClick={() => navigate({ screen: 'status', requestId })} className="min-h-11 underline">{guestText(language, 'guest.back')}</button></main>;
   if (request && request.status !== RequestStatus.DONE) return <main className="mx-auto max-w-3xl space-y-5 px-5 py-8"><ErrorNotice language={language} error="guest.errorCannotRate" /><button type="button" onClick={() => navigate({ screen: 'status', requestId })} className="min-h-11 underline">{guestText(language, 'guest.back')}</button></main>;
 
-  const category = categories.find((item) => item.id === request?.categoryId)?.name || request?.categoryName || guestText(language, 'guest.category');
+  const category = categories.find((item) => item.id === request?.categoryId)?.name || request?.category || guestText(language, 'guest.category');
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-5 py-8">
-      <h1 className="text-3xl font-bold text-slate-950">{guestText(language, 'guest.ratingTitle')}</h1>
+      <section className="flex items-center gap-4" aria-label={guestText(language, 'guest.ratingDoneHeadline')}>
+        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-green-100 text-3xl font-bold text-green-900">✓</span>
+        <div>
+          <h1 className="text-3xl font-bold text-slate-950">{guestText(language, 'guest.ratingDoneHeadline')}</h1>
+          {request.completedAt && <p className="mt-1 text-lg text-slate-700">{text(language, 'guest.ratingDoneSummary', { time: formatTime(language, request.completedAt) })}</p>}
+        </div>
+      </section>
       <section className="rounded-xl border border-stone-300 bg-white p-5"><p className="font-semibold">{category}</p><p className="mt-2 whitespace-pre-wrap text-slate-800">{request?.description}</p><p className="mt-3 text-slate-700">{guestText(language, statusTextKey(request?.status ?? RequestStatus.DONE))}</p></section>
       <form onSubmit={submit} className="space-y-6">
         <fieldset>
-          <legend className="sr-only">{guestText(language, 'guest.ratingTitle')}</legend>
+          <legend className="mb-3 text-2xl font-bold text-slate-950">{guestText(language, 'guest.ratingTitle')}</legend>
           <div className="grid grid-cols-5 gap-2">
-            {[1, 2, 3, 4, 5].map((value) => <label key={value} className={`flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-lg border px-2 text-center font-semibold ${score === value ? 'border-teal-900 bg-teal-50 text-teal-950' : 'border-stone-400 bg-white text-slate-900'}`}>
+            {[1, 2, 3, 4, 5].map((value) => <label key={value} className={`flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-lg border px-2 text-center font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-900 ${score === value ? 'border-teal-900 bg-teal-50 text-teal-950' : 'border-stone-400 bg-white text-slate-900'}`}>
               <input className="sr-only" type="radio" name="rating" value={value} checked={score === value} onChange={() => { setScore(value); setError(null); }} aria-label={text(language, 'guest.ratingLabel', { score: value })} />
               <span aria-hidden="true">{value} ★</span>
             </label>)}
@@ -407,7 +414,7 @@ function RatingScreen({ qrToken, requestId, language, navigate }: { qrToken: str
 export function GuestApp({ qrToken, route, onNavigate }: GuestAppProps) {
   const { language, setLanguage } = useGuestLanguage();
   const [access, setAccess] = useState<'loading' | 'valid' | 'invalid' | 'error'>('loading');
-  const [room, setRoom] = useState<number | null>(null);
+  const [room, setRoom] = useState<string | null>(null);
   const [resolveAttempt, setResolveAttempt] = useState(0);
 
   useEffect(() => {

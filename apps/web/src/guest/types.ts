@@ -19,7 +19,7 @@ export type GuestCategory = {
 export type GuestRequest = {
   id: string;
   categoryId: string;
-  categoryName?: string;
+  category?: string;
   description: string;
   status: RequestStatus;
   createdAt: string;

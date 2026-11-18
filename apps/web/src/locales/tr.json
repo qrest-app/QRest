@@ -382,6 +382,8 @@
   "guest.cancelledMessage": "Talebiniz iptal edildi.",
   "guest.rateRequest": "Bu talebi puanla",
   "guest.ratingTitle": "Ne kadar memnun kaldınız?",
+  "guest.ratingDoneHeadline": "Talebiniz tamamlandı",
+  "guest.ratingDoneSummary": "Tamamlandı: {time}",
   "guest.ratingLow": "1 · Memnun kalmadım",
   "guest.ratingHigh": "5 · Çok memnun kaldım",
   "guest.ratingLabel": "5 üzerinden {score} yıldız",

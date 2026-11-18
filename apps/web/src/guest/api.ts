@@ -22,13 +22,13 @@ function mockRequest(id: string, categoryId: string, description: string, status
   return {
     id,
     categoryId,
-    categoryName: mockCategories.find((category) => category.id === categoryId)?.nameEN,
+    category: mockCategories.find((category) => category.id === categoryId)?.nameEN,
     description,
     status,
     createdAt: new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString(),
-    firstAssignedAt: status === RequestStatus.ASSIGNED || status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - (hoursAgo - 0.1) * 60 * 60 * 1000).toISOString() : null,
-    startedAt: status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - (hoursAgo - 0.08) * 60 * 60 * 1000).toISOString() : null,
-    completedAt: status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - (hoursAgo - 0.05) * 60 * 60 * 1000).toISOString() : null,
+    firstAssignedAt: status === RequestStatus.ASSIGNED || status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.8 * 60 * 60 * 1000).toISOString() : null,
+    startedAt: status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.5 * 60 * 60 * 1000).toISOString() : null,
+    completedAt: status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.25 * 60 * 60 * 1000).toISOString() : null,
   };
 }
 
@@ -72,13 +72,13 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export async function resolveGuestRoom(qrToken: string): Promise<{ room: number }> {
+export async function resolveGuestRoom(qrToken: string): Promise<{ room: string }> {
   if (useMocks) {
     await Promise.resolve();
     if (!qrToken || qrToken.toLowerCase().includes('invalid') || qrToken.toLowerCase().includes('inactive')) {
       throw new GuestApiError('invalid_token', 401, 'INVALID_QR_TOKEN');
     }
-    return { room: 101 };
+    return { room: '101' };
   }
   return requestJson(`/g/${encodeURIComponent(qrToken)}/resolve`);
 }
@@ -128,7 +128,7 @@ export async function createGuestRequest(qrToken: string, input: GuestRequestInp
     const request: GuestRequest = {
       id: `mock-${crypto.randomUUID()}`,
       categoryId: category.id,
-      categoryName: category.nameEN,
+      category: category.nameEN,
       description: input.description,
       status: RequestStatus.CREATED,
       createdAt: new Date().toISOString(),
