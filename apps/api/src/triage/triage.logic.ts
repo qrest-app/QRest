@@ -47,7 +47,7 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   technical: [
     'flood', 'flooding', 'leak', 'leaking', 'leaks', 'drip', 'tap', 'faucet',
     'sink', 'drain', 'clog', 'blocked', 'pipe', 'plumb', 'toilet', 'shower',
-    'electric', 'socket', 'outlet', 'plug', 'spark', 'light', 'lamp', 'bulb',
+    'electric', 'socket', 'outlet', 'spark', 'light', 'lamp', 'bulb',
     'power', 'heater', 'heating', 'radiator', 'air condition', 'ac ', 'broken',
     'not working', "doesn't work", 'does not work',
     // turkish
