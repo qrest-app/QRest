@@ -54,9 +54,11 @@ export class LlmClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(`${API_BASE}/${this.model}:generateContent?key=${apiKey}`, {
+      const res = await fetch(`${API_BASE}/${this.model}:generateContent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Key goes in a header, not the query string, so it never lands in
+        // proxy logs, URL error traces, or request tracing.
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         signal: controller.signal,
         body: JSON.stringify(this.buildRequestBody(description, categories)),
       });
