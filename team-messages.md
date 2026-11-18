@@ -1,6 +1,32 @@
-# Team messages (local only, not committed)
+# Team messages
 
 Newest round on top. Copy each block to the person.
+
+---
+
+## Round 2026-11-18 (2): PR #11 decisions
+
+### Nisanur
+
+```
+Hi Nisanur, Azra's screens (PR #11) need a few backend additions. Güney approved them; please add them to components.md and build them in your branch:
+- New read routes (ADMIN): GET /admin/rooms, GET /admin/staff, GET /admin/categories (inactive ones included, both names), and GET /departments.
+- Requests: return assignedAt = time of the last assignment, computed from RequestHistory. No schema change.
+- Dashboard: the response carries the category names itself, so an inactive category still has its name. Each row of GET /dashboard/staff gets id and departmentId, plus openNow and ratingCount where you can.
+- Bodies use ids and schema field names (nameTR, nameEN, slaTargetMinutes, departmentId, categoryId, staffId, roomNumber as a string, uppercase roles). Abed is updating the remaining tests to these names (PR #9 comment).
+```
+
+### Azra
+
+```
+Hi Azra, I reviewed PR #11 on GitHub; the decisions on your open points are in the review. Ignore my earlier "rename categoryKey" request, it was wrong. Main change: request bodies use ids and schema field names (categoryId, departmentId, nameTR, nameEN, slaTargetMinutes, roomNumber). The missing list routes are approved and Nisanur builds them.
+```
+
+### Abed
+
+```
+Hi Abed, one more comment on PR #9: several tests still send the category name (category: 'housekeeping') or the department key (department:). The backend accepts only categoryId and the schema field names, so these tests will fail with 400 after the backend merge. The list of lines is in the comment.
+```
 
 ---
 
@@ -20,7 +46,7 @@ Hi Abed, I reviewed #9 and #10 on GitHub and requested changes. Details are in t
 ```
 Hi Azra, I checked feat/staff-screens. It looks good, and your packages are approved (react-router, react-query, tailwind, socket.io-client).
 - Open a PR into feat/skeleton. I will give feedback there.
-- Rename categoryKey to category (= Category.nameEN) in types, mock and screens. The backend answers with that name.
+- (Withdrawn in round 2: categoryKey is only an internal name; api.ts already reads `category` from the API.)
 ```
 
 ### Nehir
