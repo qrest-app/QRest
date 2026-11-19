@@ -9,17 +9,16 @@ Newest round on top. Copy each block to the person.
 ### Abed
 
 ```
-Hi Abed, PR #9 is approved and merged into feat/skeleton (dfed764). I also checked it together with Nisanur's PR #13 on a fresh database: 106 passed, 53 failed, all on the list, identical over two runs.
+Hi Abed, PR #9 is approved and merged into feat/skeleton (dfed764). Nisanur's PR #13 (backend core, admin, dashboard, real-time) is merged too (5389a34): CI 106 passed, 53 failed, all on the list. Nothing blocks you any more.
 
 Next, in this order:
-1. Rebase #10 on feat/skeleton now (#9 is in).
+1. Rebase #10 on feat/skeleton now (#9 and #13 are in). In the same PR: delete apps/api/src/auth/roles.decorator.ts, import Roles from ../auth/decorators and use UserRole.MANAGER / UserRole.ADMIN from @qrest/shared. Add GEMINI_MODEL to the env example. Remove the triage tests that now pass from ci/expected-failures.json.
 2. Test field names (decision: request bodies use the schema field names, so the tests change, not the API). Please do this in a small separate PR (for example feat/test-field-names -> feat/skeleton), so #10 stays about triage:
    - US-LC-08 lines 31, 43, 57, 68: { rating: n } -> { score: n } (Rating.score in schema.prisma). Response assertions on `rating` stay as they are.
    - US-LC-09 line 88: POST /requests/:id/transition sends { to } -> { status: to }.
    - Room numbers are strings: US-QR-01:33, US-QR-03:34, US-QR-04:32 expect { room: '101' }, and US-AI-05:32 room: '101'.
-   Nisanur's API already reads score and status. After PR #13 is merged, run the suite and remove the tests that now pass from ci/expected-failures.json in the same PR.
-3. After PR #13 is merged: delete roles.decorator.ts in #10 and import Roles from ../auth/decorators. Add GEMINI_MODEL to the env example.
-4. gemini-3.8-flash: I cannot check it without the key. Whoever has GEMINI_API_KEY runs
+   Nisanur's API already reads score and status. Run the suite and remove the tests that now pass from ci/expected-failures.json in the same PR.
+3. gemini-3.8-flash: I cannot check it without the key. Whoever has GEMINI_API_KEY runs
      curl -s -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models | grep -o '"name": "models/gemini[^"]*"'
    If the name is not in the list, set the default to one that is and say so in the PR.
 ```
