@@ -65,7 +65,7 @@ Each row is one NestJS module in `apps/api/src/<module>/`. Class names are exact
 
 `RealtimeService` reads the routing data itself through `PrismaService` (section 4, "Publishing an event"), so callers pass only the `Request`.
 
-`RealtimeModule` imports only `QrAccessModule` (for `QrTokenGuard` on `GET /g/:qrToken/stream`); no cycle: `QrAccessModule` imports no feature module, and the feature modules call `RealtimeService`, never the other way round.
+`RealtimeModule` imports only `QrAccessModule` (for `QrTokenGuard` on `GET /g/:qrToken/stream`) and `AuthModule` (for the `JwtService` of `RealtimeGateway`); no cycle: neither imports a feature module, and the feature modules call `RealtimeService`, never the other way round.
 
 ### 2.2 Who may call each route
 
@@ -109,7 +109,8 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Event payloads | The request is always identified by the key `id`: `request.created { request }`, `request.updated { id, status, assignedStaffId }`, `sla.breached { id, roomNumber, categoryId }`. On the guest SSE stream, `request.updated` carries only `{ id, status }`: the guest does not need to know which staff member holds the request. |
 | Publishing an event | A service passes the whole `Request` to `RealtimeService`, for example `publishRequestUpdated(request, previousDepartmentId)` (method names in [../class/backend-services.puml](../class/backend-services.puml)), never a ready-made payload. `previousDepartmentId` is null except after a category change, when the event also goes to the old department. `RealtimeService` reads `Request.roomId`, and through `PrismaService` the department of `Request.categoryId` and `Room.roomNumber`, to choose the receivers (section 3, "Real-time rooms") and builds the payload above for each kind of receiver. The routing data never leaves the API. |
 | Dashboard average with nothing to measure | The API returns the fixed value `"no data"`, never `0` (D-DASH-2; tests `US-DASH-03` 3.2, `US-DASH-06` 6.3). Type in `packages/shared`: `number \| 'no data'`. The Web app shows it in the selected language, never as the raw string. |
-| Socket.IO namespace and rooms | `/staff`; `department:<departmentId>`, `managers` |
+| Socket.IO namespace and rooms | `/staff`; `department:<departmentId>`, `managers`. Token in the handshake `auth.accessToken`; a refused handshake gets `connect_error` with the message `UNAUTHENTICATED`. A socket is closed when its access token expires; the client reconnects with its current token. Socket.IO is attached to the Node server that `main.ts` listens on (`http-app.ts`). |
+| Guest SSE stream | `GET /g/:qrToken/stream`: named event `request.updated` with data `{ id, status }`, and a `keep-alive` event every 25 s so a proxy does not close an idle stream. No history: the guest app reads the request first, then listens. |
 | Access token claims | `sub` (User.id), `role`, `departmentId` |
 | Caller types in method signatures | `AuthUser` (the claims above, set on the HTTP request by `JwtAuthGuard`), `Room` (set by `QrTokenGuard`) |
 | Response fields | Responses carry the id fields of the entity plus readable keys where needed: category = Category.nameEN, assignee = User.username. The staff view of a request also has `departmentId` (of its category) and `assignedAt` (time of the last claim or reassign in `RequestHistory`, null while nobody holds it); no schema change (Güney, PR #11). |

@@ -129,7 +129,10 @@ package "RequestsModule" {
 package "RealtimeModule" {
   class RealtimeGateway <<gateway>> {
     namespace /staff
+    +afterInit(namespace) : void
+    .. handshake check (access token) ..
     +handleConnection(socket) : void
+    +handleDisconnect(socket) : void
     +emitToRooms(rooms, event, payload) : void
   }
   class GuestStreamController <<controller>> {
