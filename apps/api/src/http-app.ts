@@ -1,7 +1,9 @@
 import 'reflect-metadata';
+import { createServer, type Server } from 'node:http';
 import express, { type Express } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { INestApplication } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { assertProductionSettings } from './config';
@@ -16,14 +18,24 @@ import { RequestLoggingMiddleware } from './request-logging.middleware';
  * `createApp()` itself to throw when a production secret is missing. So the
  * settings are checked synchronously, an Express app is returned at once, and
  * every request waits until Nest has finished starting before it is handled.
+ *
+ * `httpServer` is the Node server main.ts listens on. Socket.IO (namespace
+ * /staff, WBS 5.4) is attached to it: Nest's own HTTP server wraps only
+ * `nestServer` and never listens, so a socket attached there would be
+ * unreachable. The tests use `server` through supertest and open no socket.
  */
-export function createHttpApp(): { server: Express; ready: Promise<INestApplication> } {
+export function createHttpApp(): { server: Express; httpServer: Server; ready: Promise<INestApplication> } {
   assertProductionSettings();
+
+  const server = express();
+  const httpServer = createServer(server);
 
   const nestServer = express();
   const ready = NestFactory.create(AppModule, new ExpressAdapter(nestServer), {
     logger: process.env.NODE_ENV === 'test' ? false : ['error', 'warn'],
   }).then(async (app) => {
+    // Before init(): init() connects the gateways through this adapter.
+    app.useWebSocketAdapter(new IoAdapter(httpServer));
     await app.init();
     return app;
   });
@@ -32,7 +44,6 @@ export function createHttpApp(): { server: Express; ready: Promise<INestApplicat
   // reporting it as an unhandled rejection when no request has come in yet.
   ready.catch(() => undefined);
 
-  const server = express();
   // The logging middleware sits on the outer app, in front of Nest, so it also
   // logs requests that Nest answers with 404 or that fail before a controller.
   const logging = new RequestLoggingMiddleware();
@@ -41,5 +52,5 @@ export function createHttpApp(): { server: Express; ready: Promise<INestApplicat
     ready.then(() => nestServer(req, res, next), next);
   });
 
-  return { server, ready };
+  return { server, httpServer, ready };
 }

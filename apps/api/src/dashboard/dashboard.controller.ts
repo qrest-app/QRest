@@ -1,20 +1,25 @@
-import { Controller, Get } from '@nestjs/common';
-import { notImplemented } from '../common/not-implemented';
+import { Controller, Get, Query } from '@nestjs/common';
+import { UserRole } from '@qrest/shared';
+import { Roles } from '../auth/decorators';
+import { DashboardService } from './dashboard.service';
 
 /**
- * Routes of DashboardModule (components.md, section 2). Method names follow
- * docs/design/class/backend-services.puml. Each body answers 501 until
- * WBS 5.3 builds it; the parameters are added together with the rule.
+ * Routes of DashboardModule (components.md, section 2). Managers and admins only
+ * (US-DASH-07). Query: `from`, `to` (YYYY-MM-DD, hotel days, both ends included),
+ * `categoryId`, `staffId`; all optional (default: last 7 days, all).
  */
+@Roles(UserRole.MANAGER, UserRole.ADMIN)
 @Controller('dashboard')
 export class DashboardController {
+  constructor(private readonly dashboard: DashboardService) {}
+
   @Get('metrics')
-  metrics(): never {
-    return notImplemented('5.3');
+  async metrics(@Query() query: Record<string, unknown>) {
+    return this.dashboard.metrics(await this.dashboard.filter(query));
   }
 
   @Get('staff')
-  staff(): never {
-    return notImplemented('5.3');
+  async staff(@Query() query: Record<string, unknown>) {
+    return this.dashboard.staffPerformance(await this.dashboard.filter(query));
   }
 }

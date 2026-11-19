@@ -42,6 +42,12 @@ jobs:
       NODE_ENV: test
       # Test-only values for a throwaway database in the CI container; no real secret.
       DATABASE_URL: postgresql://qrest:qrest@localhost:5432/qrest_test
+      # QR_SECRET must equal TEST_QR_SECRET in tests/support/helpers.js, so the
+      # tokens the tests build verify against the API. Both keys are test-only.
+      QR_SECRET: test-qr-secret-do-not-use-in-production
+      JWT_SECRET: test-jwt-secret-do-not-use-in-production
+      # Address inside the QR codes (D-ADMIN-4); .test is a reserved, never real domain.
+      PUBLIC_GUEST_BASE_URL: https://guest.qrest.test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
