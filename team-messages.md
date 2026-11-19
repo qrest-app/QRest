@@ -4,6 +4,29 @@ Newest round on top. Copy each block to the person.
 
 ---
 
+## Round 2026-11-20: Nisanur, what comes next
+
+### Nisanur
+
+```
+Hi Nisanur, I checked feat/backend-core. What is there is good: auth, QR access, storage, guest create, the request lifecycle and the SLA check, 38 tests green, and the test secrets are already in ci.yml. No commits since 18.11 00:49, so here is the order from now on. Azra's and Nehir's screens are merged into feat/skeleton; their step 4 and Abed's PR #10 wait for your backend, so the first step is to get the finished part merged.
+
+1. Bring your branch up to date. feat/skeleton now conflicts with yours in pnpm-lock.yaml only (Azra's packages and yours). Merge or rebase origin/feat/skeleton, run pnpm install to regenerate the lock file, then run the tests and the checker:
+     pnpm test --json --outputFile=jest-results.json
+     node ci/check-expected-failures.js jest-results.json
+2. Open a PR feat/backend-core -> feat/skeleton for the finished part. CI only runs on pull requests, so this is the only way to get a CI result. Once it is green it is merged, and Abed can delete his roles.decorator.ts and import Roles from your auth/decorators.ts.
+3. Admin routes (still 501): rooms (create, deactivate), categories (create, edit, deactivate), staff accounts (create, edit, deactivate, set password), QR codes (one PNG per room, one PDF for many rooms). Deactivate, never delete (D-ADMIN-1). The QR link is PUBLIC_GUEST_BASE_URL + /g/ + token (D-ADMIN-4). The QR and PDF libraries are new packages: pin exact versions at least two weeks old and list them in the PR.
+4. The additions approved for Azra's screens (PR #11):
+   - GET /admin/rooms, GET /admin/staff, GET /admin/categories (inactive ones included, both names), GET /departments. Add them to components.md.
+   - assignedAt on requests = time of the last assignment, computed from RequestHistory (no schema change).
+5. Dashboard (still 501): GET /dashboard/metrics and GET /dashboard/staff. "no data" instead of 0 for an empty average. The response carries the category names itself (inactive categories too). Each staff row gets id and departmentId, plus openNow and ratingCount.
+   Bodies everywhere use ids and the schema field names: nameTR, nameEN, slaTargetMinutes, departmentId, categoryId, staffId, roomNumber as a string, uppercase roles. Azra's screens already send these.
+6. Steps 3 to 5 can go in one PR or one PR each, whichever you prefer. Each turns tests green: remove them from ci/expected-failures.json in the same PR (node ci/check-expected-failures.js jest-results.json --write).
+7. After that, step 3 of the plan: real-time (WBS 5.4). Socket.IO /staff with the token at the handshake, the guest SSE stream (GET /g/:qrToken/stream, still 501), the SLA alerts, and the publish methods that are no-ops today.
+```
+
+---
+
 ## Round 2026-11-18 (2): PR #11 decisions
 
 ### Nisanur
