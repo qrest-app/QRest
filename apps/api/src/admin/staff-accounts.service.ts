@@ -39,6 +39,25 @@ export class StaffAccountsService {
     private readonly auth: AuthService,
   ) {}
 
+  /**
+   * GET /admin/staff (approved by Güney, PR #11): every account, inactive ones
+   * included, sorted by username. `openRequests` counts the ASSIGNED and
+   * IN_PROGRESS requests the account holds, the number that blocks a
+   * deactivation (D-ADMIN-2), so the screen can say so before the click.
+   */
+  async listAll(): Promise<(User & { openRequests: number })[]> {
+    const [users, open] = await Promise.all([
+      this.prisma.user.findMany({ orderBy: { username: 'asc' } }),
+      this.prisma.request.groupBy({
+        by: ['assignedStaffId'],
+        where: { status: { in: OWNED_OPEN }, assignedStaffId: { not: null } },
+        _count: { _all: true },
+      }),
+    ]);
+    const openByUser = new Map(open.map((row) => [row.assignedStaffId, row._count._all]));
+    return users.map((user) => ({ ...user, openRequests: openByUser.get(user.id) ?? 0 }));
+  }
+
   /** POST /admin/staff `{ username, password, role, departmentId }`; 409 for a used username (US-ADMIN-02 2.1, 2.2). */
   async create(body: unknown): Promise<User> {
     const errors = new FieldErrors();

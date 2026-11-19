@@ -12,6 +12,14 @@ export const REQUEST_INCLUDE = {
   suggestedCategory: { select: { nameEN: true } },
   assignedStaff: { select: { id: true, username: true } },
   suggestedStaff: { select: { id: true, username: true } },
+  // The last assignment (claim or reassign) for `assignedAt` (Güney, PR #11). Only
+  // those two records set newAssignedStaffId, so no schema change is needed.
+  history: {
+    where: { newAssignedStaffId: { not: null } },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: { createdAt: true },
+  },
 } as const satisfies Prisma.RequestInclude;
 
 export type RequestWithRelations = Prisma.RequestGetPayload<{ include: typeof REQUEST_INCLUDE }>;
@@ -73,6 +81,7 @@ export function guestRequestJson(request: RequestWithRelations, qrToken: string)
 /**
  * A request as staff, managers and admins see it.
  *
+ * `departmentId` and `assignedAt` were added for the staff screens (Güney, PR #11).
  * `metrics` (US-LC-10 10.2) reads the timestamp copies on the row, which
  * components.md 5.1 keeps equal to RequestHistory for exactly this kind of read.
  * `targetMinutes` (US-ADMIN-03 3.4) is the stored slaTargetMinutes.
@@ -82,8 +91,13 @@ export function staffRequestJson(request: RequestWithRelations, slaBreached: boo
   const common = commonJson(request);
   return {
     ...common,
+    // Department of the request's category (Güney, PR #11): the queue groups by it.
+    departmentId: request.category.departmentId,
     assignedStaffId: request.assignedStaffId,
     assignee: request.assignedStaff?.username ?? null,
+    // Time of the last assignment, from RequestHistory ("Claimed by X at 14:49",
+    // mockup 05). null while nobody holds the request (never claimed, or released).
+    assignedAt: request.assignedStaffId ? (request.history[0]?.createdAt ?? null) : null,
     suggestedStaffId: request.suggestedStaffId,
     suggestion: { ...common.suggestion, staff: request.suggestedStaff?.username ?? null },
     triageSource: request.triageSource,

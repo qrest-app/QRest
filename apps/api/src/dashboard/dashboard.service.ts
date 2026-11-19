@@ -78,10 +78,16 @@ export class DashboardService {
         (SELECT COUNT(*) FROM m JOIN "Rating" r ON r."requestId" = m.id WHERE m.status = 'RATED')::int AS rating_count`;
 
     // Cancelled requests count here: they show demand (manager-dashboard.md 1).
-    const byCategory = await this.prisma.$queryRaw<{ category: string; count: number }[]>`
+    // Grouped by id; both names come along, so a deactivated category keeps its
+    // name on the dashboard in either language (Güney, PR #11).
+    const byCategory = await this.prisma.$queryRaw<
+      { id: string; nameTR: string; nameEN: string; isActive: boolean; count: number }[]
+    >`
       WITH m AS (${matching})
-      SELECT c."nameEN" AS category, COUNT(*)::int AS count
-      FROM m JOIN "Category" c ON c.id = m."categoryId" GROUP BY c."nameEN"`;
+      SELECT c.id, c."nameTR", c."nameEN", c."isActive", COUNT(*)::int AS count
+      FROM m JOIN "Category" c ON c.id = m."categoryId"
+      GROUP BY c.id
+      ORDER BY count DESC, c."nameEN"`;
     // createdAt is stored as UTC; AT TIME ZONE 'UTC' marks it so, the second
     // AT TIME ZONE turns it into the hotel's wall clock (US-DASH-02 2.2).
     const byHour = await this.prisma.$queryRaw<{ hour: number; count: number }[]>`
@@ -107,7 +113,16 @@ export class DashboardService {
       totalRequests: totals.total,
       firstResponseMinutes: average(totals.first_response),
       resolutionMinutes: average(totals.resolution),
-      categoryDistribution: Object.fromEntries(byCategory.map((r) => [r.category, r.count])),
+      // Keyed by nameEN, the readable key (US-DASH-02 reads it this way).
+      categoryDistribution: Object.fromEntries(byCategory.map((r) => [r.nameEN, r.count])),
+      // The same counts with the id and both names, inactive categories included.
+      categories: byCategory.map((r) => ({
+        categoryId: r.id,
+        nameTR: r.nameTR,
+        nameEN: r.nameEN,
+        isActive: r.isActive,
+        count: r.count,
+      })),
       peakHours,
       satisfaction: { average: average(totals.rating_avg), count: totals.rating_count },
       sla: {
@@ -126,6 +141,9 @@ export class DashboardService {
    * A, released and completed by B counts for B only (4.2), because only B is the
    * actor of its DONE record. Active staff are listed with 0; a deactivated account
    * only when it completed something in the range (its work still counts).
+   * `ratingCount` is the number of ratings behind `avgRating`; `openNow` counts the
+   * ASSIGNED and IN_PROGRESS requests the account holds at the moment of the call,
+   * independent of the filter (Güney, PR #11).
    */
   async staffPerformance(filter: DashboardFilter) {
     const matching = this.matching(filter, false);
@@ -133,10 +151,13 @@ export class DashboardService {
       {
         staffId: string;
         username: string;
+        departmentId: string | null;
         isActive: boolean;
         completed: number;
         claim_to_done: number | null;
         rating_avg: number | null;
+        rating_count: number;
+        open_now: number;
       }[]
     >`
       WITH m AS (${matching}),
@@ -151,27 +172,37 @@ export class DashboardService {
         ) AS claimed_at
         FROM done d
       )
-      SELECT u.id AS "staffId", u.username, u."isActive",
+      SELECT u.id AS "staffId", u.username, u."departmentId", u."isActive",
              COUNT(c.id)::int AS completed,
              AVG(EXTRACT(EPOCH FROM (c.done_at - c.claimed_at)) / 60)::float8 AS claim_to_done,
-             AVG(r.score)::float8 AS rating_avg
+             AVG(r.score)::float8 AS rating_avg,
+             COUNT(r."requestId")::int AS rating_count,
+             -- Requests the account holds right now; not limited by the filter.
+             (SELECT COUNT(*) FROM "Request" o
+               WHERE o."assignedStaffId" = u.id AND o.status IN ('ASSIGNED', 'IN_PROGRESS'))::int AS open_now
       FROM "User" u
       LEFT JOIN claimed c ON c.staff = u.id
       LEFT JOIN "Rating" r ON r."requestId" = c.id
       WHERE u.role = 'STAFF'
         AND (u."isActive" OR c.id IS NOT NULL)
         AND (${filter.staffId}::uuid IS NULL OR u.id = ${filter.staffId}::uuid)
-      GROUP BY u.id, u.username, u."isActive"
+      GROUP BY u.id, u.username, u."departmentId", u."isActive"
       ORDER BY u.username`;
 
     return {
+      // `id` and `staffId` carry the same value: `id` for the screens (Güney,
+      // PR #11), `staffId` as the filter parameter is named.
       staff: rows.map((r) => ({
+        id: r.staffId,
         staffId: r.staffId,
         username: r.username,
+        departmentId: r.departmentId,
         isActive: r.isActive,
         completed: r.completed,
         avgClaimToDoneMinutes: average(r.claim_to_done),
         avgRating: average(r.rating_avg),
+        ratingCount: r.rating_count,
+        openNow: r.open_now,
       })),
       appliedFilters: await this.appliedFilters(filter),
     };

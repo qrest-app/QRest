@@ -48,6 +48,24 @@ export class CategoriesService {
       .sort((a, b) => a.name.localeCompare(b.name, lang));
   }
 
+  /**
+   * GET /admin/categories (approved by Güney, PR #11): every category, inactive
+   * ones included, with both names and its number of requests over all time.
+   * Sorted by nameEN.
+   */
+  async listAll(): Promise<(Category & { requestCount: number })[]> {
+    const rows = await this.prisma.category.findMany({
+      include: { _count: { select: { requests: true } } },
+      orderBy: { nameEN: 'asc' },
+    });
+    return rows.map(({ _count, ...category }) => ({ ...category, requestCount: _count.requests }));
+  }
+
+  /** GET /departments (approved by Güney, PR #11): id and stored name of each department, sorted by name. */
+  async listDepartments(): Promise<{ id: string; name: string }[]> {
+    return this.prisma.department.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } });
+  }
+
   /** POST /admin/categories `{ nameTR, nameEN, departmentId, slaTargetMinutes }` (US-ADMIN-03 3.1, 3.2). */
   async create(body: unknown): Promise<Category> {
     const errors = new FieldErrors();

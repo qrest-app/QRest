@@ -33,6 +33,18 @@ export class RoomsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * GET /admin/rooms (approved by Güney for the admin screens, PR #11): every
+   * room, active and inactive, with its number of requests over all time.
+   * Sorted by number, digits compared as numbers ("9" before "10").
+   */
+  async listAll(): Promise<(Room & { requestCount: number })[]> {
+    const rows = await this.prisma.room.findMany({ include: { _count: { select: { requests: true } } } });
+    return rows
+      .map(({ _count, ...room }) => ({ ...room, requestCount: _count.requests }))
+      .sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, 'en', { numeric: true }));
+  }
+
+  /**
    * POST /admin/rooms `{ roomNumber }`.
    * - New number: created (201).
    * - Number of an active room: 409 ALREADY_EXISTS (US-ADMIN-01 1.2).

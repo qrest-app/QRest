@@ -20,6 +20,25 @@ export class CategoriesController {
     return { categories: await this.categories.listActive(CategoriesService.parseLanguage(lang)) };
   }
 
+  /** Every category with both names, inactive ones included (approved by Güney, PR #11). */
+  @Get('admin/categories')
+  async listAll() {
+    const categories = await this.categories.listAll();
+    return { categories: categories.map((c) => ({ ...categoryJson(c), requestCount: c.requestCount })) };
+  }
+
+  /**
+   * Id and name of each department (approved by Güney, PR #11). Every logged-in
+   * role: the staff queue and the manager screens show department names too.
+   * The stored name is a key (housekeeping, technical, roomService); the screens
+   * translate it.
+   */
+  @Roles(UserRole.STAFF, UserRole.MANAGER, UserRole.ADMIN)
+  @Get('departments')
+  async listDepartments() {
+    return { departments: await this.categories.listDepartments() };
+  }
+
   /** Body `{ nameTR, nameEN, departmentId, slaTargetMinutes }` (names of schema.prisma, decision of Güney). */
   @Post('admin/categories')
   async create(@Body() body: unknown) {

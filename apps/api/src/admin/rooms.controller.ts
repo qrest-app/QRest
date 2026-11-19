@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { UserRole } from '@qrest/shared';
 import { Roles } from '../auth/decorators';
@@ -10,6 +10,13 @@ import { RoomsService } from './rooms.service';
 @Controller('admin/rooms')
 export class RoomsController {
   constructor(private readonly rooms: RoomsService) {}
+
+  /** Every room, active and inactive (approved by Güney, PR #11). */
+  @Get()
+  async listAll() {
+    const rooms = await this.rooms.listAll();
+    return { rooms: rooms.map((room) => ({ ...roomJson(room), requestCount: room.requestCount })) };
+  }
 
   /** Body `{ roomNumber: "201" }` (decision of Güney). 201 new, 200 reactivated, 409 already active. */
   @Post()

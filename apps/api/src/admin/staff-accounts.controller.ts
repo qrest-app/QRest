@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { UserRole } from '@qrest/shared';
 import { Roles } from '../auth/decorators';
 import { userJson } from './admin-json';
@@ -12,6 +12,13 @@ import { StaffAccountsService } from './staff-accounts.service';
 @Controller('admin/staff')
 export class StaffAccountsController {
   constructor(private readonly accounts: StaffAccountsService) {}
+
+  /** Every account, inactive ones included (approved by Güney, PR #11). */
+  @Get()
+  async listAll() {
+    const accounts = await this.accounts.listAll();
+    return { staff: accounts.map((user) => ({ ...userJson(user), openRequests: user.openRequests })) };
+  }
 
   @Post()
   async create(@Body() body: unknown) {
