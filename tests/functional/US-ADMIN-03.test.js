@@ -32,7 +32,7 @@ describe('US-ADMIN-03 Manage request categories', () => {
     const add = await request(app)
       .post('/admin/categories')
       .set('Authorization', bearer(admin))
-      .send({ nameTR: 'Tesisat', nameEN: 'Plumbing', department: departmentId('technical'), slaTargetMinutes: 30 });
+      .send({ nameTR: 'Tesisat', nameEN: 'Plumbing', departmentId: departmentId('technical'), slaTargetMinutes: 30 });
     expect(add.status).toBe(201);
 
     const en = await request(app).get('/categories?lang=en');
@@ -47,7 +47,7 @@ describe('US-ADMIN-03 Manage request categories', () => {
     const res = await request(app)
       .post('/admin/categories')
       .set('Authorization', bearer(admin))
-      .send({ nameTR: 'X', nameEN: 'X', department: departmentId('technical'), slaTargetMinutes });
+      .send({ nameTR: 'X', nameEN: 'X', departmentId: departmentId('technical'), slaTargetMinutes });
     expect(res.status).toBe(400);
   });
 

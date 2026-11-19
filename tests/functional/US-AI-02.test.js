@@ -15,7 +15,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken, login, bearer, ACCOUNTS } = require('../support/helpers');
-const { createRequest, seedVariant } = require('../support/fixtures');
+const { createRequest, seedVariant, categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -46,7 +46,7 @@ describe('US-AI-02 Use the suggestion without losing control', () => {
     // Guest chose housekeeping; AI will suggest technical ("socket sparking").
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'housekeeping', description: 'The socket is sparking' });
+      .send({ categoryId: categoryId('housekeeping'), description: 'The socket is sparking' });
 
     expect(res.status).toBe(201);
     expect(res.body.category).toBe('housekeeping');
@@ -59,7 +59,7 @@ describe('US-AI-02 Use the suggestion without losing control', () => {
     const res = await request(app)
       .patch(`/requests/${reqId}/category`)
       .set('Authorization', bearer(mgr))
-      .send({ category: 'technical' });
+      .send({ categoryId: categoryId('technical') });
 
     expect(res.status).toBe(200);
     expect(res.body.category).toBe('technical');

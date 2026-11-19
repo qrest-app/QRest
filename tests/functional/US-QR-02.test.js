@@ -12,7 +12,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken } = require('../support/helpers');
-const { createRequest } = require('../support/fixtures');
+const { createRequest, categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -26,7 +26,7 @@ describe('US-QR-02 Act only for my own room', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ room: '102', category: 'housekeeping', description: 'Towels please' });
+      .send({ room: '102', categoryId: categoryId('housekeeping'), description: 'Towels please' });
 
     expect(res.status).toBe(201);
     // The created request must belong to room 101 (from token), never 102 (body).

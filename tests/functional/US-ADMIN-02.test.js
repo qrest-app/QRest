@@ -32,7 +32,7 @@ describe('US-ADMIN-02 Manage staff accounts', () => {
     const create = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin))
-      .send({ username: 'newhk', role: 'STAFF', department: departmentId('housekeeping'), password: 'pw1' });
+      .send({ username: 'newhk', role: 'STAFF', departmentId: departmentId('housekeeping'), password: 'pw1' });
     expect(create.status).toBe(201);
 
     const loginRes = await request(app)
@@ -47,7 +47,7 @@ describe('US-ADMIN-02 Manage staff accounts', () => {
     const res = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin))
-      .send({ username: ACCOUNTS.housekeepingA.username, role: 'STAFF', department: departmentId('housekeeping'), password: 'pw' });
+      .send({ username: ACCOUNTS.housekeepingA.username, role: 'STAFF', departmentId: departmentId('housekeeping'), password: 'pw' });
     expect(res.status).toBe(409);
   });
 
