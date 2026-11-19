@@ -28,6 +28,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { createRequest } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -45,14 +46,14 @@ const ALLOWED = {
   CANCELLED: [],
 };
 
-// A seeded request id for each starting state (real suite seeds these).
-const REQUEST_IN_STATE = {
-  CREATED: 'req-state-created',
-  ASSIGNED: 'req-state-assigned',
-  IN_PROGRESS: 'req-state-inprogress',
-  DONE: 'req-state-done',
-  RATED: 'req-state-rated',
-  CANCELLED: 'req-state-cancelled',
+// createRequest options that land a fresh request in each starting state.
+const OPTS_FOR_STATE = {
+  CREATED: { status: 'CREATED' },
+  ASSIGNED: { status: 'ASSIGNED', assignee: 'hkA' },
+  IN_PROGRESS: { status: 'IN_PROGRESS', assignee: 'hkA' },
+  DONE: { status: 'DONE', assignee: 'hkA' },
+  RATED: { status: 'RATED', assignee: 'hkA' },
+  CANCELLED: { status: 'CANCELLED' },
 };
 
 // Build the list of forbidden (from -> to) pairs: every ordered pair of distinct
@@ -79,7 +80,7 @@ describe('US-LC-09 Reject invalid status changes (one test per forbidden cell)',
     'Scenario 9.1: %s -> %s is forbidden -> HTTP 409, status unchanged',
     async (from, to) => {
       const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
-      const reqId = REQUEST_IN_STATE[from];
+      const { id: reqId } = await createRequest(OPTS_FOR_STATE[from]);
 
       const res = await request(app)
         .post(`/requests/${reqId}/transition`)

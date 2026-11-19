@@ -18,6 +18,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -46,7 +47,7 @@ describe('US-FORM-03 Attach a photo', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'technical', description: 'No photo needed' });
+      .send({ categoryId: categoryId('technical'), description: 'No photo needed' });
 
     expect(res.status).toBe(201);
   });

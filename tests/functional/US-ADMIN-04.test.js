@@ -52,14 +52,23 @@ describe('US-ADMIN-04 Print room QR codes', () => {
   test.todo('Scenario 4.2b: the PDF has one page per room with the number as text (integration, PDF parse)');
 
   test('Scenario 4.3: in production the link uses the production address (D-ADMIN-4)', async () => {
-    const admin = await login(app, ACCOUNTS.admin.username, ACCOUNTS.admin.password);
-    const res = await request(app)
-      .post('/admin/rooms/101/qr')
-      .set('Authorization', bearer(admin))
-      .set('X-Environment', 'production');
+    // CHANGED (Güney 3): no X-Environment header. The base URL comes from env
+    // config (PUBLIC_GUEST_BASE_URL), read when the app is created. Assertion stays.
+    const prev = process.env.PUBLIC_GUEST_BASE_URL;
+    process.env.PUBLIC_GUEST_BASE_URL = 'https://qrest.example';
+    try {
+      const prodApp = createApp();
+      const admin = await login(prodApp, ACCOUNTS.admin.username, ACCOUNTS.admin.password);
+      const res = await request(prodApp)
+        .post('/admin/rooms/101/qr')
+        .set('Authorization', bearer(admin));
 
-    expect(res.status).toBe(200);
-    expect(res.body.link).toBeDefined();
-    expect(res.body.link).toMatch(/^https:\/\/.*\/g\//);
+      expect(res.status).toBe(200);
+      expect(res.body.link).toBeDefined();
+      expect(res.body.link).toMatch(/^https:\/\/.*\/g\//);
+    } finally {
+      if (prev === undefined) delete process.env.PUBLIC_GUEST_BASE_URL;
+      else process.env.PUBLIC_GUEST_BASE_URL = prev;
+    }
   });
 });

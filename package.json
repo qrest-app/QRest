@@ -6,9 +6,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "pretest": "pnpm --filter @qrest/shared build && pnpm --filter @qrest/api build",
-    "test": "jest",
-    "test:functional": "jest tests/functional",
-    "test:nonfunctional": "jest tests/nonfunctional",
+    "test": "jest --runInBand",
+    "test:functional": "jest --runInBand tests/functional",
+    "test:nonfunctional": "jest --runInBand tests/nonfunctional",
     "test:watch": "jest --watch",
     "load": "echo 'Run k6 scripts individually, e.g.: k6 run tests/load/realtime-latency.k6.js'"
   },
@@ -20,6 +20,8 @@
   "author": "QRest Team",
   "license": "UNLICENSED",
   "devDependencies": {
+    "@prisma/client": "6.19.3",
+    "argon2": "0.45.2",
     "jest": "^29.7.0",
     "supertest": "^7.0.0"
   },
@@ -39,6 +41,9 @@
     },
     "modulePathIgnorePatterns": [
       "<rootDir>/node_modules"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/tests/support/setup-db.js"
     ],
     "verbose": true
   },

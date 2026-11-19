@@ -19,12 +19,20 @@ A failing test here is a success. A test that *errored* (crashed) rather than
 
 ## How to run
 
+The functional suite is backed by a real PostgreSQL database (through Prisma),
+so it needs the schema applied and the Prisma client generated first. CI does
+all of this; locally it is:
+
 ```bash
-npm install
-npm test                  # everything
-npm run test:functional   # backend user-story tests only
-npm run test:nonfunctional# security + reliability quality tests
+pnpm install
+pnpm --filter @qrest/api prisma migrate deploy   # apply the schema
+pnpm --filter @qrest/api prisma generate          # generate @prisma/client
+pnpm test                                         # everything, --runInBand
 ```
+
+`pnpm test` runs Jest with `--runInBand` (one worker). The suite shares one
+database and resets it before every test (see below), so the tests must not run
+in parallel. A `DATABASE_URL` pointing at a disposable Postgres is required.
 
 k6 load tests are run separately (they need a running backend):
 
@@ -46,6 +54,62 @@ src/
   qr-token.js      STUB HMAC token helpers
   triage.js        STUB AI triage functions
 ```
+
+## Test fixtures and database isolation (Part 2)
+
+The functional tests do not rely on ambient seed data or on `?seed=` query
+params. Each test builds exactly the rows it needs through
+`tests/support/fixtures.js`, which writes **directly to the database via
+Prisma** — never through the API — so a test's setup never depends on the
+feature under test.
+
+**Isolation.** `tests/support/setup-db.js` is wired in through Jest's
+`setupFilesAfterEach`-style hook and calls `resetDatabase()` in a `beforeEach`,
+truncating every table and recreating the seed before each test. Combined with
+`--runInBand`, tests never see each other's rows. Because the reset is
+per-test, each test may create its own objects freely; destructive tests
+(removing a room, deactivating a staff account) act on objects they created, not
+on shared seed rows.
+
+**Contract** (`tests/support/fixtures.js`). The fixtures mirror
+`apps/api/prisma/seed.ts`; seed ids are uuids that change on every reseed, so
+tests reference rows through the helpers, never by hard-coded id strings:
+
+| Export | Purpose |
+|---|---|
+| `resetDatabase()` | truncate + reseed; refreshes the id cache (called by the setup hook) |
+| `departmentId(name)` | seeded department id — `'housekeeping' \| 'technical' \| 'roomService'` |
+| `userId(username)` | seeded user id — `admin1 / mgr1 / hkA / hkB / techA` |
+| `categoryId(nameEN)` | seeded category id by English name — `'housekeeping' \| 'technical' \| 'roomService'` |
+| `roomId(roomNumber)` | seeded room id — `'101' \| '102'` (room numbers are **strings**) |
+| `createRequest(opts)` | insert a Request plus the RequestHistory (and Rating) rows to reach a status; returns the row |
+| `createRoom(number, opts?)` | insert a room not in the seed (for destructive room tests) — **added to the contract** |
+| `createStaff(username, opts?)` | insert a user not in the seed (for destructive staff tests) — **added to the contract** |
+| `seedVariant(name)` | add a named dataset on top of the fresh seed (dashboard / triage scenarios) |
+| `disconnect()` | `prisma.$disconnect()` (called in the setup hook's `afterAll`) |
+
+`createRequest` options (all optional) and their defaults:
+
+```
+roomNumber='101', category='housekeeping', status='CREATED',
+assignee=null, priority='NORMAL', createdAt=<now>,
+firstResponseMinutes=2, resolutionMinutes=10, ratingScore=5, …
+```
+
+It writes the history chain for `CREATED → ASSIGNED → IN_PROGRESS → DONE → RATED`
+up to the requested `status` (and a `CANCELLED` branch), timing each record off
+`createdAt` so SLA/metric assertions are deterministic. `assignee` takes a
+seed username (`'hkA'`), resolved to its id internally.
+
+`seedVariant` names in use: `frt-4-res-20`, `with-noise`, `dist-5-3-2`,
+`one-at-2330`, `ratings-5-4-3`, `no-ratings`, `a4-b1`,
+`released-A-finished-B`, `breach-2-of-10`, `oct-1-2-3`, `combo`, `empty`,
+`mixed-priorities`, `room101-had-requests`. Each is self-contained (it seeds
+everything its test asserts on, on top of the fresh base seed).
+
+Two helpers, `createRoom` and `createStaff`, were added beyond Güney's listed
+contract so the two destructive admin tests can own their objects
+(US-ADMIN-01 1.3, US-ADMIN-02 2.4); both are additive and documented here.
 
 ## Story → file coverage
 

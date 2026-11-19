@@ -12,6 +12,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { seedVariant } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -23,8 +24,10 @@ const PERIOD = { from: '2026-10-01', to: '2026-10-07' };
 describe('US-DASH-02 See what guests ask for and when', () => {
   test('Scenario 2.1: category distribution 5/3/2, total 10', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('dist-5-3-2');
     const res = await request(app)
-      .get(`/dashboard/metrics?from=${PERIOD.from}&to=${PERIOD.to}&seed=dist-5-3-2`)
+      .get(`/dashboard/metrics?from=${PERIOD.from}&to=${PERIOD.to}`)
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
@@ -38,8 +41,10 @@ describe('US-DASH-02 See what guests ask for and when', () => {
 
   test('Scenario 2.2: a 23:30 hotel-time request is counted in hour 23', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('one-at-2330');
     const res = await request(app)
-      .get(`/dashboard/metrics?from=${PERIOD.from}&to=${PERIOD.to}&seed=one-at-2330`)
+      .get(`/dashboard/metrics?from=${PERIOD.from}&to=${PERIOD.to}`)
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);

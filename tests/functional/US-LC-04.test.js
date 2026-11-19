@@ -11,20 +11,20 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { createRequest } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
   app = createApp();
 });
 
-const ASSIGNED_TO_A = 'req-assigned-to-A';
-
 describe('US-LC-04 Release a request', () => {
   test('Scenario 4.1: owner releases ASSIGNED -> CREATED, no owner, claimable again', async () => {
     const a = await login(app, ACCOUNTS.housekeepingA.username, ACCOUNTS.housekeepingA.password);
+    const { id } = await createRequest({ status: 'ASSIGNED', assignee: 'hkA' });
 
     const res = await request(app)
-      .post(`/requests/${ASSIGNED_TO_A}/release`)
+      .post(`/requests/${id}/release`)
       .set('Authorization', bearer(a));
 
     expect(res.status).toBe(200);
@@ -33,7 +33,7 @@ describe('US-LC-04 Release a request', () => {
 
     // It can be claimed again afterwards.
     const reclaim = await request(app)
-      .post(`/requests/${ASSIGNED_TO_A}/claim`)
+      .post(`/requests/${id}/claim`)
       .set('Authorization', bearer(a));
     expect(reclaim.status).toBe(200);
     expect(reclaim.body.status).toBe('ASSIGNED');

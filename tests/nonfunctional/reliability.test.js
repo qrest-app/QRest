@@ -15,6 +15,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken, login, bearer, ACCOUNTS } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -24,7 +25,7 @@ beforeEach(() => {
 describe('Reliability: no duplicate work under races', () => {
   test('a double-submitted form yields exactly one request', async () => {
     const token = makeValidToken(101);
-    const payload = { category: 'housekeeping', description: 'Towels', clientRequestId: 'dup-1' };
+    const payload = { categoryId: categoryId('housekeeping'), description: 'Towels', clientRequestId: 'dup-1' };
     const [a, b] = await Promise.all([
       request(app).post(`/g/${token}/requests`).send(payload),
       request(app).post(`/g/${token}/requests`).send(payload),
@@ -52,7 +53,7 @@ describe('Reliability: graceful degradation', () => {
     const start = Date.now();
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'technical', description: 'tap leaking' });
+      .send({ categoryId: categoryId('technical'), description: 'tap leaking' });
     expect(res.status).toBe(201);
     expect(Date.now() - start).toBeLessThan(5000);
   });
