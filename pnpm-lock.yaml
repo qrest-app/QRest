@@ -17,6 +17,12 @@ importers:
         specifier: ^4.19.2
         version: 4.21.2
     devDependencies:
+      '@prisma/client':
+        specifier: 6.19.3
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      argon2:
+        specifier: 0.45.2
+        version: 0.45.2
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@22.20.5)

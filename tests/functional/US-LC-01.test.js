@@ -12,6 +12,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -23,7 +24,7 @@ describe('US-LC-01 Create a request', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'housekeeping', description: 'Extra towels' });
+      .send({ categoryId: categoryId('housekeeping'), description: 'Extra towels' });
 
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('CREATED');
@@ -34,7 +35,7 @@ describe('US-LC-01 Create a request', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'housekeeping', description: 'The bathroom is flooding' });
+      .send({ categoryId: categoryId('housekeeping'), description: 'The bathroom is flooding' });
 
     expect(res.status).toBe(201);
     // Suggestion present...

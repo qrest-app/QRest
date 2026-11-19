@@ -13,6 +13,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { ACCOUNTS } = require('../support/helpers');
+const { departmentId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -39,8 +40,10 @@ describe('US-AUTH-01 Log in', () => {
     expect(res.body.refreshToken).toBeDefined();
 
     const claims = decodePayload(res.body.accessToken);
-    expect(claims.role).toBe('staff');
-    expect(claims.department).toBe('housekeeping');
+    // CHANGED (Güney 6): claims are sub/role/departmentId (components.md 4);
+    // role is uppercase as in packages/shared; department name -> departmentId.
+    expect(claims.role).toBe('STAFF');
+    expect(claims.departmentId).toBe(departmentId('housekeeping'));
   });
 
   test('Scenario 1.2a: wrong password -> 401', async () => {

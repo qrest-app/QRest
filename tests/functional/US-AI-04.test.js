@@ -17,6 +17,7 @@ const request = require('supertest');
 const { createApp } = require('../../src/app');
 const triage = require('../../src/triage');
 const { makeValidToken } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 const CATEGORIES = ['housekeeping', 'technical', 'roomService'];
 
@@ -46,7 +47,7 @@ describe('US-AI-04 Keep working when the model does not', () => {
     const start = Date.now();
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'technical', description: 'tap leaking' });
+      .send({ categoryId: categoryId('technical'), description: 'tap leaking' });
     const elapsed = Date.now() - start;
 
     expect(res.status).toBe(201);

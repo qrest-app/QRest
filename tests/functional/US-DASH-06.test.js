@@ -13,6 +13,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { seedVariant } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -23,8 +24,10 @@ describe('US-DASH-06 Narrow the numbers down', () => {
   test('Scenario 6.1: date range includes both ends', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
     // Seed: one request each on 1, 2, 3 Oct. Range 1->2 Oct counts 2, not 3.
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('oct-1-2-3');
     const res = await request(app)
-      .get('/dashboard/metrics?from=2026-10-01&to=2026-10-02&seed=oct-1-2-3')
+      .get('/dashboard/metrics?from=2026-10-01&to=2026-10-02')
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
@@ -33,10 +36,12 @@ describe('US-DASH-06 Narrow the numbers down', () => {
 
   test('Scenario 6.2: filters combine with AND', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant instead of ?seed=.
+    await seedVariant('combo');
     const res = await request(app)
       .get(
         '/dashboard/metrics?from=2026-10-01&to=2026-10-07' +
-          `&category=technical&staff=${ACCOUNTS.housekeepingA.username}&seed=combo`
+          `&category=technical&staff=${ACCOUNTS.housekeepingA.username}`
       )
       .set('Authorization', bearer(mgr));
 
@@ -47,8 +52,10 @@ describe('US-DASH-06 Narrow the numbers down', () => {
 
   test('Scenario 6.3: nothing matches -> zero counts, "no data" averages', async () => {
     const mgr = await login(app, ACCOUNTS.manager.username, ACCOUNTS.manager.password);
+    // CHANGED (Güney 2): seedVariant('empty') instead of ?seed=.
+    await seedVariant('empty');
     const res = await request(app)
-      .get('/dashboard/metrics?from=2026-10-01&to=2026-10-07&seed=empty')
+      .get('/dashboard/metrics?from=2026-10-01&to=2026-10-07')
       .set('Authorization', bearer(mgr));
 
     expect(res.status).toBe(200);
