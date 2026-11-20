@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { Roles } from '../auth/roles.decorator';
+import { UserRole } from '@qrest/shared';
+import { Roles } from '../auth/decorators';
 import { TriageService } from './triage.service';
 import type { EvaluationReport } from './triage.service';
 import type { Suggestion } from './suggestion';
@@ -19,14 +20,14 @@ export class TriageController {
 
   /** Suggest a category/priority/assignee for a description (advisory; never assigns). */
   @Post('suggest')
-  @Roles('MANAGER', 'ADMIN')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
   async suggest(@Body() body: SuggestBody): Promise<Suggestion> {
     return this.triage.suggest(body?.description ?? '', body?.categoryId ?? null, body?.categories ?? []);
   }
 
   /** Classifier quality over the labeled set, per language (US-AI-06). */
   @Get('eval')
-  @Roles('MANAGER', 'ADMIN')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
   eval(): EvaluationReport {
     return this.triage.evaluate();
   }
