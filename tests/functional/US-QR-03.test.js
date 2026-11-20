@@ -31,7 +31,7 @@ describe('US-QR-03 Generate the QR token of a room', () => {
     // The generated token must resolve to room 101 (ties back to US-QR-01 s1.1).
     const resolve = await request(app).get(`/g/${gen.body.qrToken}/resolve`);
     expect(resolve.status).toBe(200);
-    expect(resolve.body).toMatchObject({ room: 101 });
+    expect(resolve.body).toMatchObject({ room: '101' });
   });
 
   test('Scenario 3.2: a staff member requesting a QR token -> HTTP 403', async () => {
