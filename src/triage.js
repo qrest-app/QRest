@@ -1,59 +1,29 @@
 'use strict';
 
 /**
- * AI triage — STUB. See ai-triage.md (US-AI-01..06).
+ * AI triage — repo-root adapter (WBS 5.7).
  *
- * NOT IMPLEMENTED. Every function returns `undefined`. Unit tests in
- * tests/functional/US-AI-*.test.js assert the real contract (category/priority
- * suggestion, RULES fallback, assignee by workload, minimal data sent to the
- * provider). Against these stubs those assertions FAIL by design.
+ * Like src/app.js, this is a thin CommonJS shim over the real implementation in
+ * apps/api. The triage *logic* is pure (no NestJS, no DB, no network) and lives
+ * in apps/api/src/triage/triage.logic.ts; it is compiled to
+ * apps/api/dist/triage/triage.logic.js by `pnpm --filter @qrest/api build`
+ * (the root `pretest` script). The unit tests (US-AI-01/03/04/05) load THIS
+ * file and call the functions below, so the signatures must stay stable:
  *
- * Real implementation replaces the bodies; the signatures below are the contract
- * the tests rely on, so keep them stable.
+ *   suggest({ description, categories, provider?, staff?, department? })
+ *   classifyByRules(description, categories)
+ *   suggestAssignee(department, staff)
+ *   parseModelAnswer(rawModelAnswer, categories)
+ *
+ * The NestJS TriageService wraps the same logic with the live Gemini call and
+ * Prisma reads; nothing here touches I/O.
  */
 
-/**
- * Produce a triage suggestion for a guest description.
- * @param {object} input
- * @param {string} input.description   free-text guest description
- * @param {string[]} input.categories  active category names
- * @param {object[]} [input.staff]     staff with department + open-request counts
- * @returns {{category:string|null, priority:'LOW'|'NORMAL'|'HIGH', assignee:string|null, source:'LLM'|'RULES'|'NONE'}}
- */
-function suggest(input) {
-  return undefined; // STUB
-}
+const logic = require('../apps/api/dist/triage/triage.logic');
 
-/**
- * Keyword fallback classifier (US-AI-04). Used when the LLM is unavailable,
- * over quota, or slower than 3s.
- * @param {string} description
- * @param {string[]} categories
- * @returns {{category:string|null, priority:'LOW'|'NORMAL'|'HIGH', source:'RULES'|'NONE'}}
- */
-function classifyByRules(description, categories) {
-  return undefined; // STUB
-}
-
-/**
- * Suggest the least-busy active staff member in the request's department (US-AI-03).
- * @param {string} department
- * @param {object[]} staff  [{ username, department, active, openRequests }]
- * @returns {string|null} username or null when nobody is available
- */
-function suggestAssignee(department, staff) {
-  return undefined; // STUB
-}
-
-/**
- * Validate and normalise a raw model answer (US-AI-01 scenario 1.4).
- * Returns null when the answer is not usable (bad JSON, unknown category/priority).
- * @param {string} rawModelAnswer
- * @param {string[]} categories
- * @returns {object|null}
- */
-function parseModelAnswer(rawModelAnswer, categories) {
-  return undefined; // STUB
-}
-
-module.exports = { suggest, classifyByRules, suggestAssignee, parseModelAnswer };
+module.exports = {
+  suggest: logic.suggest,
+  classifyByRules: logic.classifyByRules,
+  suggestAssignee: logic.suggestAssignee,
+  parseModelAnswer: logic.parseModelAnswer,
+};
