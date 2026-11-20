@@ -85,7 +85,7 @@ describe('US-LC-09 Reject invalid status changes (one test per forbidden cell)',
       const res = await request(app)
         .post(`/requests/${reqId}/transition`)
         .set('Authorization', bearer(mgr))
-        .send({ to });
+        .send({ status: to });
 
       expect(res.status).toBe(409);
 

@@ -29,7 +29,7 @@ describe('US-AI-05 Protect guest data', () => {
     triage.suggest({
       description: 'The sink is blocked',
       categories: ['housekeeping', 'technical', 'roomService'],
-      room: 101,
+      room: '101',
       photoUrl: 'https://example/r2/photo.jpg',
       guestId: 'guest-xyz',
       provider: spyProvider,

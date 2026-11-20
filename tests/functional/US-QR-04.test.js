@@ -29,7 +29,7 @@ describe('US-QR-04 Keep the signing key secret', () => {
 
     // Precondition: endpoint actually works (positive check, fails on empty stub).
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ room: 101 });
+    expect(res.body).toMatchObject({ room: '101' });
 
     // The secret must not leak anywhere in the serialized response.
     const serialized = JSON.stringify(res.body) + JSON.stringify(res.headers);

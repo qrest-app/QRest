@@ -28,7 +28,7 @@ describe('US-LC-08 Rate a completed request', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests/${id}/rate`)
-      .send({ rating: 4 });
+      .send({ score: 4 });
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('RATED');
@@ -40,7 +40,7 @@ describe('US-LC-08 Rate a completed request', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests/${id}/rate`)
-      .send({ rating: value });
+      .send({ score: value });
 
     expect(res.status).toBe(400);
   });
@@ -54,7 +54,7 @@ describe('US-LC-08 Rate a completed request', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests/${id}/rate`)
-      .send({ rating: 5 });
+      .send({ score: 5 });
 
     expect(res.status).toBe(403);
   });
@@ -65,7 +65,7 @@ describe('US-LC-08 Rate a completed request', () => {
     const token101 = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token101}/requests/${id}/rate`)
-      .send({ rating: 4 });
+      .send({ score: 4 });
 
     expect(res.status).toBe(403);
   });
