@@ -181,8 +181,11 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | US-AI-06 | 6.1 | `/triage/eval` reports category accuracy and HIGH-recall per language over ≥100 samples | integration |
 | US-AI-02 | 2.1–2.4 | the suggestion is applied without taking control (priority order, guest category kept, re-categorise, lower priority) | integration |
 
-All of these pass except US-AI-02 2.2/2.3, which are held for a backend check by Nisanur;
-each test was removed from `ci/expected-failures.json` as it turned green (PRs #10, #29).
+All of these pass except US-AI-02 **2.2**, which depends on the backend storing the
+suggestion on a new request (Nisanur's PR #30). US-AI-02 **2.3** was a test bug, not a
+backend gap — it matched a history record by a `type` field that does not exist — and is
+corrected in a separate test PR. Every other test was removed from
+`ci/expected-failures.json` as it turned green (PRs #10, #29).
 
 **Fallback and timing.** The module calls the LLM with a **3-second limit** (D-AI-3); on
 any timeout or error it falls back to the keyword rules, so the guest never waits.
@@ -192,9 +195,10 @@ English, `triage.eval-data.ts`) and reports category accuracy and HIGH-recall pe
 language. The quality thresholds (US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall
 ≥ 90%, D-AI-4) need a real, independently-labelled corpus and remain a `test.todo`.
 
-**Provider.** The provider is configured through `GEMINI_API_KEY` / `GEMINI_MODEL`, with
-the keyword rules as the safety net. A measured comparison of providers against the 3-second
-limit (D-AI-3) is under evaluation; the choice is Güney's and is tracked outside this report.
+**Provider.** The LLM provider is configured through environment variables, with the
+keyword rules kept as the safety net. The specific provider and model are set by the team
+decision and are documented, together with the Design Report (§6.1), in the provider pull
+request; this section is updated there.
 
 ---
 
