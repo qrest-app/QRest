@@ -1,5 +1,4 @@
 [
-  "functional/US-AI-02.test.js | US-AI-02 Use the suggestion without losing control Scenario 2.2: guest category kept; flagged when AI suggests another",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.1: a push to main triggers a deployment to staging",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.2: the deployment job depends on the test job",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.3: a version tag triggers a deployment to production (D-CICD-2)"
