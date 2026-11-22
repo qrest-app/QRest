@@ -14,6 +14,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { departmentId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -36,8 +37,8 @@ describe('US-AUTH-05 Keep passwords safe', () => {
       .set('Authorization', bearer(adminToken))
       .send({
         username: 'newhk',
-        role: 'staff',
-        department: 'housekeeping',
+        role: 'STAFF',
+        departmentId: departmentId('housekeeping'),
         password: 'first-password',
       });
 

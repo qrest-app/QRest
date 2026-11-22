@@ -15,7 +15,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken, login, bearer, ACCOUNTS } = require('../support/helpers');
-const { categoryId } = require('../support/fixtures');
+const { categoryId, createRequest } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -37,7 +37,7 @@ describe('Reliability: no duplicate work under races', () => {
   test('two concurrent claims leave exactly one owner (one 200, one 409)', async () => {
     const x = await login(app, ACCOUNTS.housekeepingA.username, ACCOUNTS.housekeepingA.password);
     const y = await login(app, ACCOUNTS.housekeepingB.username, ACCOUNTS.housekeepingB.password);
-    const reqId = 'req-hk-created';
+    const { id: reqId } = await createRequest({ category: 'housekeeping', status: 'CREATED' });
 
     const [r1, r2] = await Promise.all([
       request(app).post(`/requests/${reqId}/claim`).set('Authorization', bearer(x)),

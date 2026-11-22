@@ -35,7 +35,7 @@ describe('US-FORM-03 Attach a photo', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .field('category', 'technical')
+      .field('categoryId', categoryId('technical'))
       .field('description', 'Leaking tap, see photo')
       .attach('photo', jpeg2mb, { filename: 'issue.jpg', contentType: 'image/jpeg' });
 
@@ -59,14 +59,14 @@ describe('US-FORM-03 Attach a photo', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .field('category', 'technical')
+      .field('categoryId', categoryId('technical'))
       .field('description', 'Keep this text')
       .attach('photo', bytes, { filename, contentType });
 
     expect(res.status).toBe(400);
     // The server echoes back what the guest entered so the form can refill.
     expect(res.body.submitted).toMatchObject({
-      category: 'technical',
+      categoryId: categoryId('technical'),
       description: 'Keep this text',
     });
   });

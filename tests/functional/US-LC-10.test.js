@@ -32,8 +32,10 @@ describe('US-LC-10 Keep a history of every status change', () => {
 
     expect(res.status).toBe(200);
     const records = res.body.records || [];
-    // CREATED->ASSIGNED, ASSIGNED->IN_PROGRESS, IN_PROGRESS->DONE, DONE->RATED
-    expect(records.length).toBe(4);
+    // Creation (null->CREATED) + CREATED->ASSIGNED, ASSIGNED->IN_PROGRESS,
+    // IN_PROGRESS->DONE, DONE->RATED. components.md 5.1 writes the creation
+    // record too, so a RATED request has 5 records.
+    expect(records.length).toBe(5);
 
     // Chronological, non-decreasing timestamps.
     const times = records.map((r) => new Date(r.at).getTime());

@@ -13,7 +13,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
-const { seedVariant } = require('../support/fixtures');
+const { seedVariant, categoryId, userId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -41,7 +41,7 @@ describe('US-DASH-06 Narrow the numbers down', () => {
     const res = await request(app)
       .get(
         '/dashboard/metrics?from=2026-10-01&to=2026-10-07' +
-          `&category=technical&staff=${ACCOUNTS.housekeepingA.username}`
+          `&categoryId=${categoryId('technical')}&staffId=${userId('hkA')}`
       )
       .set('Authorization', bearer(mgr));
 
