@@ -64,11 +64,49 @@ jobs:
       # cannot decide the job. It writes the results to a file, and the checker
       # fails the job only for a failure that is not on ci/expected-failures.json,
       # or for a listed test that now passes (US-CICD-01 scenarios 1.2 to 1.4).
-      # --coverage writes a coverage report (V8, mapped to the TypeScript
-      # source through the dist source maps) to coverage/; the summary prints
-      # in the log and the full report is kept as an artifact below (D2).
-      - run: pnpm test --ci --coverage --json --outputFile=jest-results.json || true
+      - run: pnpm test --ci --json --outputFile=jest-results.json || true
       - run: node ci/check-expected-failures.js jest-results.json
+
+  # Code coverage (D2). Runs the suite with coverage in a SEPARATE job: V8
+  # coverage instrumentation slows execution and can perturb timing-sensitive
+  # tests, so it must not decide the pass/fail gate of the test job. This job
+  # only produces the coverage artifact and never fails the build (|| true).
+  coverage:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qrest
+          POSTGRES_PASSWORD: qrest
+          POSTGRES_DB: qrest_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qrest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://qrest:qrest@localhost:5432/qrest_test
+      QR_SECRET: test-qr-secret-do-not-use-in-production
+      JWT_SECRET: test-jwt-secret-do-not-use-in-production
+      PUBLIC_GUEST_BASE_URL: https://guest.qrest.test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm --filter @qrest/api prisma migrate deploy
+      - run: pnpm --filter @qrest/api db:seed
+      # V8 coverage, mapped to the TypeScript source through the dist source
+      # maps. A longer per-test timeout keeps slow-under-coverage tests (e.g. the
+      # QR PDF) from timing out; the run never gates the build.
+      - run: pnpm test --ci --coverage --testTimeout=30000 || true
       - name: Upload coverage report (D2)
         if: always()
         uses: actions/upload-artifact@v4

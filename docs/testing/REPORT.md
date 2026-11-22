@@ -105,14 +105,17 @@ US-* story of each; those are collected here and in §9._
 
 ## 5. Code coverage (D2)
 
-The CI `test` job runs the acceptance suite with coverage
-(`pnpm test --ci --coverage`). Coverage uses Jest's V8 provider, and because the
-API is built with source maps (`apps/api/tsconfig.json`, `sourceMap: true`), the
+A separate CI `coverage` job runs the acceptance suite with coverage
+(`pnpm test --ci --coverage`). It is kept apart from the gated `test` job on
+purpose: V8 coverage instrumentation slows execution and can perturb
+timing-sensitive tests, so it must not decide the pass/fail gate; the coverage
+job never fails the build. Coverage uses Jest's V8 provider, and because the API
+is built with source maps (`apps/api/tsconfig.json`, `sourceMap: true`), the
 figures are mapped back to the TypeScript source in `apps/api/src`, not to the
 compiled `dist`. Coverage is collected from the application code the acceptance
 tests exercise (`apps/api/dist/**/*.js` and the test bridges in `src/`).
 
-- A `text-summary` prints in the CI log, in the “Run pnpm test … --coverage” step.
+- A `text-summary` prints in the CI log of the `coverage` job.
 - The full report (`lcov`, HTML, `json-summary`) is written to `coverage/` and kept
   as the **`coverage-report`** artifact on every run (`.github/workflows/ci.yml`,
   `Upload coverage report (D2)`). Download it from the run’s Artifacts section and
