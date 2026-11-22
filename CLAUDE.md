@@ -118,7 +118,7 @@ The IDs in brackets are the requirements each task must meet.
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
      - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
 5. After the staging deployment (6.1 to 6.4), in parallel:
-   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright. SonarQube does not wait for staging: it runs in CI (PR #36); Abed writes its results in REPORT.md section 8. [D3, D5, D6, D7]
+   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright. SonarQube does not wait for staging: it runs in CI (PR #36); Abed writes its results in REPORT.md section 8. k6 against staging goes over the Groq free plan limits (see the Groq decision below); report which part of a run used the model and which the keyword rules. [D3, D5, D6, D7]
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
 6. Before the submission:
    - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
@@ -168,6 +168,20 @@ merged, the code still calls Gemini. Measured 2026-11-20/22 with real keys, outs
 - **Key.** The staging and production key is created by Güney and stored only in Fly.io
   secrets. No key in the repository, in CI or in a chat; without a key the API uses the
   keyword rules, so tests and local work need none.
+  Done 2026-11-23: Güney created the Groq account (free plan, no payment card) and the
+  staging key; it is kept outside the repository until the staging API exists, then goes
+  into Fly.io secrets. The production key is a separate key, so one can be revoked alone.
+- **Zero Data Retention is on** (Güney, 2026-11-23, Groq console, Settings > Data Controls).
+  Groq keeps no request or answer after processing it. The guest's description can hold
+  personal data (health, names), and Groq's sources disagree on the default retention, so
+  the setting removes the doubt. Cost: no batch or fine-tuning, which QRest does not use.
+  Design Report 6.1 cites this setting for the privacy trade-off.
+- **Free plan limits** (Groq rate-limits page, checked 2026-11-23): `openai/gpt-oss-20b`,
+  30 requests and 8,000 tokens per minute, 1,000 requests per day, counted per Groq
+  organization (staging and production share them). Normal use and the demo fit. A k6 run
+  (D3) goes over them: the extra requests get 429 and use the keyword rules, so the guest
+  still does not wait, but such a run measures the fallback, not the model; the report says so.
+  The 108-sample eval takes a few minutes because of the per-minute limit.
 
 ## 2. Repository layout and commands
 
