@@ -210,6 +210,11 @@ export function suggest(input: SuggestInput): Suggestion {
       category = parsed.category;
       priority = parsed.priority;
       source = 'LLM';
+      // Safety net (decision item 3): HIGH if the model OR the rules say HIGH.
+      // The model can under-rate an emergency, so a HIGH keyword still forces
+      // HIGH; the model's category and source are kept.
+      const byRules = classifyByRules(description, categories);
+      if (byRules.priority === 'HIGH') priority = 'HIGH';
     } else {
       const byRules = classifyByRules(description, categories);
       category = byRules.category;

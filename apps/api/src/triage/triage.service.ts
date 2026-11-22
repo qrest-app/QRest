@@ -123,7 +123,13 @@ export class TriageService {
     if (this.llm.isConfigured()) {
       const fromModel = await this.llm.classify(description, categories);
       if (fromModel) {
-        return { category: fromModel.category, priority: fromModel.priority, source: 'LLM' };
+        // Safety net (decision item 3): HIGH if the model OR the rules say HIGH.
+        // The model can under-rate an emergency (results vary even at
+        // temperature 0), so a HIGH keyword still forces HIGH. The model's
+        // category and source: 'LLM' are kept; only the priority is raised.
+        const byRules = rulesClassify(description, categories);
+        const priority = byRules.priority === 'HIGH' ? 'HIGH' : fromModel.priority;
+        return { category: fromModel.category, priority, source: 'LLM' };
       }
     }
     const fromRules = rulesClassify(description, categories);
