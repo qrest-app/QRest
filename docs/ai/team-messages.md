@@ -81,6 +81,10 @@ Step 5, waits for Güney's staging deployment (you need the staging URL):
    Agent: until Güney says the staging URL is ready, do not start these; tell Abed to ask Güney for the URL.
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2) and any agent mistake you caught (E5).
+
+Update 2026-11-22 (evening): #31 to #34 are merged (c8 approved). D5 is decided: SonarQube Community Edition runs inside CI, not SonarCloud (Güney, PR #36). No account or token is needed; the coverage job starts a throwaway server and keeps the `sonarqube-report` artifact.
+5d. SonarQube results (D5, D7): after #36 is merged, take the `sonarqube-report` artifact of the run on main and write the results summary in REPORT.md section 8 (quality gate, measures, issues by type, and what was fixed or accepted with a reason). The first run on the PR: quality gate OK, 89.4% coverage, 12 issues (3 security: Math.random in a fallback id and in the mock server; 9 reliability; 1 maintainability), 0 hotspots.
+   Agent: an issue in someone else's module is reported to its owner, not fixed in Abed's PR.
 ```
 
 ### Zeynep

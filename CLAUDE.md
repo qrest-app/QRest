@@ -76,7 +76,7 @@ requirements in the charter and the reports.
 | D2 | Code coverage | open | Abed | Coverage report in CI, kept as an artifact |
 | D3 | Performance tests | open | Abed | k6 against staging (D-RT-1, D-DASH-4, US-AI-04 limits) |
 | D4 | Security tests | open | Zeynep, Abed | Security and database tests; Semgrep and gitleaks results |
-| D5 | SonarQube | open | Abed, Güney | Analysis on the code, or a documented reason and replacement |
+| D5 | SonarQube | open | Abed, Güney | Decided 2026-11-22: SonarQube Community Edition in the CI `coverage` job (PR #36), report as the `sonarqube-report` artifact; results in REPORT.md section 8 |
 | D6 | Penetration tests | open | Abed | A pentest (for example OWASP ZAP) against staging, findings recorded |
 | D7 | Software Testing Report | open | Abed, everyone | `docs/testing/REPORT.md`; each owner writes the part for their module |
 | D8 | TDD evidence | open | Abed | Tests written before code (PR #2) and the expected-failures history |
@@ -118,7 +118,7 @@ The IDs in brackets are the requirements each task must meet.
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
      - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
 5. After the staging deployment (6.1 to 6.4), in parallel:
-   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright, and SonarQube if allowed. [D3, D5, D6, D7]
+   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright. SonarQube does not wait for staging: it runs in CI (PR #36); Abed writes its results in REPORT.md section 8. [D3, D5, D6, D7]
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
 6. Before the submission:
    - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
