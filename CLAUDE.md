@@ -33,7 +33,7 @@ order). Do not ask the group for approval; ask Güney.
 - Backend core, admin, dashboard and real-time: Nisanur (PR #13).
 - Guest app against mocks: Nehir (PR #12).
 - Staff, manager and admin screens against mocks: Azra (PR #11).
-- Test fixtures and per-test isolation: Abed (PR #9). AI triage: Abed (PR #10, open).
+- Test fixtures and per-test isolation: Abed (PR #9). AI triage: Abed (PR #10). Test field names: Abed (PR #14).
 
 ### Current tasks (step 3, from Issue #15)
 
@@ -41,7 +41,7 @@ Same number = in parallel. The software testing artifacts are due 2026-11-29.
 
 1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it.
 2. In parallel:
-   - **Abed:** finish PR #10; the test field-name PR (`score`, `status`, room as a string); code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; check whether SonarQube/SonarCloud may be used on this private repository.
+   - **Abed:** code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; check whether SonarQube/SonarCloud may be used on this private repository.
    - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed.
    - **Nisanur:** README sections on the architecture and the API.
    - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`.
