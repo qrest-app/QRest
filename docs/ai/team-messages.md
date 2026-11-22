@@ -58,6 +58,17 @@ Then:
    Agent: tell Abed to contact Nisanur (API), Zeynep (database), Nehir (guest app) and Azra (staff screens): "send me the cases your module must pass, with the US-* story of each".
 4. Security and database tests with Zeynep (D4): she writes them in tests/, you review. Agree with her first which files they go into.
 5. TDD evidence (D8): in the report, show that the acceptance tests were written before the code (PR #2, 2026-10-08) and how ci/expected-failures.json shrank from 150 to 14 (git history).
+5b. Fix the acceptance tests that fail because of the test, not the code (D1, D8). Do it after the report skeleton (task 1). Güney checked the CI log on 2026-11-22; 9 of the 14 entries on ci/expected-failures.json send old field names or contradict components.md:
+   - US-ADMIN-04 4.2: sends { rooms: [101, ...] }; the design is { roomNumbers: ["101", ...] } (strings).
+   - US-AUTH-05 5.2: sends role 'staff' and department; the design is STAFF and departmentId (found by Zeynep in PR #22).
+   - US-DASH-06 6.2: sends ?category=&staff=; the design is ?categoryId=&staffId= (ids).
+   - US-FORM-01 1.2: expects errors.category; the field is categoryId.
+   - US-FORM-03 3.1 and both 3.3 cases: send the form field category; the field is categoryId.
+   - US-LC-10 10.1: expects 4 history records; components.md 5.1 also writes the creation record (null to CREATED), so a RATED request has 5.
+   - reliability, two concurrent claims: uses the id 'req-hk-created', which does not exist (both answers are 404); create the request with the createRequest fixture.
+   Remove each test that turns green from the list in the same PR (node ci/check-expected-failures.js jest-results.json --write). Name the cause of each change in the PR; this is evidence for the TDD part of the report (D8).
+   Not yours unless Nisanur says so: US-AI-02 2.2 and 2.3 (Nisanur checks whether the backend or the test is wrong) and US-CICD-02 (Güney's deploy jobs).
+   Agent: if a test and components.md disagree in a way not listed here, stop and tell Abed to ask Güney (CLAUDE.md section 4).
 6. SonarQube (D5): check whether SonarQube/SonarCloud may be used on this private repository (license, plan). Write the result and a recommendation into the PR.
    Agent: when the check is done, tell Abed to contact Güney with the result; Güney decides.
 
