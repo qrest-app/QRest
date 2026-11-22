@@ -95,7 +95,7 @@ requirements in the charter and the reports.
 | P4 | Presentation: functional and non-functional tests | — | Abed, Zeynep | Results of D1 to D8 |
 | P5 | Presentation: smooth delivery | — | everyone | A rehearsal before the presentation |
 
-### Current tasks (step 3)
+### Plan of the code phase and current tasks
 
 The full task message for each person is in [docs/ai/team-messages.md](docs/ai/team-messages.md).
 Both files are changed on the branch `ai-usage` and reach `main` only through a pull request.
@@ -103,16 +103,20 @@ Both files are changed on the branch `ai-usage` and reach `main` only through a 
 Same number = in parallel. The software testing artifacts (D) are due 2026-11-29.
 The IDs in brackets are the requirements each task must meet.
 
-1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it. [B4, C1, C8, B6]
-2. In parallel:
-   - **Abed:** code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; check whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
-   - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
-   - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
-   - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-3. After the staging deployment, in parallel:
-   - **Abed:** k6 performance tests and a penetration test (for example OWASP ZAP) against staging. [D3, D6, D7]
+1. Done: Güney, skeleton and CI (5.1). Zeynep, schema, migration, seed (5.2).
+2. Done: Nisanur, backend core (5.3). Nehir, guest app against mocks (5.5). Azra, staff screens against mocks (5.6). Abed, triage (5.7) and test fixtures.
+3. Done: Nisanur, real-time (5.4).
+4. **Now**, in parallel:
+   - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
+   - **Güney:** staging deployment (7.1: Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+   - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
+     - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
+     - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
+     - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
+5. After the staging deployment (6.1 to 6.4), in parallel:
+   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright, and SonarQube if allowed. [D3, D5, D6, D7]
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
-4. Before the submission:
+6. Before the submission:
    - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
    - **Everyone:** presentation parts and a rehearsal. [P1 to P5]
 
