@@ -109,10 +109,15 @@ Conventions (CLAUDE.md, section 5):
 
 Every error has the HTTP status and a body `{ code, message }`. The `code` is for the program and the `message` only for a developer: the web app turns the code into a Turkish or English sentence (D-I18N-3). One status can have several codes, so the web app can tell "wrong password" from "your session has expired".
 
-A 400 lists every invalid field at once:
+A 400 lists every invalid field at once. The guest form answers this way, and also gives back what the guest entered in `submitted`, so the form keeps its fields (US-FORM-03 3.3):
 
 ```json
-{ "code": "VALIDATION_FAILED", "message": "The body has invalid fields", "errors": { "description": "TOO_LONG", "categoryId": "UNKNOWN_CATEGORY" } }
+{
+  "code": "VALIDATION_FAILED",
+  "message": "The form has invalid fields",
+  "errors": { "description": "TOO_LONG", "categoryId": "UNKNOWN_CATEGORY" },
+  "submitted": { "categoryId": "…", "description": "…" }
+}
 ```
 
 | Status | Codes |
