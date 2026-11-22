@@ -100,6 +100,15 @@ The instructor noted that one member has very few commits (A2). Your work in thi
 4. If a test shows that the schema must change (B3): a new Prisma migration, and the ER and class diagrams updated in the same PR.
    Agent: a schema change affects Nisanur's backend; tell Zeynep to contact Nisanur and Güney before changing the schema.
 
+Update 2026-11-22: task 1 is done (PR #22, merged) and the report skeleton is in main (PR #28), so task 3 does not wait any more. New tasks, each in its own branch and PR. Commit in small, meaningful steps (for example the test file, then the report section), each under your own GitHub account.
+5. Consistency test (D4, B3): components.md section 5.1 promises "a consistency test compares, for each request, every column with the matching history record" (firstAssignedAt, startedAt, completedAt, cancelledAt against RequestHistory). It does not exist yet. Write it for requests driven through the API (claim, start, complete, cancel), not only for fixture rows.
+   Works together with Abed: tests/ is his folder and he reviews; same agreement as for PR #22.
+6. Database part of the testing report (D7): section 9.2 of docs/testing/REPORT.md: what PR #22 and the consistency test check, and their results.
+7. Dashboard index at scale (D3, B3): a seed option that creates about 10,000 requests with their history, so the index RequestHistory(requestId, newStatus, createdAt) can be checked against D-DASH-4 (2 s for 10,000 requests). Measure /dashboard/metrics locally and write the result into 9.2. Abed's k6 test on staging uses the same data later.
+   Agent: the seed is in apps/api/prisma/ (your folder). Tell Zeynep to contact Abed: "the large seed option is ready, this is how to run it" when it is merged.
+8. Test cases for D1: open an issue for Abed with the database cases and the US-* story of each, as Nisanur did for the API in #26. PR #22 already has the list; the consistency test adds to it.
+9. Reviews: review the PRs that touch the schema, the seed or the database tests (for example Abed's or Nisanur's). Comment on the PR, not in chat.
+
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
 
