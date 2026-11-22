@@ -101,6 +101,20 @@ export function publicGuestBaseUrl(env: NodeJS.ProcessEnv = process.env): string
 }
 
 /**
+ * The one browser origin that may call the API from another origin (CORS).
+ *
+ * The web app (guest, staff, manager and admin screens) is one SPA served from
+ * Cloudflare Pages, a different origin from the API on Fly.io (deployment.puml),
+ * and from the Vite dev server (port 5173) in local work. The guest link in every
+ * QR code points at that same SPA, so its origin is the origin of
+ * PUBLIC_GUEST_BASE_URL: one setting per environment, no second list to keep in
+ * step with it.
+ */
+export function webOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  return new URL(publicGuestBaseUrl(env)).origin;
+}
+
+/**
  * Time zone of the hotel, an IANA name such as "Europe/Istanbul". Dashboard days
  * and hours are counted in it, never in the server's zone (D-DASH-3, US-DASH-02 2.2).
  * Default Europe/Istanbul: the hotel of this project is in Turkey. An unknown name

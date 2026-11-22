@@ -119,6 +119,7 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Environment secrets (from deployment.puml) | `QR_SECRET`, `JWT_SECRET`, `DATABASE_URL`, R2 keys (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`) and AI keys |
 | Environment settings (not secret) | `PUBLIC_GUEST_BASE_URL`: the address of the guest interface inside every QR code, `https://` in production (D-ADMIN-4); `HOTEL_TIME_ZONE`: IANA time zone of the hotel for dashboard days and hours, default `Europe/Istanbul` (D-DASH-3) |
 | Request header for logs | `X-Request-Id` |
+| Cross-origin calls (CORS) | The REST routes and the guest SSE stream allow one origin: the origin of `PUBLIC_GUEST_BASE_URL` (`webOrigin()` in `config.ts`), because the guest link and the staff screens are the same SPA on Cloudflare Pages, and `http://localhost:5173` outside production. No credentials (authentication is the `Authorization: Bearer` header). Socket.IO `/staff` sets no CORS: the web app uses the WebSocket transport only, and the handshake is checked by `auth.accessToken`. |
 
 ## 5. Design decisions
 
