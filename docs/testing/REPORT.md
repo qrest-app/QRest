@@ -100,8 +100,15 @@ and each scenario inside it is labelled with its Given/When/Then number, so a te
 directly to a requirement (F3, artifact traceability). The per-module cases are gathered
 from each module owner and summarised in [§9](#9-results-by-module).
 
-_The owner of each module provides the list of cases their module must pass, with the
-US-* story of each; those are collected here and in §9._
+Two levels of test meet this requirement. The **acceptance / integration** tests drive a
+story end to end through the HTTP API (most `US-*` files). The **unit** tests exercise a
+single function in isolation, with no database or network: the AI triage tests
+(`US-AI-01`, `US-AI-03`, `US-AI-04` scenarios 4.1–4.2, `US-AI-05`) call the pure functions
+in `src/triage.js` directly and are named after their stories (see [§9.5](#95-ai-triage)).
+
+_Each module owner provides the list of cases their module must pass, with the US-* story
+of each — including any further unit tests for logic worth testing in isolation. Those are
+collected here and in §9 as the owners fill their sections._
 
 ## 5. Code coverage (D2)
 
@@ -158,7 +165,36 @@ _To be written by Azra._
 
 ### 9.5 AI triage
 
-_To be written by Abed._
+The AI triage module (WBS 5.7) suggests a category, a priority and a least-busy assignee
+for a new request; it **never assigns the request itself** (D-3). It is covered by the
+`US-AI-*` tests, which are both the module's **unit tests** (they call the pure functions
+in `src/triage.js` directly, with no database or network) and its **integration tests**
+(through the API).
+
+| Story | Scenario(s) | What it checks | Kind |
+|---|---|---|---|
+| US-AI-01 | 1.1–1.4 | `suggest` returns a category + priority; `parseModelAnswer` rejects bad JSON / an unknown category | unit |
+| US-AI-03 | 3.1–3.3 | `suggestAssignee` picks the least-busy active staff in the right department, else null | unit |
+| US-AI-04 | 4.1–4.2 | `classifyByRules` keyword fallback: a match → `RULES`, no match → `NONE` | unit |
+| US-AI-04 | 4.3 | the guest confirmation returns within 5 s even when the AI path runs (D-AI-3) | integration |
+| US-AI-05 | 5.1 | only the description + category names reach the model — never the room, photo or guest id | unit |
+| US-AI-06 | 6.1 | `/triage/eval` reports category accuracy and HIGH-recall per language over ≥100 samples | integration |
+| US-AI-02 | 2.1–2.4 | the suggestion is applied without taking control (priority order, guest category kept, re-categorise, lower priority) | integration |
+
+All of these pass except US-AI-02 2.2/2.3, which are held for a backend check by Nisanur;
+each test was removed from `ci/expected-failures.json` as it turned green (PRs #10, #29).
+
+**Fallback and timing.** The module calls the LLM with a **3-second limit** (D-AI-3); on
+any timeout or error it falls back to the keyword rules, so the guest never waits.
+
+**Evaluation.** `/triage/eval` scores a labelled set of 108 samples (half Turkish, half
+English, `triage.eval-data.ts`) and reports category accuracy and HIGH-recall per
+language. The quality thresholds (US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall
+≥ 90%, D-AI-4) need a real, independently-labelled corpus and remain a `test.todo`.
+
+**Provider.** The provider is configured through `GEMINI_API_KEY` / `GEMINI_MODEL`, with
+the keyword rules as the safety net. A measured comparison of providers against the 3-second
+limit (D-AI-3) is under evaluation; the choice is Güney's and is tracked outside this report.
 
 ---
 
