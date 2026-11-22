@@ -1,0 +1,20 @@
+{
+  "all": true,
+  "include": [
+    "apps/api/dist/**/*.js",
+    "src/**/*.js"
+  ],
+  "exclude": [
+    "**/*.map",
+    "**/*.d.ts",
+    "apps/api/dist/main.js",
+    "**/node_modules/**"
+  ],
+  "reporter": [
+    "text-summary",
+    "lcov",
+    "html",
+    "json-summary"
+  ],
+  "reports-dir": "coverage"
+}

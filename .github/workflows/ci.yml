@@ -103,10 +103,12 @@ jobs:
       - run: pnpm -r build
       - run: pnpm --filter @qrest/api prisma migrate deploy
       - run: pnpm --filter @qrest/api db:seed
-      # V8 coverage, mapped to the TypeScript source through the dist source
-      # maps. A longer per-test timeout keeps slow-under-coverage tests (e.g. the
-      # QR PDF) from timing out; the run never gates the build.
-      - run: pnpm test --ci --coverage --testTimeout=30000 || true
+      # c8 records V8 coverage for the whole Node process (so it captures the
+      # NestJS app the tests load from apps/api/dist) and maps it back to the
+      # TypeScript source in apps/api/src through the dist source maps. Config in
+      # .c8rc.json. A longer per-test timeout keeps slow-under-coverage tests
+      # (e.g. the QR PDF) from timing out; the run never gates the build.
+      - run: pnpm exec c8 pnpm test --ci --testTimeout=30000 || true
       - name: Upload coverage report (D2)
         if: always()
         uses: actions/upload-artifact@v4
