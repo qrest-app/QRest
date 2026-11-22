@@ -125,10 +125,20 @@ so unexercised files count as 0%).
   open `coverage/index.html`.
 
 Because the suite is driven through the HTTP API, this is effectively **integration
-coverage** of the backend; a representative per-module summary is added here once the job
-has run on `main`. A first attempt used Jest's built-in V8 coverage, but it only
+coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but it only
 instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
 build — hence c8.
+
+Representative figures (CI run on `feat/ci-coverage`, 2026-11-22):
+
+| Metric | Coverage |
+|---|---|
+| Statements | 91.36% (4369 / 4782) |
+| Branches | 76.55% (467 / 610) |
+| Functions | 84.41% (195 / 231) |
+| Lines | 91.36% (4369 / 4782) |
+
+The per-module breakdown is in the HTML report (`coverage/index.html` in the artifact).
 
 > **New dependency:** this adds `c8@10.1.3` (dev-only, exact version), listed here for
 > Güney's approval (§6). If it is not approved, the fallback is the bridge-level Jest V8
