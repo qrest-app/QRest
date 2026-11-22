@@ -13,6 +13,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -24,7 +25,7 @@ describe('US-FORM-04 Submit and get a confirmation', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'housekeeping', description: 'Two extra towels' });
+      .send({ categoryId: categoryId('housekeeping'), description: 'Two extra towels' });
 
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('CREATED');
@@ -33,7 +34,7 @@ describe('US-FORM-04 Submit and get a confirmation', () => {
 
   test('Scenario 4.2: double submit (idempotency) -> exactly one request created', async () => {
     const token = makeValidToken(101);
-    const payload = { category: 'housekeeping', description: 'Towels', clientRequestId: 'tap-123' };
+    const payload = { categoryId: categoryId('housekeeping'), description: 'Towels', clientRequestId: 'tap-123' };
 
     const [r1, r2] = await Promise.all([
       request(app).post(`/g/${token}/requests`).send(payload),

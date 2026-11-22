@@ -1,0 +1,29 @@
+{
+  "name": "@qrest/web",
+  "version": "0.3.0",
+  "private": true,
+  "description": "QRest web app: guest interface, staff screens, manager dashboard, admin screens (components.md, section 1).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@qrest/shared": "workspace:*",
+    "@tanstack/react-query": "5.105.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router": "7.18.5",
+    "socket.io-client": "4.8.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
+  }
+}

@@ -14,6 +14,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { login, bearer, ACCOUNTS } = require('../support/helpers');
+const { createRequest, createStaff, departmentId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -27,10 +28,11 @@ async function asAdmin() {
 describe('US-ADMIN-02 Manage staff accounts', () => {
   test('Scenario 2.1: create a housekeeping account -> can log in', async () => {
     const admin = await asAdmin();
+    // CHANGED (Güney 7): role uppercase; department by id.
     const create = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin))
-      .send({ username: 'newhk', role: 'staff', department: 'housekeeping', password: 'pw1' });
+      .send({ username: 'newhk', role: 'STAFF', departmentId: departmentId('housekeeping'), password: 'pw1' });
     expect(create.status).toBe(201);
 
     const loginRes = await request(app)
@@ -41,38 +43,46 @@ describe('US-ADMIN-02 Manage staff accounts', () => {
 
   test('Scenario 2.2: duplicate username -> 409', async () => {
     const admin = await asAdmin();
+    // CHANGED (Güney 7): role uppercase; department by id.
     const res = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin))
-      .send({ username: ACCOUNTS.housekeepingA.username, role: 'staff', department: 'housekeeping', password: 'pw' });
+      .send({ username: ACCOUNTS.housekeepingA.username, role: 'STAFF', departmentId: departmentId('housekeeping'), password: 'pw' });
     expect(res.status).toBe(409);
   });
 
   test('Scenario 2.3: staff role with no department -> 400', async () => {
     const admin = await asAdmin();
+    // CHANGED (Güney 7): role uppercase.
     const res = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin))
-      .send({ username: 'nodept', role: 'staff', password: 'pw' });
+      .send({ username: 'nodept', role: 'STAFF', password: 'pw' });
     expect(res.status).toBe(400);
   });
 
   test('Scenario 2.4: deactivate an account with no open requests -> cannot log in', async () => {
     const admin = await asAdmin();
+    // CHANGED (Güney 1): the destructive test uses its OWN staff account, not a
+    // seed account, created directly through the fixtures with no open requests.
+    const tempPassword = 'pw-temp-24';
+    await createStaff('tempstaff24', { role: 'STAFF', department: 'housekeeping', password: tempPassword });
+
     const res = await request(app)
-      .post(`/admin/staff/${ACCOUNTS.housekeepingB.username}/deactivate`)
+      .post('/admin/staff/tempstaff24/deactivate')
       .set('Authorization', bearer(admin));
     expect(res.status).toBe(200);
 
     const loginRes = await request(app)
       .post('/auth/login')
-      .send({ username: ACCOUNTS.housekeepingB.username, password: ACCOUNTS.housekeepingB.password });
+      .send({ username: 'tempstaff24', password: tempPassword });
     expect(loginRes.status).toBe(401);
   });
 
   test('Scenario 2.5: deactivate while owning open requests -> 409 naming them (D-ADMIN-2)', async () => {
     const admin = await asAdmin();
-    // housekeepingA owns an ASSIGNED/IN_PROGRESS request in the seed.
+    // housekeepingA owns an open (ASSIGNED) request.
+    await createRequest({ status: 'ASSIGNED', assignee: 'hkA' });
     const res = await request(app)
       .post(`/admin/staff/${ACCOUNTS.housekeepingA.username}/deactivate`)
       .set('Authorization', bearer(admin));

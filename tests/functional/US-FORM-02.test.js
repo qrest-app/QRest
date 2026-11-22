@@ -12,6 +12,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { makeValidToken } = require('../support/helpers');
+const { categoryId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -24,7 +25,7 @@ describe('US-FORM-02 Describe what I need', () => {
     const description = 'The bathroom tap is leaking';
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'technical', description });
+      .send({ categoryId: categoryId('technical'), description });
 
     expect(res.status).toBe(201);
     expect(res.body.description).toBe(description);
@@ -38,7 +39,7 @@ describe('US-FORM-02 Describe what I need', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'technical', description });
+      .send({ categoryId: categoryId('technical'), description });
 
     expect(res.status).toBe(400);
     expect(res.body.errors && res.body.errors.description).toBeDefined();

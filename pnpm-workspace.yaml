@@ -1,0 +1,5 @@
+# pnpm workspace: the API, the web app and the shared types live in one repository
+# (charter, section 4; docs/design/arch/components.md, section 1).
+packages:
+  - apps/*
+  - packages/*

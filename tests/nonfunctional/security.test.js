@@ -26,6 +26,7 @@ const {
   bearer,
   ACCOUNTS,
 } = require('../support/helpers');
+const { categoryId, departmentId } = require('../support/fixtures');
 
 let app;
 beforeEach(() => {
@@ -78,7 +79,7 @@ describe('Security: secret and data exposure', () => {
     // Precondition: the endpoint actually resolves the room. Without this a
     // blank stub response would pass the "no secret" check vacuously.
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ room: 101 });
+    expect(res.body).toMatchObject({ room: '101' });
 
     const blob = JSON.stringify(res.body) + JSON.stringify(res.headers);
     expect(blob).not.toContain(TEST_QR_SECRET);
@@ -91,7 +92,7 @@ describe('Security: secret and data exposure', () => {
     const create = await request(app)
       .post('/admin/staff')
       .set('Authorization', bearer(admin.body && admin.body.accessToken))
-      .send({ username: 'sec-check', role: 'staff', department: 'housekeeping', password: 's3cret' });
+      .send({ username: 'sec-check', role: 'STAFF', departmentId: departmentId('housekeeping'), password: 's3cret' });
 
     // Precondition: the account is actually created and returned, otherwise a
     // blank stub body passes the "no secret" check vacuously.
@@ -109,9 +110,9 @@ describe('Security: input handling', () => {
     const token = makeValidToken(101);
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ room: 102, category: 'housekeeping', description: 'Towels' });
+      .send({ room: '102', categoryId: categoryId('housekeeping'), description: 'Towels' });
     expect(res.status).toBe(201);
-    expect(res.body.room).toBe(101);
+    expect(res.body.room).toBe('101');
   });
 
   test('a SQL/script-looking description is stored verbatim as text, not executed', async () => {
@@ -119,7 +120,7 @@ describe('Security: input handling', () => {
     const nasty = "'; DROP TABLE requests; -- <script>alert(1)</script>";
     const res = await request(app)
       .post(`/g/${token}/requests`)
-      .send({ category: 'housekeeping', description: nasty });
+      .send({ categoryId: categoryId('housekeeping'), description: nasty });
 
     expect(res.status).toBe(201);
     // Stored exactly as written (US-FORM-02 s2.1): proves it was treated as data.
@@ -130,7 +131,7 @@ describe('Security: input handling', () => {
     const tampered = tamperRoom(makeValidToken(101), 102);
     const res = await request(app)
       .post(`/g/${tampered}/requests`)
-      .send({ category: 'housekeeping', description: 'x' });
+      .send({ categoryId: categoryId('housekeeping'), description: 'x' });
     expect(res.status).toBe(401);
   });
 });

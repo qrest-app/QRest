@@ -30,7 +30,7 @@ describe('US-QR-01 Open the guest interface by scanning', () => {
     const res = await request(app).get(`/g/${token}/resolve`);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ room: 101 });
+    expect(res.body).toMatchObject({ room: '101' });
   });
 
   test('Scenario 1.2: room identifier changed -> HTTP 401', async () => {

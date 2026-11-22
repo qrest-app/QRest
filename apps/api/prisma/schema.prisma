@@ -1,0 +1,179 @@
+// Prisma schema of QRest.
+// Owner of the models: Zeynep (WBS 5.2). Source: docs/design/class/entities.puml.
+// The skeleton (WBS 5.1) holds only the generator and the datasource; the enums,
+// models and indexes are added by the database pull request.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+
+enum UserRole {
+  STAFF
+  MANAGER
+  ADMIN
+}
+
+enum RequestStatus {
+  CREATED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  RATED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ActorType {
+  GUEST
+  STAFF
+  MANAGER
+  ADMIN
+  SYSTEM
+}
+
+enum TriageSource {
+  LLM
+  RULES
+  NONE
+}
+
+
+
+model Department {
+  id         String     @id @default(uuid()) @db.Uuid
+  name       String     @unique
+  users      User[]
+  categories Category[]
+}
+
+model User {
+  id            String       @id @default(uuid()) @db.Uuid
+  username      String       @unique
+  passwordHash  String
+  role          UserRole
+  departmentId  String?      @db.Uuid
+  isActive      Boolean      @default(true)
+
+  department    Department?  @relation(fields: [departmentId], references: [id])
+  assignedRequests Request[] @relation("AssignedStaff")
+  suggestedRequests Request[] @relation("SuggestedStaff")
+  requestHistory RequestHistory[]
+  refreshTokens RefreshToken[]
+}
+
+model Room {
+  id          String    @id @default(uuid()) @db.Uuid
+  roomNumber  String    @unique
+  isActive    Boolean   @default(true)
+  requests    Request[]
+}
+
+
+
+
+model Category {
+  id               String   @id @default(uuid()) @db.Uuid
+  nameTR           String
+  nameEN           String
+  slaTargetMinutes Int
+  isActive         Boolean  @default(true)
+  departmentId     String   @db.Uuid
+
+  department       Department @relation(fields: [departmentId], references: [id])
+  requests         Request[]  @relation("ActualCategory")
+  suggestedRequests Request[] @relation("SuggestedCategory")
+}
+
+model Request {
+  id                  String          @id @default(uuid()) @db.Uuid
+  roomId              String          @db.Uuid
+  categoryId          String          @db.Uuid
+  assignedStaffId     String?         @db.Uuid
+  description         String
+  status              RequestStatus
+  priority            RequestPriority
+  slaTargetMinutes    Int
+  createdAt           DateTime        @default(now())
+  firstAssignedAt     DateTime?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  slaAlertedAt        DateTime?
+  imageObjectKey      String?
+  idempotencyKey      String?
+  suggestedCategoryId String?         @db.Uuid
+  suggestedStaffId    String?         @db.Uuid
+  suggestedPriority   RequestPriority?
+  triageSource        TriageSource
+
+  room                Room            @relation(fields: [roomId], references: [id])
+  category            Category        @relation("ActualCategory", fields: [categoryId], references: [id])
+  assignedStaff       User?           @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
+  suggestedCategory   Category?       @relation("SuggestedCategory", fields: [suggestedCategoryId], references: [id])
+  suggestedStaff      User?           @relation("SuggestedStaff", fields: [suggestedStaffId], references: [id])
+
+  history             RequestHistory[]
+  rating              Rating?
+
+  @@index([createdAt])
+  @@index([categoryId])
+  @@index([status])
+  @@unique([roomId, idempotencyKey])
+}
+
+
+
+
+model RequestHistory {
+  id                 String           @id @default(uuid()) @db.Uuid
+  requestId          String           @db.Uuid
+  actorUserId        String?          @db.Uuid
+  actorType          ActorType
+  oldStatus          RequestStatus?
+  newStatus          RequestStatus?
+  oldCategoryId      String?          @db.Uuid
+  newCategoryId      String?          @db.Uuid
+  oldAssignedStaffId String?          @db.Uuid
+  newAssignedStaffId String?          @db.Uuid
+  oldPriority        RequestPriority?
+  newPriority        RequestPriority?
+  createdAt          DateTime         @default(now())
+
+  request            Request          @relation(fields: [requestId], references: [id])
+  actor              User?            @relation(fields: [actorUserId], references: [id])
+
+  @@index([requestId, newStatus, createdAt])
+}
+
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  requestId String   @unique @db.Uuid
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  request   Request  @relation(fields: [requestId], references: [id])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id])
+}
