@@ -97,6 +97,9 @@ requirements in the charter and the reports.
 
 ### Current tasks (step 3)
 
+The full task message for each person is in [docs/ai/team-messages.md](docs/ai/team-messages.md).
+Both files are changed on the branch `ai-usage` and reach `main` only through a pull request.
+
 Same number = in parallel. The software testing artifacts (D) are due 2026-11-29.
 The IDs in brackets are the requirements each task must meet.
 
