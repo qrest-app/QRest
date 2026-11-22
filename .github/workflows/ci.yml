@@ -143,21 +143,28 @@ jobs:
           sq=http://localhost:9000
           pass="Qr1!$(openssl rand -hex 16)"
           echo "::add-mask::$pass"
-          curl -sf -u admin:admin -X POST "$sq/api/users/change_password" \
+          # Credentials go through a netrc file in the runner's temp folder, not the
+          # command line. The first login is the image's documented default admin.
+          netrc="$RUNNER_TEMP/sonarqube.netrc"
+          printf 'machine localhost login %s password %s\n' admin admin > "$netrc"
+          curl -sf --netrc-file "$netrc" -X POST "$sq/api/users/change_password" \
             --data-urlencode login=admin --data-urlencode previousPassword=admin \
             --data-urlencode "password=$pass"
-          token=$(curl -sf -u "admin:$pass" -X POST "$sq/api/user_tokens/generate" \
+          printf 'machine localhost login %s password %s\n' admin "$pass" > "$netrc"
+          token=$(curl -sf --netrc-file "$netrc" -X POST "$sq/api/user_tokens/generate" \
             --data-urlencode name=ci | jq -r .token)
+          rm -f "$netrc"
           echo "::add-mask::$token"
           docker run --rm --network host --user "$(id -u):$(id -g)" \
             -e SONAR_HOST_URL="$sq" -e SONAR_TOKEN="$token" \
             -e SONAR_USER_HOME="$PWD/.sonar" -e HOME="$PWD/.sonar" \
             -v "$PWD:$PWD" -w "$PWD" \
             sonarsource/sonar-scanner-cli:12.3.1.4302_8.3.1 \
-            -Dsonar.projectBaseDir="$PWD" -Dsonar.qualitygate.wait=true \
+            -Dsonar.projectBaseDir="$PWD" -Dsonar.working.directory="$PWD/.scannerwork" \
+            -Dsonar.qualitygate.wait=true \
             || echo "Quality gate not passed or scanner error; see the report."
           mkdir -p sonarqube-report
-          api() { curl -sf -u "$token:" "$sq/api/$1"; }
+          api() { curl -sf -H "Authorization: Bearer $token" "$sq/api/$1"; }
           api "qualitygates/project_status?projectKey=qrest" > sonarqube-report/quality-gate.json
           api "measures/component?component=qrest&metricKeys=ncloc,coverage,duplicated_lines_density,security_hotspots" > sonarqube-report/measures.json
           api "issues/search?components=qrest&resolved=false&ps=500" > sonarqube-report/issues.json
