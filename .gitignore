@@ -5,3 +5,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Coverage reports (generated in CI, kept as an artifact)
+coverage/

@@ -45,7 +45,24 @@
     "setupFilesAfterEnv": [
       "<rootDir>/tests/support/setup-db.js"
     ],
-    "verbose": true
+    "verbose": true,
+    "coverageProvider": "v8",
+    "coverageDirectory": "<rootDir>/coverage",
+    "coverageReporters": [
+      "text-summary",
+      "lcov",
+      "html",
+      "json-summary"
+    ],
+    "collectCoverageFrom": [
+      "apps/api/dist/**/*.js",
+      "src/**/*.js"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "\\.map$",
+      "<rootDir>/apps/api/dist/main.js"
+    ]
   },
   "packageManager": "pnpm@10.34.9",
   "pnpm": {

@@ -105,9 +105,22 @@ US-* story of each; those are collected here and in §9._
 
 ## 5. Code coverage (D2)
 
-_To be written by Abed once coverage runs in CI._ The CI test job runs Jest with
-`--coverage`; the coverage report is kept as a run artifact. This section records the
-coverage figures and how to read the artifact.
+The CI `test` job runs the acceptance suite with coverage
+(`pnpm test --ci --coverage`). Coverage uses Jest's V8 provider, and because the
+API is built with source maps (`apps/api/tsconfig.json`, `sourceMap: true`), the
+figures are mapped back to the TypeScript source in `apps/api/src`, not to the
+compiled `dist`. Coverage is collected from the application code the acceptance
+tests exercise (`apps/api/dist/**/*.js` and the test bridges in `src/`).
+
+- A `text-summary` prints in the CI log, in the “Run pnpm test … --coverage” step.
+- The full report (`lcov`, HTML, `json-summary`) is written to `coverage/` and kept
+  as the **`coverage-report`** artifact on every run (`.github/workflows/ci.yml`,
+  `Upload coverage report (D2)`). Download it from the run’s Artifacts section and
+  open `coverage/index.html`.
+
+Because the suite is driven through the HTTP API, this is effectively integration
+coverage of the backend. The figures per run are read from the artifact; a
+representative summary is added here once the job has run on `main`.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 

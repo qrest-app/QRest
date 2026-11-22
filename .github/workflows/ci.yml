@@ -64,8 +64,18 @@ jobs:
       # cannot decide the job. It writes the results to a file, and the checker
       # fails the job only for a failure that is not on ci/expected-failures.json,
       # or for a listed test that now passes (US-CICD-01 scenarios 1.2 to 1.4).
-      - run: pnpm test --ci --json --outputFile=jest-results.json || true
+      # --coverage writes a coverage report (V8, mapped to the TypeScript
+      # source through the dist source maps) to coverage/; the summary prints
+      # in the log and the full report is kept as an artifact below (D2).
+      - run: pnpm test --ci --coverage --json --outputFile=jest-results.json || true
       - run: node ci/check-expected-failures.js jest-results.json
+      - name: Upload coverage report (D2)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: error
 
   secret-scan:
     runs-on: ubuntu-latest
