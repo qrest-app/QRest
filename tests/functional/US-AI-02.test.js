@@ -67,7 +67,9 @@ describe('US-AI-02 Use the suggestion without losing control', () => {
     const history = await request(app)
       .get(`/requests/${reqId}/history`)
       .set('Authorization', bearer(mgr));
-    const rec = (history.body.records || []).find((r) => r.type === 'CATEGORY_CHANGE');
+    // History records have no `type` field (components.md); a category change
+    // is identified by its newCategoryId.
+    const rec = (history.body.records || []).find((r) => r.newCategoryId === categoryId('technical'));
     expect(rec).toBeDefined();
   });
 
