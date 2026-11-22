@@ -1,0 +1,166 @@
+# Software Testing Report
+
+| | |
+|---|---|
+| Course | CMPE 331 Software Engineering Concepts, Fall 2026-2027 |
+| Project | QRest |
+| Team | Güney Tepeli, Nisanur Kaptan, Nehir Artut, Azra Bilgili, Zeynep Nil Aksoylu, Abed Bikbachi |
+| Repository | https://github.com/Guney-Tepeli/QRest |
+| Branch | `docs/testing-report` |
+| Date | 22.11.2026 |
+
+This report gathers the software testing artifacts of QRest (Issue #15, items D1–D8).
+It does not repeat the tests; each section summarises one kind of testing and links
+to the files in the repository. It is the shared deliverable for D7: the sections
+in [§9 Results by module](#9-results-by-module) are written by each module's owner.
+
+> **Status: skeleton.** This file sets the structure and fills the parts that do
+> not depend on the staging deployment (test strategy, TDD evidence, the current
+> test inventory). Sections marked _“to be written by <name>”_ are filled by their
+> owner in their own pull request once this skeleton is merged. The performance,
+> penetration and end-to-end sections are filled in step 5, after staging is live.
+
+## 1. Introduction
+
+QRest is a web application for hotel service requests: a guest scans the QR code in
+the room and creates a request in the browser, with no app and no login; staff see
+it in real time; managers see a dashboard. The full description is in the
+[Project Charter](../CHARTER.MD); the architecture is in
+[`docs/design/arch/components.md`](../design/arch/components.md).
+
+Testing follows the project's test-first approach: the acceptance tests were written
+before the code and act as the executable acceptance criteria (§2). This report
+records what is tested, with which tools, and the results per module.
+
+### What this deliverable contains
+
+| Artifact | Location | Owner |
+|---|---|---|
+| Acceptance / functional tests, one file per user story | [`tests/functional/`](../../tests/functional), [`tests/frontend/`](../../tests/frontend) | Abed |
+| Non-functional tests: security, reliability, database | [`tests/nonfunctional/`](../../tests/nonfunctional) | Abed, Zeynep (database) |
+| Load test scripts (k6) | [`tests/load/`](../../tests/load) | Abed |
+| Fixtures and per-test database isolation | [`tests/support/`](../../tests/support) | Abed |
+| Expected-failures list and its checker | [`ci/`](../../ci) | Güney, Abed |
+| This report | `docs/testing/REPORT.md` | Abed (skeleton); each owner for §9 |
+
+### Summary in numbers
+
+| | |
+|---|---|
+| User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
+| Non-functional test files | 2 Jest (`security`, `reliability`) + database tests (PR #22) |
+| Load scripts (k6) | 3 |
+| Tests still failing by design (`ci/expected-failures.json`) | 14, down from 150 at the start of the code phase |
+
+## 2. Test strategy and TDD evidence (D8)
+
+QRest was built test-first. The full acceptance suite — one test file per user story,
+written as Given/When/Then scenarios — was committed **before** the implementation, in
+**PR #2 (merged 2026-10-08)**, where every test failed "by design" against empty stubs.
+
+The `ci/expected-failures.json` list is the mechanism that keeps this honest: CI fails
+if a test that is **not** on the list fails, **and** if a test **on** the list now
+passes. So as each feature lands, its tests must be removed from the list in the same
+pull request (`node ci/check-expected-failures.js jest-results.json --write`). The list
+is therefore a running record of TDD progress.
+
+| Milestone | Tests still failing by design | Evidence |
+|---|---|---|
+| PR #2 — acceptance suite before code | 150 | PR #2 (2026-10-08) |
+| After schema, backend core, triage, fixtures, field-name fixes | 14 | PRs #8, #9, #10, #13, #14, #22 |
+
+The shrink from 150 to 14 is visible in the git history of `ci/expected-failures.json`.
+The remaining 14 are tracked in §2.1 and are being closed under Issue #15 task 5b.
+
+### 2.1 Remaining expected failures
+
+_To be completed as the list is reduced._ Of the 14 remaining entries, several fail
+because the **test** uses an old field name or an outdated expectation rather than
+because the **code** is wrong; these are corrected (the test is brought in line with
+the design contract in [CLAUDE.md §5](../../CLAUDE.md)) and removed from the list, with
+the cause of each change recorded in the pull request. The rest wait on features still
+in progress (e.g. the CI/CD deploy jobs).
+
+## 3. Test types and coverage of the requirements
+
+| ID | Test type | Tooling | Status | Section |
+|---|---|---|---|---|
+| D1 | Unit tests tied to user stories | Jest | In progress | [§4](#4-unit-tests-tied-to-user-stories-d1) |
+| D2 | Code coverage | Jest `--coverage`, CI artifact | In progress | [§5](#5-code-coverage-d2) |
+| D3 | Performance tests | k6 against staging | Step 5 | [§6](#6-performance-tests-d3) |
+| D4 | Security and database tests | Jest, Semgrep, gitleaks | In progress | [§7](#7-security-and-database-tests-d4) |
+| D5 | Static analysis | Semgrep (CI); SonarQube/SonarCloud (pending) | In progress | [§8](#8-static-analysis-d5) |
+| D6 | Penetration tests | OWASP ZAP against staging | Step 5 | [§6](#6-performance-tests-d3) |
+| D8 | TDD evidence | expected-failures history | Done | [§2](#2-test-strategy-and-tdd-evidence-d8) |
+
+## 4. Unit tests tied to user stories (D1)
+
+Every acceptance test file is named after the user story it checks (`US-<area>-<n>`),
+and each scenario inside it is labelled with its Given/When/Then number, so a test maps
+directly to a requirement (F3, artifact traceability). The per-module cases are gathered
+from each module owner and summarised in [§9](#9-results-by-module).
+
+_The owner of each module provides the list of cases their module must pass, with the
+US-* story of each; those are collected here and in §9._
+
+## 5. Code coverage (D2)
+
+_To be written by Abed once coverage runs in CI._ The CI test job runs Jest with
+`--coverage`; the coverage report is kept as a run artifact. This section records the
+coverage figures and how to read the artifact.
+
+## 6. Performance tests (D3) and penetration tests (D6)
+
+_To be written by Abed in step 5, after staging is live._ Performance: k6 scripts in
+[`tests/load/`](../../tests/load) run against the staging URL, checking the latency
+limits from the design decisions (D-RT-1, D-DASH-4, US-AI-04). Penetration: an OWASP ZAP
+scan against staging, with the findings recorded here.
+
+## 7. Security and database tests (D4)
+
+The security and database tests live in [`tests/nonfunctional/`](../../tests/nonfunctional):
+`security.test.js` and the database/constraint tests added in PR #22. They check, at both
+the database layer (Prisma constraints) and the API layer (status code and row count),
+that unique constraints hold, request creation is idempotent, passwords are stored as
+Argon2id hashes, and no password, hash or server secret appears in any response. Static
+secret scanning (gitleaks) and SAST (Semgrep) run on every pull request.
+
+_The database-specific results are written by Zeynep in [§9.2](#92-database); the auth
+and secret results by Abed._
+
+## 8. Static analysis (D5)
+
+Semgrep (SAST) and gitleaks (secret scanning) run on every pull request in CI and must
+be green to merge. _Whether SonarQube/SonarCloud can be used on this private repository
+(licence/plan) is being checked; the result and a recommendation go here, then Güney
+decides._
+
+## 9. Results by module
+
+Each module owner writes the results for their module: what their tests check, the
+US-* stories covered, and the outcome. Fill your subsection in your own pull request.
+
+### 9.1 API
+
+_To be written by Nisanur._
+
+### 9.2 Database
+
+_To be written by Zeynep (after this skeleton is merged)._
+
+### 9.3 Guest app
+
+_To be written by Nehir._
+
+### 9.4 Staff and admin screens
+
+_To be written by Azra._
+
+### 9.5 AI triage
+
+_To be written by Abed._
+
+---
+
+_Issue #15: D7 (this report), D8 (§2, TDD evidence). Generated with the help of an AI
+coding agent (Claude Code); the author reviewed and edited the content (E2, E4)._
