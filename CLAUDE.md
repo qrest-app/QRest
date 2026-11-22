@@ -35,19 +35,85 @@ order). Do not ask the group for approval; ask Güney.
 - Staff, manager and admin screens against mocks: Azra (PR #11).
 - Test fixtures and per-test isolation: Abed (PR #9). AI triage: Abed (PR #10). Test field names: Abed (PR #14).
 
-### Current tasks (step 3, from Issue #15)
+### Rule for every task: meet all of the instructor's requirements
 
-Same number = in parallel. The software testing artifacts are due 2026-11-29.
+Every task must meet **all** of the instructor's requirements that touch it, not
+only the open ones. That means every item of the checklist in Issue #15, whether
+it is ticked, marked "Partial" or marked "Missing" (a ticked item must stay true,
+and the instructor's note next to it must be answered, for example "one member
+has very few commits"), the points of the final presentation, and the course
+requirements in the charter and the reports.
 
-1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it.
+- Each task names the Issue #15 items it touches (the IDs in the table below)
+  and the evidence it produces (file, PR or commit).
+- A task is done only when those items can be shown with that evidence. The pull
+  request links `#15` and lists the item IDs.
+- No item may be left without an owner. If a task would break an item that is
+  already met (for example a secret in the code, a diagram that no longer
+  matches the code, a change without a pull request), it is not done.
+
+### Instructor's requirements (Issue #15) and who keeps each one
+
+| ID | Requirement | Review | Owner | What is required |
+|---|---|---|---|---|
+| A1 | Project charter | ticked | Güney | Charter stays current; changes are dated in it |
+| A2 | Team of 6, all contributing | ticked, "one member has very few commits" | everyone | Each person commits and opens PRs for their own work under their own linked GitHub account; Zeynep's work is in her own PRs |
+| B1 | Web app with backend and frontend | ticked | Nehir, Azra, Nisanur | The web app runs against the real API, not only against mocks |
+| B2 | Service-based design, APIs | ticked | Nisanur | API documented (README); routes match components.md |
+| B3 | Database | ticked | Zeynep | Every schema change is a migration; schema matches the diagrams |
+| B4 | Cloud hosting | missing | Güney | Staging and production running (Fly.io, Neon, Cloudflare Pages, R2) |
+| B5 | Authentication and authorization | ticked | Nisanur, Abed | Auth and role tests green |
+| B6 | No committed secrets | ticked | everyone | Secrets only in Fly.io and GitHub secrets; gitleaks green |
+| C1 | Deployment pipeline | partial | Güney | CI plus deploy jobs: staging on merge, production on a tag |
+| C2 | Explicit branching approach | partial, answered | everyone | README rules followed: branch, PR, review, no direct push to main |
+| C3 | Versioning approach | partial, answered | Güney | A tag and release for each delivered milestone |
+| C4 | Pull requests used | partial, answered | everyone | Every change reaches main through a PR |
+| C5 | Code reviews | partial, answered | everyone | Every PR has a review with comments before merge |
+| C6 | Deliverables via PRs | partial, answered | everyone | Reports and code are delivered through PRs |
+| C7 | Clean repo for submission | partial | Güney | Before the zip: merged branches deleted, no stray files |
+| C8 | README | partial | Nisanur, Güney | Architecture and API (Nisanur); live link and deployment (Güney) |
+| D1 | Unit tests related to requirements | open | Abed, module owners | Unit tests named after the user stories they check |
+| D2 | Code coverage | open | Abed | Coverage report in CI, kept as an artifact |
+| D3 | Performance tests | open | Abed | k6 against staging (D-RT-1, D-DASH-4, US-AI-04 limits) |
+| D4 | Security tests | open | Zeynep, Abed | Security and database tests; Semgrep and gitleaks results |
+| D5 | SonarQube | open | Abed, Güney | Analysis on the code, or a documented reason and replacement |
+| D6 | Penetration tests | open | Abed | A pentest (for example OWASP ZAP) against staging, findings recorded |
+| D7 | Software Testing Report | open | Abed, everyone | `docs/testing/REPORT.md`; each owner writes the part for their module |
+| D8 | TDD evidence | open | Abed | Tests written before code (PR #2) and the expected-failures history |
+| E1 | AI tooling in the repo | missing, answered | Güney | This file, kept current |
+| E2 | AI beyond autocomplete | partial | everyone | Each PR says how the agent was used (design, code, tests, review) |
+| E3 | AI pipeline documented | partial | Güney | A document of the AI workflow with examples from the PRs |
+| E4 | AI contribution traceable | ticked | everyone | AI attribution lines or a PR note on every AI-assisted change |
+| E5 | Serious AI mistakes caught | ticked | everyone | Each AI mistake a person caught is noted in the PR |
+| F1 | Diagrams in PlantUML or Mermaid | ticked | everyone | A change in code updates its diagram in the same PR |
+| F2 | Reports are Markdown in the repo | ticked | everyone | All reports in `docs/` |
+| F3 | Artifact traceability | ticked | everyone | Story IDs (US-*) and decision IDs (D-*) in code, tests and PRs |
+| G1 | Code zip on learn.bilgi | open | Güney | Zip of the final tag of main |
+| P1 | Presentation: walkthrough of use cases | — | Nehir, Azra | Demo on the deployed app |
+| P2 | Presentation: project workflow | — | Güney | Branches, PRs, reviews, CI, AI workflow |
+| P3 | Presentation: architecture and design decisions | — | Nisanur, Zeynep | Modules, real-time, data model, key decisions |
+| P4 | Presentation: functional and non-functional tests | — | Abed, Zeynep | Results of D1 to D8 |
+| P5 | Presentation: smooth delivery | — | everyone | A rehearsal before the presentation |
+
+### Current tasks (step 3)
+
+Same number = in parallel. The software testing artifacts (D) are due 2026-11-29.
+The IDs in brackets are the requirements each task must meet.
+
+1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it. [B4, C1, C8, B6]
 2. In parallel:
-   - **Abed:** code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; check whether SonarQube/SonarCloud may be used on this private repository.
-   - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed.
-   - **Nisanur:** README sections on the architecture and the API.
-   - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`.
+   - **Abed:** code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; check whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
+   - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
+   - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
+   - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
 3. After the staging deployment, in parallel:
-   - **Abed:** k6 performance tests and a penetration test (for example OWASP ZAP) against staging.
-   - **Güney:** the AI pipeline document.
+   - **Abed:** k6 performance tests and a penetration test (for example OWASP ZAP) against staging. [D3, D6, D7]
+   - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
+4. Before the submission:
+   - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
+   - **Everyone:** presentation parts and a rehearsal. [P1 to P5]
+
+Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
 
 ## 2. Repository layout and commands
 
