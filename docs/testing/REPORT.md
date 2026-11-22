@@ -105,9 +105,44 @@ US-* story of each; those are collected here and in §9._
 
 ## 5. Code coverage (D2)
 
-_To be written by Abed once coverage runs in CI._ The CI test job runs Jest with
-`--coverage`; the coverage report is kept as a run artifact. This section records the
-coverage figures and how to read the artifact.
+A separate CI `coverage` job runs the acceptance suite under **c8**
+(`pnpm exec c8 pnpm test`). It is kept apart from the gated `test` job on purpose:
+coverage instrumentation slows execution and can perturb timing-sensitive tests, so it
+must not decide the pass/fail gate; the coverage job never fails the build.
+
+c8 records `NODE_V8_COVERAGE` for the **whole Node process**, so it captures the NestJS
+application the tests load as separately compiled JavaScript from `apps/api/dist` (through
+`src/app.js`) — which Jest's own V8 provider did not attribute. Because the API is built
+with source maps (`apps/api/tsconfig.json`, `sourceMap: true`), c8 maps the figures back
+to the TypeScript source in `apps/api/src`, not to the compiled `dist`. The include/exclude
+globs are in `.c8rc.json` (`apps/api/dist/**/*.js` and the `src/` bridges, with `all: true`
+so unexercised files count as 0%).
+
+- A `text-summary` prints in the CI log of the `coverage` job.
+- The full report (`lcov`, HTML, `json-summary`) is written to `coverage/` and kept
+  as the **`coverage-report`** artifact on every run (`.github/workflows/ci.yml`,
+  `Upload coverage report (D2)`). Download it from the run’s Artifacts section and
+  open `coverage/index.html`.
+
+Because the suite is driven through the HTTP API, this is effectively **integration
+coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but it only
+instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
+build — hence c8.
+
+Representative figures (CI run on `feat/ci-coverage`, 2026-11-22):
+
+| Metric | Coverage |
+|---|---|
+| Statements | 91.36% (4369 / 4782) |
+| Branches | 76.55% (467 / 610) |
+| Functions | 84.41% (195 / 231) |
+| Lines | 91.36% (4369 / 4782) |
+
+The per-module breakdown is in the HTML report (`coverage/index.html` in the artifact).
+
+> **New dependency:** this adds `c8@10.1.3` (dev-only, exact version), listed here for
+> Güney's approval (§6). If it is not approved, the fallback is the bridge-level Jest V8
+> report or self-hosting coverage another way.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
