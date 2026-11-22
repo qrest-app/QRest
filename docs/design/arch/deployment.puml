@@ -50,7 +50,7 @@ cloud "Upstash" {
 
 cloud "GitHub" {
   node "Repository\nmain, pull requests, tags" as Repo
-  node "GitHub Actions\ntests, CodeQL, secret scan,\nmigrate, deploy" as Actions
+  node "GitHub Actions\ntests, Semgrep, secret scan,\nmigrate, deploy" as Actions
   node "GitHub Secrets\ndeploy tokens and\nper-environment values" as Secrets
 }
 

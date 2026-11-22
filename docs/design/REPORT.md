@@ -164,7 +164,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | A guest acts only for the own room (US-QR-01, US-QR-02) | Room token signed with HMAC; the room is read only from the token, never from the request body (D-QR-1, D-QR-2) | QR access guard in front of every `/g/:qrToken` route | `US-QR-*` tests |
 | The next guest cannot read the previous guest's requests (D-QR-3) | Finished requests are hidden from guests after 24 hours, using the status history | Guest read endpoints | `US-QR-02` scenario 2.3 test |
 | Secrets never leave the server (US-QR-04, US-CICD-05) | Keys are environment variables injected from GitHub Secrets and Fly.io secrets; the application refuses to start without them in production | Deployment, application start-up | Secret scan in the pipeline (planned); `US-CICD-05` test |
-| Known vulnerabilities are found early | Static analysis on every pull request | GitHub Actions | CodeQL (charter); SonarQube and penetration tests in the testing phase |
+| Known vulnerabilities are found early | Static analysis on every pull request | GitHub Actions | Semgrep (`p/typescript`, `p/nodejs`; replaces the charter's CodeQL, whose terms do not allow it on a private repository without GitHub Advanced Security); SonarQube and penetration tests in the testing phase |
 
 ### 5.2 Privacy
 
@@ -227,7 +227,7 @@ These tools are added when the testing phase starts; they run in the pipeline ne
 | Load and latency | k6 | D-RT-1 (2 s, 50 clients), D-DASH-4 (2 s, 10k), US-AI-04 (5 s) in `tests/load/` |
 | End-to-end and accessibility | Playwright + axe-core | guest and staff flows; WCAG AA (US-A11Y-05) |
 | Static code quality | SonarQube | code smells, duplication, coverage and security hotspots, as a pull-request gate |
-| Static security (SAST) | CodeQL (charter) | known vulnerability patterns on every pull request |
+| Static security (SAST) | Semgrep (replaces the charter's CodeQL, see 5.1) | known vulnerability patterns on every pull request |
 | Dependency vulnerabilities | npm audit + Dependabot | known-vulnerable packages |
 | Secret scanning | gitleaks | keys or tokens committed by mistake (the "secret scan (planned)" of 5.1) |
 | Dynamic security (DAST) | OWASP ZAP against staging | injection, auth and header checks on the running app |
