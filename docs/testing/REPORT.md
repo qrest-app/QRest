@@ -165,10 +165,45 @@ and secret results by Abed._
 
 ## 8. Static analysis (D5)
 
-Semgrep (SAST) and gitleaks (secret scanning) run on every pull request in CI and must
-be green to merge. _Whether SonarQube/SonarCloud can be used on this private repository
-(licence/plan) is being checked; the result and a recommendation go here, then Güney
-decides._
+Two static-analysis tools already run on **every pull request** in CI and must be green
+to merge (`.github/workflows/ci.yml`): **Semgrep** (SAST, source scanning for insecure
+patterns) and **gitleaks** (secret scanning over the whole history). Together they cover
+the "analysis on the code" requirement today.
+
+### SonarQube / SonarCloud feasibility on this private repository
+
+The question for D5 was whether SonarQube/SonarCloud can be used on QRest, which is a
+**private** GitHub repository.
+
+- **SonarQube Cloud (SonarCloud) Free plan _does_ cover private projects**, up to
+  **50,000 lines of code per organization**, with main-branch analysis and pull-request
+  analysis when the PR targets the main branch, up to **5 organization members**, and a
+  GitHub binding (DevOps platform integration). (SonarSource, _subscription plans_,
+  checked 2026-11-22.)
+- **QRest fits the size limit.** The repository is about **15,500 lines** of source
+  (`apps/api/src` ≈ 4.7k, `apps/web/src` ≈ 6.3k, `tests` ≈ 4.2k, `packages/shared` and
+  `src` the rest) — well under the 50k cap.
+- **The 5-member cap is not a blocker.** The Free plan allows **5 organization members**
+  and the team has **6**, but only the two D5 owners (**Güney and Abed**) need to be
+  SonarCloud members to run and read the analysis; the rest of the team sees the results
+  through the PR decoration on GitHub, so the cap is not reached. Branch analysis on the
+  Free plan is limited to the main branch plus PRs that target it — which matches our
+  workflow (all PRs target `main`).
+- **Self-hosting is the fallback.** SonarQube **Community Edition** is free and can run
+  as a container in CI if the cloud plan is unsuitable, at the cost of more setup and a
+  longer pipeline.
+
+**Recommendation.** SonarCloud's Free plan is feasible for QRest and needs no self-host:
+bind the repo through the SonarCloud GitHub app and add a SonarCloud analysis step to CI,
+with the project token kept as a GitHub secret (never committed, §6). Use **CI-based
+analysis** (not SonarCloud's Automatic Analysis) so the step can import the `lcov`
+coverage report produced by the coverage job (#31); that puts the coverage figures of §5
+into SonarCloud as well. If the token or the third-party review of the code is a problem,
+keep **Semgrep + gitleaks** as the documented SAST/secret replacement (they already
+satisfy D4/D5 in CI) or run SonarQube Community Edition in CI. Sending the code to
+SonarSource is a third-party decision, so **Güney decides** (D5 owner with Abed) and, if
+yes, provides the SonarCloud organization and token; the CI step and a results summary are
+then added here.
 
 ## 9. Results by module
 
