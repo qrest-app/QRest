@@ -61,9 +61,9 @@ requirements in the charter and the reports.
 | B1 | Web app with backend and frontend | ticked | Nehir, Azra, Nisanur | The web app runs against the real API, not only against mocks |
 | B2 | Service-based design, APIs | ticked | Nisanur | API documented (README); routes match components.md |
 | B3 | Database | ticked | Zeynep | Every schema change is a migration; schema matches the diagrams |
-| B4 | Cloud hosting | missing | Güney | Staging and production running (Fly.io, Neon, Cloudflare Pages, R2) |
+| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Cloudflare Pages, R2) |
 | B5 | Authentication and authorization | ticked | Nisanur, Abed | Auth and role tests green |
-| B6 | No committed secrets | ticked | everyone | Secrets only in Fly.io and GitHub secrets; gitleaks green |
+| B6 | No committed secrets | ticked | everyone | Secrets only in Render and GitHub secrets; gitleaks green |
 | C1 | Deployment pipeline | partial | Güney | CI plus deploy jobs: staging on merge, production on a tag |
 | C2 | Explicit branching approach | partial, answered | everyone | README rules followed: branch, PR, review, no direct push to main |
 | C3 | Versioning approach | partial, answered | Güney | A tag and release for each delivered milestone |
@@ -108,7 +108,7 @@ The IDs in brackets are the requirements each task must meet.
 3. Done: Nisanur, real-time (5.4).
 4. **Now**, in parallel:
    - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-   - **Güney:** staging deployment (7.1: Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+   - **Güney:** staging deployment (7.1: Render API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
      Decided 2026-11-22: the staging web app uses the fixed Cloudflare Pages branch alias
      `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
      API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
@@ -121,12 +121,33 @@ The IDs in brackets are the requirements each task must meet.
      - Environments: no GitHub Environments (they need GitHub Pro on a private repository),
        so GitHub secrets carry the environment in the name (`..._STAGING`, `..._PRODUCTION`).
        Two Neon projects, `qrest-staging` and `qrest-production`, share no data (US-CICD-05).
-     - CI tools for deployment are approved (section 6): `superfly/flyctl-actions/setup-flyctl`,
-       `wrangler` for Cloudflare Pages, and a Node base image for the API Dockerfile, each
-       pinned to an exact version at least two weeks old.
-     - Postponed: whether the API runs on Fly.io. New Fly.io accounts have no free tier (about
-       2 USD per machine per month), which conflicts with D-CICD-6. Until it is decided, the
-       Dockerfile and the Pages deployment are prepared; the API deploy job waits.
+     - CI tools for deployment are approved (section 6): `wrangler` for Cloudflare Pages and a
+       Node base image for the API Dockerfile, each pinned to an exact version at least two
+       weeks old. The Render deploy uses `curl` against Render's API; no new tool.
+     - API host is Render, not Fly.io. New Fly.io accounts have no free tier (about 2 USD per
+       machine per month), which conflicts with D-CICD-6. Render's free web service needs no
+       payment card. Two services, `qrest-api-staging` and `qrest-api-production`, built from
+       the same Dockerfile, region Frankfurt. What the free plan means (render.com/docs/free
+       and /docs/deploys, checked 2026-11-23), and how QRest handles it:
+       - It sleeps after 15 minutes without traffic and needs about a minute to wake. Before a
+         k6 or ZAP run and before the demo, call `/health` until it answers; the report states
+         that latencies are measured on a warm instance.
+       - 750 free instance hours per workspace per month, shared by both services. Sleeping
+         services use none; do not keep both awake all month with a pinger.
+       - No pre-deploy command on the free plan, so migrations do not run in Render: the CI
+         deploy job runs `prisma migrate deploy` against the environment's database first, then
+         starts the deploy. A failed migration stops the job before the new code goes live.
+         Migrations must stay backward compatible with the running version.
+       - Ephemeral disk and one instance only: photos go to R2 (already required in
+         production); Socket.IO runs on one instance, which the design already assumes.
+       - Deploy: Auto-Deploy off on both services. The CI job triggers the deploy through the
+         Render API with the commit it tested (staging on merge to main, production on a `v*`
+         tag), so production gets exactly the tagged commit. Health check path `/health`.
+       - Secrets: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`
+         in GitHub secrets; the API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`,
+         R2, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`) only in each Render service's environment.
+         The Render API key reaches the whole workspace, so it lives only in GitHub secrets.
+       Code not written yet (Güney, branch `feat/deploy-staging`).
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
@@ -179,12 +200,12 @@ merged, the code still calls Gemini. Measured 2026-11-20/22 with real keys, outs
   update Design Report section 6.1 (decision, reason, and the privacy trade-off rewritten
   for Groq's own data terms, checked at the source) and decision 4 of its table, and the
   AI provider row of `components.md`, in the same pull request (section 8).
-- **Key.** The staging and production key is created by Güney and stored only in Fly.io
+- **Key.** The staging and production key is created by Güney and stored only in Render
   secrets. No key in the repository, in CI or in a chat; without a key the API uses the
   keyword rules, so tests and local work need none.
   Done 2026-11-23: Güney created the Groq account (free plan, no payment card) and
   two keys, one for staging and one for production, so one can be revoked alone. They are
-  kept outside the repository until the API apps exist, then go into Fly.io secrets.
+  kept outside the repository until the API services exist, then go into Render secrets.
 - **Zero Data Retention is on** (Güney, 2026-11-23, Groq console, Settings > Data Controls).
   Groq keeps no request or answer after processing it. The guest's description can hold
   personal data (health, names), and Groq's sources disagree on the default retention, so
@@ -301,7 +322,7 @@ variable is unset (CORS, PR #23).
 
 - No new package without Güney's approval. Pin exact versions (no `^`), each at
   least two weeks old, and list it in the PR description.
-- Never commit a secret. Real values live in Fly.io secrets and GitHub secrets;
+- Never commit a secret. Real values live in Render secrets and GitHub secrets;
   `.env.example` files list the names with empty or test values. CI uses
   test-only values. gitleaks checks every pull request.
 
