@@ -189,4 +189,6 @@ Set these as CI does. Without `DATABASE_URL` the health and logging tests fail o
 
 CI runs [Semgrep](https://semgrep.dev) with the `p/typescript` and `p/nodejs` rule packs on every pull request; a finding fails the job, and the report is kept as the `semgrep-sarif` artifact of the run. The charter names CodeQL, but the CodeQL terms allow free use only on open-source code (and for academic research); on a private repository it needs GitHub Advanced Security. Semgrep's rules may be used for internal purposes on private code. If the repository becomes public, CodeQL can be added next to it.
 
+The `coverage` job also runs [SonarQube Community Edition](https://www.sonarsource.com/open-source-editions/sonarqube-community-edition/) (Issue #15 D5) on a throwaway server inside the CI run, with the c8 coverage report; the code does not leave the runner. The quality gate, measures, issues and security hotspots are kept as the `sonarqube-report` artifact. Settings are in `sonar-project.properties`; results are summarised in `docs/testing/REPORT.md` section 8.
+
 Run it locally: `pip install semgrep==1.183.0`, then `semgrep scan --config p/typescript --config p/nodejs --metrics=off --error apps packages src ci`.
