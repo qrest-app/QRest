@@ -1,16 +1,7 @@
 [
-  "functional/US-ADMIN-04.test.js | US-ADMIN-04 Print room QR codes Scenario 4.2: PDF for several rooms -> 200 application/pdf",
   "functional/US-AI-02.test.js | US-AI-02 Use the suggestion without losing control Scenario 2.2: guest category kept; flagged when AI suggests another",
   "functional/US-AI-02.test.js | US-AI-02 Use the suggestion without losing control Scenario 2.3: manager re-categorises a CREATED request; history records it (D-AI-5)",
-  "functional/US-AUTH-05.test.js | US-AUTH-05 Keep passwords safe Scenario 5.2: no API response that contains a user includes a password or hash",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.1: a push to main triggers a deployment to staging",
   "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.2: the deployment job depends on the test job",
-  "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.3: a version tag triggers a deployment to production (D-CICD-2)",
-  "functional/US-DASH-06.test.js | US-DASH-06 Narrow the numbers down Scenario 6.2: filters combine with AND",
-  "functional/US-FORM-01.test.js | US-FORM-01 Choose a category Scenario 1.2: no category chosen -> 400, no request created",
-  "functional/US-FORM-03.test.js | US-FORM-03 Attach a photo Scenario 3.1: a 2MB JPEG is accepted and the request is created",
-  "functional/US-FORM-03.test.js | US-FORM-03 Attach a photo Scenario 3.3: a PDF -> 400, no request, fields preserved",
-  "functional/US-FORM-03.test.js | US-FORM-03 Attach a photo Scenario 3.3: an image over 5MB -> 400, no request, fields preserved",
-  "functional/US-LC-10.test.js | US-LC-10 Keep a history of every status change Scenario 10.1: four records after creation, chronological, fully populated",
-  "nonfunctional/reliability.test.js | Reliability: no duplicate work under races two concurrent claims leave exactly one owner (one 200, one 409)"
+  "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.3: a version tag triggers a deployment to production (D-CICD-2)"
 ]
