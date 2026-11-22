@@ -1,7 +1,8 @@
+
 ' Use case:       Follow the request status live
 ' Actors:         Guest, none
-' User stories:   US-RT-04
-' Precondition:   The guest has a valid room QR token and a request in that room.
+' User stories:   US-RT-04, US-RT-05
+' Precondition:   The guest has opened a room QR link and has a request in that room.
 ' Postcondition:  The guest sees status updates for that room's request.
 ' Entities:       Room, Request
 ' State changes:  none
@@ -17,25 +18,34 @@ start
 
 |QRest|
 :Resolve the room from the QR token;
-:Open the guest status stream;
-:Read the current Request.status;
-|Guest|
-:See the current status;
-
-repeat
+if (Is the token valid and does the room exist?) then (no)
+  :Reject the token with HTTP 401;
+  note left: US-RT-05, scenario 5.2
+  |Guest|
+  :See that the room link is invalid;
+  stop
+else (yes)
   |QRest|
-  :Wait for status changes;
-  if (Does Request.roomId match the QR token's Room.id?) then (no)
+  :Open the guest status stream;
+  :Read the current Request.status;
+
+  |Guest|
+  :See the current status;
+  repeat
     |QRest|
-    :Do not send an event for another room's request;
-    note left: US-RT-04, scenario 4.2
-  else (yes)
-    |QRest|
-    :Send the new status to the guest stream within 2 seconds;
-    note right: US-RT-04, scenario 4.1
-    |Guest|
-    :See the updated status;
-  endif
-repeat while (Does the guest keep the status view open?) is (yes)
+    :Wait for status changes;
+    if (Does Request.roomId match the QR token's Room.id?) then (no)
+      |QRest|
+      :Do not send an event for another room's request;
+      note left: US-RT-04, scenario 4.2
+    else (yes)
+      |QRest|
+      :Send the new status to the guest stream within 2 seconds;
+      note right: US-RT-04, scenario 4.1
+      |Guest|
+      :See the updated status;
+    endif
+  repeat while (Does the guest keep the status view open?) is (yes)
+endif
 
 @enduml
