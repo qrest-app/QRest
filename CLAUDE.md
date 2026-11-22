@@ -19,9 +19,9 @@ order). Do not ask the group for approval; ask Güney.
 | Person | Role (charter) | Owns (WBS, docs/plan/wbs.md) |
 |---|---|---|
 | Güney Tepeli | Project manager, DevOps | 5.1 skeleton and CI, 7.1 deployment, this file |
-| Nisanur Kaptan | Backend (core and real-time API) | 5.3 backend core, admin and dashboard backend, 5.4 real-time |
+| Nisanur Kaptan | Backend (core and real-time API), team contact | 5.3 backend core, admin and dashboard backend, 5.4 real-time; tracks Issue #15 and ticks its boxes |
 | Zeynep Nil Aksoylu | Database and analytics | 5.2 Prisma schema, migrations, seed |
-| Nehir Artut | Frontend (guest app), team contact | 5.5 guest app (`apps/web/src/guest/`); tracks Issue #15 and ticks its boxes |
+| Nehir Artut | Frontend (guest app) | 5.5 guest app (`apps/web/src/guest/`) |
 | Azra Bilgili | Frontend (staff and admin dashboard) | 5.6 staff, manager and admin screens (`apps/web/src/staff/`) |
 | Abed Bikbachi | AI, QA and testing | 5.7 AI triage, all tests (`tests/`), 6.1 to 6.4 test runs |
 
