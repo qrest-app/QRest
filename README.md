@@ -14,6 +14,25 @@ QR-based hotel service requests. Design: [docs/design/REPORT.md](docs/design/REP
 | `src/app.js` | `createApp()` for the tests; returns the Nest app from `apps/api` |
 | `ci/` | The expected-failures list and its checker (D-CICD-1) |
 
+## Branches and pull requests
+
+- `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. (GitHub enforces branch protection on a private repository only with GitHub Pro, so for now the rule is kept by the team and checked in review.)
+- Work happens on short-lived branches named `feat/<topic>`, `fix/<topic>`, `test/<topic>` or `docs/<topic>`, created from `main`.
+- A pull request describes what changed, which tests turned green, every new package, and links the review issue it fixes (`#15`).
+- After the merge the branch is deleted.
+- The full rules for the team and for AI coding agents are in [CLAUDE.md](CLAUDE.md).
+
+## Versions
+
+Semantic versioning, one version for the whole repository (the `version` field of every `package.json`). `GET /health` reports it (or `APP_VERSION` when the deployment sets it).
+
+- Each delivered milestone on `main` gets an annotated tag `vMAJOR.MINOR.PATCH` and a GitHub release.
+- Until the final submission the major version is 0: a new milestone raises MINOR, a fix after a delivery raises PATCH. The final submission is `v1.0.0`.
+
+| Tag | Milestone |
+|---|---|
+| `v0.3.0` | Requirements, analysis and design delivered; backend, real-time, guest and staff apps against the design, CI with tests, secret scan and Semgrep |
+
 ## Run it
 
 Needs Node.js 22 or newer and pnpm 10 (`corepack enable` or `npm i -g pnpm@10`).

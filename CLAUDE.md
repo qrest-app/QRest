@@ -28,6 +28,7 @@ order). Do not ask the group for approval; ask Güney.
 ### Done (code phase, step 2)
 
 - Skeleton, CI (tests with the expected-failures list, gitleaks, Semgrep): Güney.
+- Code merged into `main`, versioning and tag `v0.3.0`, merged branches deleted: Güney.
 - Schema, migration, seed: Zeynep (PR #8).
 - Backend core, admin, dashboard and real-time: Nisanur (PR #13).
 - Guest app against mocks: Nehir (PR #12).
@@ -38,16 +39,15 @@ order). Do not ask the group for approval; ask Güney.
 
 Same number = in parallel. The software testing artifacts are due 2026-11-29.
 
-1. **Güney:** merge `feat/skeleton` into `main` through a PR (`#15` in its description); protect `main`; delete merged branches.
-2. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it.
-3. In parallel:
+1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it.
+2. In parallel:
    - **Abed:** finish PR #10; the test field-name PR (`score`, `status`, room as a string); code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; check whether SonarQube/SonarCloud may be used on this private repository.
    - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed.
    - **Nisanur:** README sections on the architecture and the API.
    - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`.
-4. After the staging deployment, in parallel:
+3. After the staging deployment, in parallel:
    - **Abed:** k6 performance tests and a penetration test (for example OWASP ZAP) against staging.
-   - **Güney:** versioning (semantic version tags) and the AI pipeline document.
+   - **Güney:** the AI pipeline document.
 
 ## 2. Repository layout and commands
 
@@ -80,8 +80,10 @@ outside the repository downloads another Prisma version. Never run
 ## 3. Branches, pull requests and reviews
 
 - `main` holds what is delivered. Nobody commits to `main` directly.
-- Work happens on `feat/<topic>` (or `fix/`, `docs/`, `test/`) branches.
-  Until `feat/skeleton` is merged into `main`, pull requests go into `feat/skeleton`.
+- Work happens on `feat/<topic>` (or `fix/`, `docs/`, `test/`) branches created
+  from `main`, and pull requests go into `main`.
+- Versions: semantic versioning, one version in every `package.json`; each
+  delivered milestone gets a tag `vX.Y.Z` (README, "Versions").
 - One pull request per piece of work. Its description says what changed, which
   tests turned green, every new package, any place where the code follows a test
   instead of the design, and `#15` when it fixes a review item.

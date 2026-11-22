@@ -1,6 +1,6 @@
 {
   "name": "@qrest/api",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "QRest API: NestJS, REST + Socket.IO + SSE (docs/design/arch/components.md, section 2).",
   "main": "dist/main.js",

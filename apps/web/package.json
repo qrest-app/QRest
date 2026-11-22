@@ -1,6 +1,6 @@
 {
   "name": "@qrest/web",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "QRest web app: guest interface, staff screens, manager dashboard, admin screens (components.md, section 1).",
   "type": "module",
