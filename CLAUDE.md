@@ -113,6 +113,20 @@ The IDs in brackets are the requirements each task must meet.
      `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
      API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
      domain replaces it later. Per-commit preview URLs are not used for staging.
+     Decided 2026-11-23 (Güney):
+     - Seed passwords: the seed's fixed demo passwords (`pw-admin` and the rest) stay only
+       for local and CI runs. On staging the seed reads the passwords from a secret
+       (`SEED_PASSWORD`); production gets no demo data, only an admin account created from
+       secrets. Zeynep changes the seed (her task 10).
+     - Environments: no GitHub Environments (they need GitHub Pro on a private repository),
+       so GitHub secrets carry the environment in the name (`..._STAGING`, `..._PRODUCTION`).
+       Two Neon projects, `qrest-staging` and `qrest-production`, share no data (US-CICD-05).
+     - CI tools for deployment are approved (section 6): `superfly/flyctl-actions/setup-flyctl`,
+       `wrangler` for Cloudflare Pages, and a Node base image for the API Dockerfile, each
+       pinned to an exact version at least two weeks old.
+     - Postponed: whether the API runs on Fly.io. New Fly.io accounts have no free tier (about
+       2 USD per machine per month), which conflicts with D-CICD-6. Until it is decided, the
+       Dockerfile and the Pages deployment are prepared; the API deploy job waits.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]

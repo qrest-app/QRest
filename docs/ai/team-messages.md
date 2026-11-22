@@ -119,6 +119,10 @@ Update 2026-11-22: task 1 is done (PR #22, merged) and the report skeleton is in
 9. Reviews: review the PRs that touch the schema, the seed or the database tests (for example Abed's or Nisanur's). Comment on the PR, not in chat.
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
+
+Update 2026-11-23:
+10. Seed passwords for staging (B5, B6, D6): the seed writes fixed passwords (pw-admin, pw-mgr, ...) that anyone who reads the repository knows, and staging is on the internet. Keep them for local and CI runs. When SEED_PASSWORD is set, use it for every seeded account instead. Add a production mode with no demo data that creates only one admin account from ADMIN_USERNAME and ADMIN_PASSWORD. Put the variable names (empty) in apps/api/.env.example, and write the change in REPORT.md section 9.2.
+   Agent: the tests and CI use the fixed passwords; with SEED_PASSWORD unset nothing may change for them. Never put a real password in the repository or in chat. Güney sets the values in the hosting secrets.
 ```
 
 ### Nisanur
