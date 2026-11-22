@@ -105,6 +105,10 @@ Conventions (CLAUDE.md, section 5):
 - Answers carry the id and a readable key side by side: `categoryId` and `category` (the English name), `assignedStaffId` and `assignee` (the username).
 - Creating a request with the same idempotency key twice from the same room gives one request: 201 the first time, 200 with the same request after that.
 
+### Calling it from a browser (CORS)
+
+The web app and the API run on different origins (Cloudflare Pages and Fly.io; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
+
 ### Errors
 
 Every error has the HTTP status and a body `{ code, message }`. The `code` is for the program and the `message` only for a developer: the web app turns the code into a Turkish or English sentence (D-I18N-3). One status can have several codes, so the web app can tell "wrong password" from "your session has expired".
@@ -168,12 +172,18 @@ pnpm --filter @qrest/web dev
 Most acceptance tests fail until their feature is built. CI does not use Jest's exit code: `ci/check-expected-failures.js` fails the job only for a failure that is not on `ci/expected-failures.json`, or for a listed test that now passes. When your feature makes tests pass, remove them from the list in the same pull request:
 
 ```bash
+# The same test-only values as .github/workflows/ci.yml; never real secrets.
+export DATABASE_URL="postgresql://$(whoami)@localhost:5432/qrest_dev"
+export QR_SECRET=test-qr-secret-do-not-use-in-production
+export JWT_SECRET=test-jwt-secret-do-not-use-in-production
+export PUBLIC_GUEST_BASE_URL=https://guest.qrest.test
+
 pnpm test --json --outputFile=jest-results.json
 node ci/check-expected-failures.js jest-results.json          # what changed
 node ci/check-expected-failures.js jest-results.json --write  # rewrite the list, then review the diff
 ```
 
-Run it with `DATABASE_URL` set, as CI does; otherwise the health and logging tests fail locally only because there is no database.
+Set these as CI does. Without `DATABASE_URL` the health and logging tests fail only because there is no database. Without `QR_SECRET` and `JWT_SECRET` the API signs with a random key of its own, the tests sign their QR tokens with the test key, and the guest tests fail with 401.
 
 ## Static analysis
 
