@@ -2,11 +2,11 @@
 
 Owner: Nisanur
 
-This file fixes the names of the parts of QRest. Every architecture, class and sequence diagram uses exactly these names, and the code will use them as class and folder names. **One name per thing:** if a name here is wrong, change it here first and tell the group; do not use a second name in a diagram.
+This file fixes the names of the parts of QRest. Every architecture, class and sequence diagram uses exactly these names, and the code uses them as class and folder names. **One name per thing:** if a name here is wrong, change it here first and tell the group; do not use a second name in a diagram.
 
 Sources: charter section 4 (stack), [deployment.puml](deployment.puml) (Güney), `docs/requirements/*.md` (user stories and design decisions), [../../analysis/data/er-diagram.puml](../../analysis/data/er-diagram.puml) (entity and field names), `src/app.js` (the routes the tests already call).
 
-The code does not exist yet. This file describes the planned implementation.
+Written before the code (design phase) and kept in step with it since the code phase (PR #13): the code in `apps/api` implements the names, routes and rules below. A change in one is made in the other in the same pull request.
 
 ## 1. Components
 
@@ -40,7 +40,7 @@ Each row is one NestJS module in `apps/api/src/<module>/`. Class names are exact
 | **StorageModule** | Stores and reads photos in the R2 bucket. Has no routes: the photo routes are in RequestsModule, where the access rule is checked. | `StorageService` (`putPhoto`, `getPhoto`) | none | US-FORM-03 |
 | **HealthModule** | Says whether the API and the database work. | `HealthController` | `GET /health` | US-CICD-02, 03 |
 
-**Two new routes.** `GET /requests/:id/photo` and `GET /g/:qrToken/requests/:id/photo` are not in `src/app.js` yet. D-FORM-2 needs an endpoint that checks the login or the room token before it returns a photo, and the create response already has a `photoUrl` (test `US-FORM-03`). They are added to `src/app.js` together with the code.
+**Two routes beyond the first test list.** `GET /requests/:id/photo` and `GET /g/:qrToken/requests/:id/photo` were not among the routes the tests called. D-FORM-2 needs an endpoint that checks the login or the room token before it returns a photo, and the create response has a `photoUrl` (test `US-FORM-03`). Both are implemented, in `StaffRequestsController` and `GuestRequestsController`.
 
 ### 2.1 Which class uses which
 
