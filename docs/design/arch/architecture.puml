@@ -1,0 +1,99 @@
+' Component diagram: the parts of QRest and the interfaces between them.
+' Source: components.md (names), Project Charter section 4 (stack),
+'         backend-realtime.md section 1 (two real-time channels).
+' Owner: Nisanur
+'
+' Planned implementation; the code does not exist yet. Where each part runs
+' is in deployment.puml. Module dependencies inside the API are in
+' ../class/backend-services.puml.
+
+@startuml
+!pragma layout smetana
+title QRest - Components and interfaces
+skinparam componentStyle uml2
+
+actor "Guest" as Guest
+actor "Staff, Manager, Admin" as Staff
+
+package "apps/web - Web app (React SPA)" as Web {
+  component "Guest interface\n/g/:qrToken" as GuestUi
+  component "Staff screens" as StaffUi
+  component "Manager dashboard" as DashUi
+  component "Admin screens" as AdminUi
+}
+
+interface "REST\nHTTPS JSON" as Rest
+interface "SSE" as Sse
+interface "Socket.IO" as Ws
+
+package "apps/api - API (NestJS)" as Api {
+  component "AuthModule" as AuthM
+  component "QrAccessModule" as QrM
+  component "AdminModule" as AdmM
+  component "DashboardModule" as DashM
+  component "RequestsModule" as ReqM
+  component "HealthModule" as HeaM
+  component "RealtimeModule" as RtM
+  component "TriageModule" as TriM
+  component "StorageModule" as StoM
+  component "PrismaModule" as PriM
+}
+
+component "packages/shared\nShared package" as Shared
+
+database "PostgreSQL\n(Neon)" as Db
+storage "R2 bucket\n(private)" as R2
+cloud "AI provider" as Llm
+database "Redis\nprepared, not active" as Redis
+
+Guest --> GuestUi
+Staff --> StaffUi
+Staff --> DashUi
+Staff --> AdminUi
+
+GuestUi --> Rest : /g/:qrToken/...\nno login
+StaffUi --> Rest : Bearer accessToken
+DashUi --> Rest : Bearer accessToken
+AdminUi --> Rest : Bearer accessToken
+GuestUi --> Sse : /g/:qrToken/stream\nrequest.updated
+StaffUi --> Ws : WSS /staff\nrequest.created,\nrequest.updated
+DashUi --> Ws : sla.breached
+
+Rest -- AuthM
+Rest -- QrM
+Rest -- AdmM
+Rest -- DashM
+Rest -- ReqM
+Rest -- HeaM
+Rest -- TriM
+Sse -- RtM
+Ws -- RtM
+
+ReqM --> TriM : suggest
+ReqM --> StoM : photos
+StoM -[hidden]right- PriM
+ReqM --> RtM : publish events
+DashM --> ReqM : SlaService
+AdmM --> QrM : QrTokenService
+AdmM --> AuthM : PasswordService, revokeAll
+ReqM --> QrM : QrTokenGuard
+RtM --> QrM : QrTokenGuard
+
+PriM -down-> Db : SQL via Prisma, TLS
+StoM -down-> R2 : S3 API, HTTPS
+TriM -down-> Llm : HTTPS JSON, 3 s limit\ndescription + category names
+RtM .down.> Redis : Socket.IO adapter\n(more than one instance)
+
+Web ..> Shared : import at build time
+Api ..> Shared : import at build time
+
+
+legend bottom
+  Solid arrow: used in this version. Dashed arrow: build-time import, or prepared and not active.
+  Events only announce a change; every change goes through REST (D-RT-4).
+  JwtAuthGuard and RolesGuard (AuthModule) run before every route without @Public();
+  QrTokenGuard (QrAccessModule) runs before every /g/:qrToken route.
+  Every module that reads or stores data uses PrismaModule; those arrows are left out.
+endlegend
+
+@enduml

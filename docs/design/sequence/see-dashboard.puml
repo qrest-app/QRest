@@ -1,0 +1,143 @@
+' Use case:          See the dashboard
+' Actors:            Manager (an admin takes the same steps); secondary actors: none
+' User stories:      US-DASH-01, US-DASH-02, US-DASH-03, US-DASH-04, US-DASH-05, US-DASH-06, US-DASH-07
+' Behavioral model:  ../../analysis/behavior/see-dashboard.puml
+' Participants:      Web app, JwtAuthGuard, RolesGuard, DashboardController, DashboardService, SlaService, PostgreSQL
+' Owner:             Azra
+'
+' Time metrics come from RequestHistory, the source of truth
+' (components.md 5.1). The aggregates are computed in PostgreSQL, not in
+' the API, except the SLA breach rate (see below; components.md 2,
+' DashboardModule). Dates are days in the hotel's local time (D-DASH-3).
+' The breach rule is SlaService.isBreached, the same method the live alert
+' uses (components.md 5.2), so the rate and the alerts never disagree.
+' It runs in the API over the matching rows, so the rule exists in one place.
+' An average over no rows is null and is returned as "no data" (D-DASH-2).
+
+@startuml
+title QRest - See the dashboard
+autonumber
+hide footbox
+
+actor "Manager" as Actor
+participant "Web app" as Web
+participant "JwtAuthGuard" as Jwt
+participant "RolesGuard" as Roles
+participant "DashboardController" as Ctrl
+participant "DashboardService" as Svc
+participant "SlaService" as Sla
+database "PostgreSQL" as Db
+
+Actor -> Web : open the dashboard, optional date range,\ncategory and staff member
+Web -> Jwt : GET /dashboard/metrics?from&to&category&staff\nAuthorization: Bearer accessToken
+
+alt access token missing, expired or forged
+  Jwt --> Web : 401
+  note right of Jwt : US-AUTH-04, 4.1
+  Web --> Actor : go to the login page
+else valid access token
+  Jwt -> Roles : AuthUser (sub, role, departmentId)
+  alt role is STAFF (@Roles(MANAGER, ADMIN))
+    Roles --> Web : 403
+    note right of Roles : US-DASH-07, 7.1
+    Web --> Actor : no permission
+  else MANAGER or ADMIN
+    Roles -> Ctrl : metrics(filter)
+    Ctrl -> Ctrl : check the filter (from and to are dates)
+
+    alt to is before from
+      Ctrl --> Web : 400
+      note right of Ctrl : US-DASH-06, 6.4
+      Web --> Actor : invalid date range
+    else valid filter
+      Ctrl -> Svc : metrics(filter)
+      Svc -> Svc : fill the defaults: last 7 days,\nall categories, all staff
+      note right of Svc : US-DASH-06, 6.5: appliedFilters\n{ rangeDays 7, category all, staff all }
+      Svc -> Svc : range = from 00:00 to the end of the day "to",\nin hotel local time; now = server time (read once)
+      Svc -> Db : count Request where createdAt in range\nand categoryId = id of the chosen Category (if given)\nand assignedStaffId = id of the chosen User (if given)
+      note right of Db
+        US-DASH-06, 6.1: both ends included.
+        US-DASH-06, 6.2: every metric below uses
+        only the Requests that match all filters.
+        Staff filter = the owner (assignedStaffId). After DONE
+        it is the person who completed the request, so it agrees
+        with US-DASH-04 4.2; open requests also match, which
+        the SLA breach rate needs.
+      end note
+      Db --> Svc : totalRequests
+
+      alt totalRequests = 0
+        Svc --> Ctrl : counts 0, every average null
+        Ctrl --> Web : 200 { totalRequests: 0,\nfirstResponseMinutes: "no data", ... }
+        note right of Svc : US-DASH-06, 6.3; D-DASH-2:\n"no data", not 0
+        Web --> Actor : zero counts, "no data" averages
+      else at least one Request matches
+        Svc -> Db : avg(first RequestHistory where newStatus = ASSIGNED\n.createdAt - Request.createdAt);\navg(RequestHistory where newStatus = DONE\n.createdAt - Request.createdAt);\nmatching Requests, status <> CANCELLED
+        Db --> Svc : firstResponseMinutes, resolutionMinutes (or null)
+        note right of Svc
+          US-DASH-01, 1.1: 2, 4, 6 -> 4; 10, 20, 30 -> 20.
+          US-DASH-01, 1.2: a CREATED request has no ASSIGNED
+          or DONE record; cancelled requests are excluded.
+          US-LC-10, 10.2: the first ASSIGNED record counts.
+        end note
+
+        Svc -> Db : count matching Requests group by categoryId;\ncount group by hour of createdAt in hotel local time\n(cancelled Requests included)
+        Db --> Svc : categoryDistribution, peakHours
+        note right of Svc
+          US-DASH-02, 2.1: 5, 3, 2, total 10.
+          US-DASH-02, 2.2: 23:30 hotel time -> hour 23,
+          whatever the time zone of the server.
+        end note
+
+        Svc -> Db : avg(Rating.score), count(Rating)\nfor matching Requests in state RATED
+        Db --> Svc : satisfaction { average or null, count }
+        note right of Svc : US-DASH-03, 3.1: 5, 4, 3 -> 4.0 from 3.\nUS-DASH-03, 3.2: no ratings -> "no data"
+
+        Svc -> Db : find matching Requests where status <> CANCELLED\n(createdAt, completedAt, status, slaTargetMinutes)
+        Db --> Svc : Request[]
+        loop for each Request
+          Svc -> Sla : isBreached(request, now)
+          Sla --> Svc : true or false
+        end
+        note right of Sla
+          components.md 5.2: open -> now - createdAt,
+          DONE or RATED -> completedAt - createdAt,
+          breached when strictly greater than slaTargetMinutes.
+          US-DASH-05, 5.1: 2 of 10 -> 20 %.
+        end note
+
+        Svc --> Ctrl : DashboardMetrics
+        Ctrl --> Web : 200 { totalRequests, firstResponseMinutes,\nresolutionMinutes, categoryDistribution, peakHours,\nsatisfaction, sla { breachRatePercent, breached, total },\nappliedFilters }
+        Web --> Actor : filtered dashboard metrics
+      end
+    end
+  end
+end
+
+== Staff view: its own route ==
+
+Actor -> Web : open the staff view (same filter)
+Web -> Jwt : GET /dashboard/staff?from&to&category&staff\nAuthorization: Bearer accessToken
+note right of Jwt
+  The same checks as GET /dashboard/metrics above, not drawn again:
+  401 (US-AUTH-04, 4.1), 403 for STAFF (US-DASH-07, 7.1),
+  400 when to is before from (US-DASH-06, 6.4).
+  src/app.js: US-DASH-04; components.md 2, DashboardModule.
+end note
+Jwt -> Roles : AuthUser (sub, role, departmentId)
+Roles -> Ctrl : staff(filter)
+Ctrl -> Ctrl : check the filter (from and to are dates)
+Ctrl -> Svc : staffPerformance(filter)
+Svc -> Svc : fill the defaults and the range as above
+Svc -> Db : per staff User: count of matching Requests whose\nDONE RequestHistory has actorUserId = that User;\navg(DONE.createdAt - the last ASSIGNED record\nwith newAssignedStaffId = that User);\navg(Rating.score) of those Requests
+Db --> Svc : rows (completed 0 and averages null\nfor a staff member with no completed request)
+note right of Svc
+  US-DASH-04, 4.1: A completed 4, B completed 1.
+  US-DASH-04, 4.2: a request released by A and
+  completed by B counts for B only.
+end note
+Svc --> Ctrl : StaffMetrics[]
+Ctrl --> Web : 200 [{ staff, completed,\navgClaimToDoneMinutes, avgRating }]
+Web --> Actor : numbers per staff member
+
+@enduml

@@ -1,0 +1,128 @@
+' Use case:          See the live request queue
+' Actors:            Staff member, Manager (an admin takes the manager's steps); secondary actors: none
+' User stories:      US-RT-01, US-RT-02, US-RT-03, US-RT-05 (5.1) (also US-AI-02 2.1: queue order)
+' Behavioral model:  ../../analysis/behavior/see-request-queue.puml
+' Participants:      Web app, JwtAuthGuard, RolesGuard, StaffRequestsController, RequestsService, RequestLifecycleService, RealtimeService, RealtimeGateway, PostgreSQL
+' Owner:             Azra
+'
+' D-RT-4: events only announce a change. Every change goes through REST,
+' and the queue itself is always read with GET /staff/requests.
+' The Web app connects the socket first and then reads the queue, so no
+' event falls into the gap between the two; it keeps the queue keyed by
+' Request.id, so a request that arrives twice is shown once.
+
+@startuml
+title QRest - See the live request queue
+autonumber
+hide footbox
+
+actor "Staff member" as Actor
+actor "Manager" as Mgr
+participant "Web app" as Web
+participant "JwtAuthGuard" as Jwt
+participant "RolesGuard" as Roles
+participant "StaffRequestsController" as Ctrl
+participant "RequestsService" as Svc
+participant "RequestLifecycleService" as Lc
+participant "RealtimeService" as Rt
+participant "RealtimeGateway" as Gw
+database "PostgreSQL" as Db
+
+== Connect to the live queue ==
+
+Actor -> Web : open the request queue
+Web -> Gw : connect namespace /staff\nauth { accessToken }
+Gw -> Gw : handleConnection(socket):\nverify accessToken with JwtService
+
+alt access token missing, expired or forged
+  Gw --> Web : connection refused (connect_error), socket closed
+  note right of Gw : US-RT-05, 5.1
+  Web --> Actor : refresh the access token\n(log-in-and-out.puml), then connect again,\nor go to the login page
+else valid access token (sub, role, departmentId)
+  alt role is STAFF
+    Gw -> Gw : join room department:<departmentId>
+    note right of Gw : US-RT-01, 1.1 and 1.2
+  else role is MANAGER or ADMIN
+    Gw -> Gw : join room managers
+    note right of Gw : US-RT-01, 1.3; D-RT-2
+  end
+  Gw --> Web : connected
+end
+
+== Read the current queue (also the catch-up after a reconnect) ==
+
+Web -> Jwt : GET /staff/requests\nAuthorization: Bearer accessToken
+note right of Jwt : 401 without a valid access token (US-AUTH-04, 4.1)
+Jwt -> Roles : AuthUser (sub, role, departmentId)
+note right of Roles : @Roles(STAFF, MANAGER, ADMIN)
+Roles -> Ctrl : queue(user)
+Ctrl -> Svc : listQueue(user)
+alt user.role is STAFF
+  Svc -> Db : find Request where status in (CREATED, ASSIGNED, IN_PROGRESS)\nand Category.departmentId = user.departmentId\norder by priority (HIGH first), createdAt
+  note right of Svc : US-RT-01, 1.1 and 1.2: only the own department.\nUS-AI-02, 2.1: HIGH first, then the oldest\nOpen states only: DONE leaves the queue (US-LC-03),\nCANCELLED does not stay in it (US-LC-07), RATED comes after DONE
+else MANAGER or ADMIN
+  Svc -> Db : find Request where status in (CREATED, ASSIGNED, IN_PROGRESS)\n(all departments)\norder by priority (HIGH first), createdAt
+  note right of Svc : US-RT-01, 1.3; D-RT-2.\nUS-AI-02, 2.1: HIGH first, then the oldest\nOpen states only: DONE leaves the queue (US-LC-03),\nCANCELLED does not stay in it (US-LC-07), RATED comes after DONE
+end
+Db --> Svc : Request[] (each row once, by id)
+Svc --> Ctrl : Request[]
+Ctrl --> Web : 200 Request[]
+Web -> Web : replace the queue, keyed by Request.id
+Web --> Actor : current queue
+
+== A guest creates a request ==
+
+ref over Svc, Db : create-request.puml (Nehir): the Request is saved and committed
+Svc ->> Rt : publishRequestCreated(request)
+Rt ->> Gw : emitToRooms([department:<departmentId of the Category>, managers],\nrequest.created, { request })
+
+alt Staff member in that department (socket in department:<departmentId>)
+  Gw ->> Web : request.created
+  Web -> Web : add the request by id
+  Web --> Actor : new request shown, announced in text
+  note right of Gw : US-RT-01, 1.1: within 2 seconds (D-RT-1)
+else Staff member of another department
+  note over Gw, Web : the socket is not in that room:\nno event is sent
+  note right of Gw : US-RT-01, 1.2
+else Manager or admin (socket in managers)
+  Gw ->> Web : request.created
+  Web -> Web : add the request by id
+  Web --> Mgr : new request shown, any department
+  note right of Gw : US-RT-01, 1.3
+end
+
+== A colleague claims a request ==
+
+ref over Lc, Db : claim-or-release-request.puml: the claim is committed
+Lc ->> Rt : publishRequestUpdated(request, null)
+Rt ->> Gw : emitToRooms([department:<departmentId>, managers],\nrequest.updated, { id, status, assignedStaffId })
+Gw ->> Web : request.updated
+Web -> Web : update the request with this id\n(new status and owner)
+Web --> Actor : request shown as claimed by the colleague
+note right of Gw : US-RT-02, 2.1: within 2 seconds
+
+== The connection is lost and comes back ==
+
+Web -> Web : connection lost; the Socket.IO client\ntries to reconnect
+note right of Web
+  Events sent while the socket was closed are lost.
+  Nothing is replayed (D-RT-4); the REST read below
+  brings the missed requests.
+end note
+Web -> Gw : connect namespace /staff\nauth { accessToken }
+Gw -> Gw : the same handshake check and room join\nas in "Connect to the live queue"
+Gw --> Web : connected
+Web -> Jwt : GET /staff/requests\nAuthorization: Bearer accessToken
+Jwt -> Roles : AuthUser
+Roles -> Ctrl : queue(user)
+Ctrl -> Svc : listQueue(user)
+Svc -> Db : find Request (as above)
+Db --> Svc : Request[]
+Svc --> Ctrl : Request[]
+Ctrl --> Web : 200 Request[]
+note right of Svc : US-RT-03, 3.1: both requests created\nwhile disconnected are in the answer
+Web -> Web : replace the queue, keyed by Request.id
+note right of Web : US-RT-03, 3.2: a request already held\nis kept once, identified by its id
+Web --> Actor : current department queue
+
+@enduml

@@ -1,0 +1,59 @@
+' Use case:          Receive SLA alerts
+' Actors:            Manager (recipient); triggered by a timer, not by an actor
+' User stories:      US-LC-11, US-RT-06
+' Behavioral model:  ../../analysis/behavior/receive-sla-alerts.puml
+' Participants:      Manager, Web app, SlaService, RealtimeService, RealtimeGateway, PostgreSQL
+' Owner:             Abed
+'
+' No actor starts this flow: SlaService runs a timer every 30 s (components.md
+' 5.3). An SLA breach is not a RequestStatus, so no status changes and no
+' RequestHistory record is written (US-LC-11 11.1). slaAlertedAt is set only
+' once, so a manager gets at most one alert per request (US-RT-06 6.2).
+
+@startuml
+title QRest - Receive SLA alerts
+autonumber
+hide footbox
+
+actor "Manager" as Mgr
+participant "Web app" as Web
+participant "SlaService" as Sla
+participant "RealtimeService" as Rt
+participant "RealtimeGateway" as Gw
+database "PostgreSQL" as Db
+
+[-> Sla : checkBreaches()
+note right of Sla : components.md 5.3: SlaService timer, every 30 s, no new package.\nD-RT-3: 30 s meets the 60-second limit.
+
+Sla -> Db : read open Requests (CREATED, ASSIGNED, IN_PROGRESS)\nwith slaAlertedAt null
+Db --> Sla : list of Request
+
+loop for each candidate Request
+  Sla -> Sla : isBreached(request, now)
+  note right of Sla
+    components.md 5.2 (strictly greater; 31 min over a 30-min target is a breach):
+    open request: now - createdAt > slaTargetMinutes;
+    completed request: completedAt - createdAt > slaTargetMinutes
+    (completed case is used by the dashboard, US-DASH-05, not for the live alert).
+  end note
+  alt breached
+    Sla -> Db : update Request set slaAlertedAt = now\nwhere id and slaAlertedAt is null
+    Db --> Sla : rows changed
+    alt 1 row: this check set the alert first
+      Sla ->> Rt : publishSlaBreached(request)
+      Rt -> Db : read Room.roomNumber by Request.roomId\nand Category.departmentId by Request.categoryId
+      Db --> Rt : roomNumber, departmentId
+      note right of Rt : components.md 2.1 and 4: RealtimeService reads the routing\nand payload data itself through PrismaService
+      Rt ->> Gw : emitToRooms([managers], sla.breached,\n{ id, roomNumber, categoryId })
+      Gw ->> Web : sla.breached { id, roomNumber, categoryId }
+      Web --> Mgr : show the SLA alert
+      note right of Sla : US-RT-06, 6.1 (one alert within 60 s);\nUS-LC-11, 11.1 (status unchanged)
+    else 0 rows: already alerted
+      note right of Sla : US-RT-06, 6.2 (no second alert)
+    end
+  else not breached
+    note right of Sla : US-LC-11, 11.1 (no alert; status unchanged)
+  end
+end
+
+@enduml

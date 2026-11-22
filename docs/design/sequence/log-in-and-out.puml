@@ -1,0 +1,146 @@
+' Use case:          Log in and log out
+' Actors:            Staff, Manager or Admin (one flow for all three); secondary actors: none
+' User stories:      US-AUTH-01, US-AUTH-02, US-AUTH-03 (also US-AUTH-04 4.3, US-AUTH-05 5.2, US-ADMIN-02 2.4)
+' Behavioral model:  none (omitted in analysis); decisions D-AUTH-1 to D-AUTH-4 in backend-auth.md
+' Participants:      Web app, JwtAuthGuard, AuthController, AuthService, PasswordService, JwtService, PostgreSQL
+' Owner:             Nisanur
+'
+' D-AUTH-3: there is no sign-up route. Accounts are created by an admin
+' (StaffAccountsService), so the flow starts with an existing account.
+' D-AUTH-4: the account is found by its username, not by an email address.
+
+@startuml
+title QRest - Log in and log out
+autonumber
+hide footbox
+
+actor "Staff member" as Actor
+participant "Web app" as Web
+participant "JwtAuthGuard" as Jwt
+participant "AuthController" as Ctrl
+participant "AuthService" as Svc
+participant "PasswordService" as Pwd
+participant "JwtService" as JwtSvc
+database "PostgreSQL" as Db
+
+== Log in ==
+
+Actor -> Web : enter username and password
+Web -> Ctrl : POST /auth/login\n{ username, password }
+note right of Web : @Public(): JwtAuthGuard lets the call through
+Ctrl -> Svc : login(username, password)
+Svc -> Db : find User where username
+Db --> Svc : User or none
+Svc -> Pwd : verify(User.passwordHash or a fixed hash, password)
+note right of Pwd
+  Argon2id. Runs also when the username does not exist,
+  so the response time does not show which usernames exist.
+end note
+Pwd --> Svc : true or false
+
+alt no User, User.isActive is false, or wrong password
+  Svc --> Ctrl : UnauthorizedException
+  Ctrl --> Web : 401 { code: INVALID_CREDENTIALS }
+  note right of Svc
+    US-AUTH-01, 1.2: the same answer for a wrong password
+    and an unknown username.
+    US-ADMIN-02, 2.4: a deactivated account cannot log in.
+  end note
+  Web --> Actor : "Wrong username or password"
+else correct credentials
+  Svc -> JwtSvc : sign({ sub, role, departmentId }, { expiresIn: 15 min })
+  JwtSvc --> Svc : accessToken
+  Svc -> JwtSvc : sign({ sub }, { expiresIn: 7 days })
+  JwtSvc --> Svc : refreshToken
+  Svc -> Db : insert RefreshToken (userId,\ntokenHash = SHA-256(refreshToken), expiresAt = now + 7 days)
+  note right of Db : D-AUTH-2: only the hash is stored
+  Svc --> Ctrl : TokenPair
+  Ctrl --> Web : 200 { accessToken, refreshToken, user }
+  note right of Svc
+    US-AUTH-01, 1.1; D-AUTH-1 (lifetimes).
+    US-AUTH-05, 5.2: user has no passwordHash field.
+  end note
+  Web --> Actor : pages of the role
+end
+
+== Stay logged in: the access token has expired ==
+
+Web -> Jwt : GET /staff/requests\nAuthorization: Bearer accessToken
+Jwt -> JwtSvc : verify(accessToken)
+JwtSvc --> Jwt : Claims, or error (expired, bad signature)
+alt access token valid
+  ref over Jwt : the call continues through RolesGuard\nto StaffRequestsController; see see-request-queue.puml
+else access token expired, malformed or edited
+  Jwt --> Web : 401
+  note right of Jwt
+    US-AUTH-02, 2.2: expired.
+    US-AUTH-04, 4.3: a token edited to say admin
+    fails the signature check.
+  end note
+  Web -> Ctrl : POST /auth/refresh\n{ refreshToken }
+  note right of Web : @Public()
+  Ctrl -> Svc : refresh(refreshToken)
+  Svc -> JwtSvc : verify(refreshToken)
+  JwtSvc --> Svc : Claims, or error (expired, bad signature)
+  Svc -> Db : find RefreshToken where\ntokenHash = SHA-256(refreshToken), with User
+  Db --> Svc : RefreshToken or none
+  alt bad signature, expired, no row, revokedAt set, or User.isActive is false
+    Svc --> Ctrl : UnauthorizedException
+    Ctrl --> Web : 401
+    note right of Svc
+      US-AUTH-02, 2.3: expired, malformed or logged out.
+      US-AUTH-03, 3.1: revoked by a log out.
+    end note
+    Web --> Actor : login page
+  else valid refresh token
+    Svc -> JwtSvc : sign({ sub, role, departmentId }, { expiresIn: 15 min })
+    JwtSvc --> Svc : new accessToken
+    Svc --> Ctrl : AccessToken
+    Ctrl --> Web : 200 { accessToken }
+    note right of Svc
+      US-AUTH-02, 2.1. The refresh token is not
+      rotated (components.md, section 5.3).
+    end note
+    Web -> Jwt : GET /staff/requests again with the new accessToken
+  end
+end
+
+== Log out ==
+
+Actor -> Web : log out
+Web -> Jwt : POST /auth/logout\nAuthorization: Bearer accessToken\n{ refreshToken }
+Jwt -> JwtSvc : verify(accessToken)
+JwtSvc --> Jwt : Claims, or error
+alt access token expired or invalid
+  Jwt --> Web : 401
+  note right of Jwt : US-AUTH-04, 4.1. The Web app refreshes first\n(section above) and sends the log out again.
+else valid access token
+  Jwt -> Ctrl : logout(user, refreshToken)
+  Ctrl -> Svc : logout(user.sub, refreshToken)
+  Svc -> Db : update RefreshToken set revokedAt = now\nwhere tokenHash = SHA-256(refreshToken)\nand userId = user.sub and revokedAt is null
+  Db --> Svc : 0 or 1 rows
+  Svc --> Ctrl : done
+  Ctrl --> Web : 200
+  note right of Svc
+    US-AUTH-03, 3.1; D-AUTH-2. 200 also for 0 rows,
+    so a log out can always finish. The access token
+    is not revoked; it expires within 15 minutes.
+  end note
+  Web -> Web : delete both tokens
+  Web --> Actor : login page
+end
+
+== The old refresh token after log out ==
+
+Web -> Ctrl : POST /auth/refresh\n{ old refreshToken }
+note right of Web : for example a copy left on the shared device
+Ctrl -> Svc : refresh(refreshToken)
+Svc -> JwtSvc : verify(refreshToken)
+JwtSvc --> Svc : Claims (signature and expiry still valid)
+Svc -> Db : find RefreshToken where tokenHash = SHA-256(refreshToken)
+Db --> Svc : RefreshToken with revokedAt set
+Svc --> Ctrl : UnauthorizedException
+Ctrl --> Web : 401
+note right of Svc : US-AUTH-03, 3.1
+
+@enduml

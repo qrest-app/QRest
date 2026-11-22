@@ -1,6 +1,6 @@
 ' Use case:       Claim or release a request
 ' Actors:         Staff
-' User stories:   US-LC-02, US-LC-04, US-LC-10
+' User stories:   US-LC-02, US-LC-04, US-LC-10 (release errors: US-LC-09)
 ' Precondition:   Staff is logged in; request is CREATED to claim or ASSIGNED to release.
 ' Postcondition:  Request is assigned to the staff member or returned to CREATED without an owner.
 ' Entities:       Request, Category, User, RequestHistory
@@ -35,12 +35,37 @@ else (yes)
     |Staff|
     :Choose a request assigned to self and release it before starting work;
     |QRest|
-    :Set Request.status ASSIGNED -> CREATED; clear Request.assignedStaffId;
-    :Keep Request.firstAssignedAt; write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
-    note right: US-LC-04, scenario 4.1; US-LC-10, scenario 10.2
-    |Staff|
-    :See the request returned to the queue;
-    stop
+    if (Request is still ASSIGNED (work not started)?) then (no)
+      :Return HTTP 409; leave request unchanged;
+      note left
+        US-LC-09, scenario 9.1 (IN_PROGRESS -> CREATED is not in the table);
+        D-1: release only before work starts. Also when the request
+        changed between the read and the write.
+      end note
+      |Staff|
+      :See the request can no longer be released;
+      stop
+    else (yes)
+      |QRest|
+      if (Staff member is the owner of the request?) then (no)
+        :Return HTTP 403; leave request unchanged;
+        note left
+          backend-request-lifecycle.md section 4 (403 rule);
+          D-1: only the owner releases
+        end note
+        |Staff|
+        :See access error;
+        stop
+      else (yes)
+        |QRest|
+        :Set Request.status ASSIGNED -> CREATED; clear Request.assignedStaffId;
+        :Keep Request.firstAssignedAt; write RequestHistory with oldStatus, newStatus, actorType, actorUserId and createdAt in the same transaction;
+        note right: US-LC-04, scenario 4.1; US-LC-10, scenario 10.2
+        |Staff|
+        :See the request returned to the queue;
+        stop
+      endif
+    endif
   endif
 endif
 @enduml
