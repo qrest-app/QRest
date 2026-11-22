@@ -126,10 +126,12 @@ The IDs in brackets are the requirements each task must meet.
 
 Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
 
-### On hold: AI triage provider (Güney decides; no code changed)
+### Decided: AI triage provider is Groq (Güney, 2026-11-22; code not written yet)
 
-Measured 2026-11-20/22 with real keys, outside the repository. Until Güney decides,
-do not change `apps/api/src/triage/` for this, and keep the Design Report (section 6.1) as it is.
+Güney accepted the proposal below: provider Groq, model `openai/gpt-oss-20b`, with the
+new prompt and the keyword rules as a safety net. Abed implements it (WBS 5.7, his module),
+in one pull request with the document changes listed under "To do". Until that PR is
+merged, the code still calls Gemini. Measured 2026-11-20/22 with real keys, outside the repository.
 
 - **Gemini free tier does not fit D-AI-3.** `gemini-3.8-flash` is in the key's model
   list, but every call answered 503 ("high demand") or took more than 20 s. The models
@@ -156,10 +158,16 @@ do not change `apps/api/src/triage/` for this, and keep the Design Report (secti
   prompt names the same words ("leaking", "overflowing"), so 100% is optimistic; a real,
   independently labeled corpus (US-AI-06 scenario 6.2) is still needed. Results vary
   between runs even at `temperature: 0`.
-- **If accepted:** change `llm.client.ts`, the prompt and `HIGH_KEYWORDS`; add
-  `GROQ_API_KEY` / `GROQ_MODEL` to `apps/api/.env.example`; check the US-AI-01 and
-  US-AI-04 tests; update Design Report section 6.1 and `components.md` (AI provider row)
-  in the same pull request (section 8).
+- **To do (Abed, one PR):** change `llm.client.ts` (Groq's OpenAI-compatible HTTPS API
+  through the built-in `fetch`, as today; no new package), the prompt and `HIGH_KEYWORDS`;
+  replace `GEMINI_API_KEY` / `GEMINI_MODEL` with `GROQ_API_KEY` / `GROQ_MODEL` in
+  `apps/api/.env.example`; keep `TIMEOUT_MS = 3000`; check the US-AI-01 and US-AI-04 tests;
+  update Design Report section 6.1 (decision, reason, and the privacy trade-off rewritten
+  for Groq's own data terms, checked at the source) and decision 4 of its table, and the
+  AI provider row of `components.md`, in the same pull request (section 8).
+- **Key.** The staging and production key is created by Güney and stored only in Fly.io
+  secrets. No key in the repository, in CI or in a chat; without a key the API uses the
+  keyword rules, so tests and local work need none.
 
 ## 2. Repository layout and commands
 

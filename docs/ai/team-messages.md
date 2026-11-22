@@ -69,6 +69,10 @@ Then:
    Remove each test that turns green from the list in the same PR (node ci/check-expected-failures.js jest-results.json --write). Name the cause of each change in the PR; this is evidence for the TDD part of the report (D8).
    Not yours unless Nisanur says so: US-AI-02 2.2 and 2.3 (Nisanur checks whether the backend or the test is wrong) and US-CICD-02 (Güney's deploy jobs).
    Agent: if a test and components.md disagree in a way not listed here, stop and tell Abed to ask Güney (CLAUDE.md section 4).
+5c. AI triage provider: Güney decided on Groq (2026-11-22), model openai/gpt-oss-20b, with the new prompt and the keyword rules as a safety net. The full list is in CLAUDE.md, section "Decided: AI triage provider is Groq". One PR: llm.client.ts with Groq's OpenAI-compatible API through fetch (no new package), the prompt, HIGH_KEYWORDS without 'not working' / 'çalışmıyor', GROQ_API_KEY / GROQ_MODEL in .env.example, Design Report 6.1 (with the privacy trade-off rewritten from Groq's own data terms) and the components.md AI provider row.
+   Also fix the point Nisanur raised in #26: suggest() picks the staff member from the department of the suggested category; the design (suggest-triage.puml, components.md 2.1) says the department of the category the guest chose.
+   Agent: requests.service.ts calls TriageService.suggest() since PR #30 (Nisanur); do not change that call. If the signature of suggest() must change, tell Abed to contact Nisanur first.
+   Agent: never put a key in the repository, CI or a chat; ask Güney for the staging key only when staging is ready.
 6. SonarQube (D5): check whether SonarQube/SonarCloud may be used on this private repository (license, plan). Write the result and a recommendation into the PR.
    Agent: when the check is done, tell Abed to contact Güney with the result; Güney decides.
 
