@@ -109,6 +109,10 @@ The IDs in brackets are the requirements each task must meet.
 4. **Now**, in parallel:
    - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
    - **Güney:** staging deployment (7.1: Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+     Decided 2026-11-22: the staging web app uses the fixed Cloudflare Pages branch alias
+     `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
+     API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
+     domain replaces it later. Per-commit preview URLs are not used for staging.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
@@ -176,6 +180,10 @@ if pnpm is not installed, use `npx -y pnpm@10.34.9 ...`).
 pnpm install
 pnpm -r build
 export DATABASE_URL="postgresql://$(whoami)@localhost:5432/qrest_dev"
+# Test-only values, the same as in .github/workflows/ci.yml; never real secrets.
+export QR_SECRET=test-qr-secret-do-not-use-in-production
+export JWT_SECRET=test-jwt-secret-do-not-use-in-production
+export PUBLIC_GUEST_BASE_URL=https://guest.qrest.test
 cd apps/api && pnpm exec prisma migrate deploy && pnpm db:seed && cd ../..
 pnpm test --json --outputFile=jest-results.json
 node ci/check-expected-failures.js jest-results.json
@@ -184,6 +192,12 @@ node ci/check-expected-failures.js jest-results.json
 Run Prisma only from `apps/api` with `pnpm exec prisma ...`. A bare `npx prisma`
 outside the repository downloads another Prisma version. Never run
 `prisma migrate reset` from an AI agent; a person runs it.
+
+Without `QR_SECRET` and `JWT_SECRET` the API signs with a random key and the
+guest tests fail with 401. Against a locally running API, open the web app at
+`http://localhost:5173` (not `127.0.0.1`, not another port): the API allows only
+the origin of `PUBLIC_GUEST_BASE_URL`, which is `http://localhost:5173` when the
+variable is unset (CORS, PR #23).
 
 ## 3. Branches, pull requests and reviews
 
