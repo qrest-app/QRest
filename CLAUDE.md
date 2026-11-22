@@ -95,25 +95,67 @@ requirements in the charter and the reports.
 | P4 | Presentation: functional and non-functional tests | — | Abed, Zeynep | Results of D1 to D8 |
 | P5 | Presentation: smooth delivery | — | everyone | A rehearsal before the presentation |
 
-### Current tasks (step 3)
+### Plan of the code phase and current tasks
+
+The full task message for each person is in [docs/ai/team-messages.md](docs/ai/team-messages.md).
+Both files are changed on the branch `ai-usage` and reach `main` only through a pull request.
 
 Same number = in parallel. The software testing artifacts (D) are due 2026-11-29.
 The IDs in brackets are the requirements each task must meet.
 
-1. **Güney:** staging deployment (Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Performance and penetration tests need it. [B4, C1, C8, B6]
-2. In parallel:
-   - **Abed:** code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; check whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
-   - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
-   - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
-   - **Nehir and Azra:** switch from the mocks to the real API and real-time (WBS step 4). Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-3. After the staging deployment, in parallel:
-   - **Abed:** k6 performance tests and a penetration test (for example OWASP ZAP) against staging. [D3, D6, D7]
+1. Done: Güney, skeleton and CI (5.1). Zeynep, schema, migration, seed (5.2).
+2. Done: Nisanur, backend core (5.3). Nehir, guest app against mocks (5.5). Azra, staff screens against mocks (5.6). Abed, triage (5.7) and test fixtures.
+3. Done: Nisanur, real-time (5.4).
+4. **Now**, in parallel:
+   - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
+   - **Güney:** staging deployment (7.1: Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+   - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
+     - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
+     - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
+     - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
+5. After the staging deployment (6.1 to 6.4), in parallel:
+   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright, and SonarQube if allowed. [D3, D5, D6, D7]
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
-4. Before the submission:
+6. Before the submission:
    - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
    - **Everyone:** presentation parts and a rehearsal. [P1 to P5]
 
 Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
+
+### On hold: AI triage provider (Güney decides; no code changed)
+
+Measured 2026-11-20/22 with real keys, outside the repository. Until Güney decides,
+do not change `apps/api/src/triage/` for this, and keep the Design Report (section 6.1) as it is.
+
+- **Gemini free tier does not fit D-AI-3.** `gemini-3.8-flash` is in the key's model
+  list, but every call answered 503 ("high demand") or took more than 20 s. The models
+  that did answer (`gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`)
+  took 7 to 20 s. With `TIMEOUT_MS = 3000` every request falls back to the keyword rules,
+  so the demo would show the rules, not the model.
+- **Groq fits the time limit.** `openai/gpt-oss-20b` on the 108 samples of
+  `triage.eval-data.ts`, with the current prompt: median 0.5 s, slowest 1.5 s,
+  category 98%, but HIGH recall only 42 to 83% (target 90%, D-AI-4).
+- **Proposal, measured on the same set:**
+  1. Provider Groq, model `openai/gpt-oss-20b`, same JSON-schema answer.
+  2. Prompt defines the priorities: HIGH = damage or harm if it waits (water leaking,
+     overflowing or flooding; sparks, shocks, burning smell; fire, smoke, gas; safety or
+     health risk), and "when unsure between NORMAL and HIGH for these, choose HIGH";
+     NORMAL = broken item with no damage or risk, and ordinary requests; LOW = can wait.
+     Result: category 100%, HIGH recall 100%, 1 false HIGH out of 42 per language
+     ("the socket is broken").
+  3. Keyword rules stay as a safety net: HIGH if the model or the rules say HIGH.
+     Remove `'not working'` and `'çalışmıyor'` from `HIGH_KEYWORDS` first; with them,
+     every "X is not working" becomes HIGH (6 false HIGH per language), and the eval set
+     labels those NORMAL. The same list is used by the fallback, so this also fixes the
+     no-model path.
+- **Limits of the measurement.** The eval set is generated from templates, and the new
+  prompt names the same words ("leaking", "overflowing"), so 100% is optimistic; a real,
+  independently labeled corpus (US-AI-06 scenario 6.2) is still needed. Results vary
+  between runs even at `temperature: 0`.
+- **If accepted:** change `llm.client.ts`, the prompt and `HIGH_KEYWORDS`; add
+  `GROQ_API_KEY` / `GROQ_MODEL` to `apps/api/.env.example`; check the US-AI-01 and
+  US-AI-04 tests; update Design Report section 6.1 and `components.md` (AI provider row)
+  in the same pull request (section 8).
 
 ## 2. Repository layout and commands
 
