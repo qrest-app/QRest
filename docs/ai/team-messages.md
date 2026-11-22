@@ -127,6 +127,10 @@ Requirements to meet: B2, C8, D7, E2; as team contact, Issue #15.
 4. As team contact: keep Issue #15 current. Tick a box only with evidence (file, PR or commit) in a comment. You wait for the others' PRs to be merged before ticking their items.
 5. Nehir and Azra switch to the real API in this step. If they find an API bug, they contact you. Fix it in your own PR.
 
+Update 2026-11-22: task 2 is done as issue #26 (API cases for D1). Two follow-ups:
+6. Keep #26 current (D1): when an API change adds behaviour, add its case and US-* story to #26. Now: the triage call on request creation from #30 (the suggestion is stored, the guest's category is kept, the guest answer does not wait for the model).
+7. Rebase #30 on main (it conflicts since #29 was merged) and check that ci/expected-failures.json ends with 4 entries.
+
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
 
@@ -146,6 +150,10 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Azra.
 5. Test cases for Abed's unit tests (D1): Abed will ask you for the cases of the guest app. Answer him with a list.
 6. Guest part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
 7. With Azra: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
+
+Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 6, section 9.3) does not wait any more. The D1 cases (task 5) now go in an issue, not in chat:
+- Open an issue for Abed with the test cases of the guest app, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
+- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
@@ -167,6 +175,10 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Nehir.
 6. Test cases for Abed's unit tests (D1): Abed will ask you for the cases of the staff screens. Answer him with a list.
 7. Staff screens part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
 8. With Nehir: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
+
+Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 7, section 9.4) does not wait any more. The D1 cases (task 6) now go in an issue, not in chat:
+- Open an issue for Abed with the test cases of the staff, manager and admin screens, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
+- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
