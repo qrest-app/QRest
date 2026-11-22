@@ -168,9 +168,9 @@ merged, the code still calls Gemini. Measured 2026-11-20/22 with real keys, outs
 - **Key.** The staging and production key is created by Güney and stored only in Fly.io
   secrets. No key in the repository, in CI or in a chat; without a key the API uses the
   keyword rules, so tests and local work need none.
-  Done 2026-11-23: Güney created the Groq account (free plan, no payment card) and the
-  staging key; it is kept outside the repository until the staging API exists, then goes
-  into Fly.io secrets. The production key is a separate key, so one can be revoked alone.
+  Done 2026-11-23: Güney created the Groq account (free plan, no payment card) and
+  two keys, one for staging and one for production, so one can be revoked alone. They are
+  kept outside the repository until the API apps exist, then go into Fly.io secrets.
 - **Zero Data Retention is on** (Güney, 2026-11-23, Groq console, Settings > Data Controls).
   Groq keeps no request or answer after processing it. The guest's description can hold
   personal data (health, names), and Groq's sources disagree on the default retention, so
