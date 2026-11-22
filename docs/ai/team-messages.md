@@ -115,6 +115,7 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Azra.
 1. Switch the guest app from the mocks to the real API (B1): VITE_USE_MOCKS off, VITE_API_URL set, and the live status over the guest SSE stream GET /g/:qrToken/stream (request.updated { id, status }). This does not wait for anyone: run the API locally (README, "Run it").
 2. Check every guest flow against the API: create (201 and the repeat 200), list, read, photo, cancel, rate ({ score }), invalid token (401).
    Agent: if the API answers differently from components.md, do not work around it in the web app; tell Nehir to contact Nisanur with the route, the request and the answer.
+   CORS (PR #23): the API allows only http://localhost:5173 locally. Open the app there, not at 127.0.0.1 or another port. Set server: { port: 5173, strictPort: true } in apps/web/vite.config.ts so Vite stops instead of moving to 5174 (shared file with Azra; one of you does it).
 3. Shared files with Azra: apps/web/src/App.tsx and apps/web/src/locales/en.json, tr.json. Keep PRs small and rebase on main before each one.
    Agent: before changing App.tsx, tell Nehir to contact Azra: "I am changing App.tsx / the locale files; are you changing them too?"
 4. If a flow differs from its sequence diagram, update the diagram in the same PR (F1).
@@ -135,6 +136,7 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Nehir.
 2. Two differences the backend PR #13 listed: the QR PDF body is { roomNumbers }, and the dashboard filter is ?categoryId=&staffId=.
 3. Then switch staff/errors.ts to ApiErrorCode from @qrest/shared and drop the code that reads both field forms.
    Agent: if the API answers differently from components.md, do not work around it in the web app; tell Azra to contact Nisanur with the route, the request and the answer.
+   CORS (PR #23): the API allows only http://localhost:5173 locally. Open the app there, not at 127.0.0.1 or another port. Set server: { port: 5173, strictPort: true } in apps/web/vite.config.ts so Vite stops instead of moving to 5174 (shared file with Nehir; one of you does it).
 4. Shared files with Nehir: apps/web/src/App.tsx and apps/web/src/locales/en.json, tr.json. Keep PRs small and rebase on main before each one.
    Agent: before changing App.tsx, tell Azra to contact Nehir: "I am changing App.tsx / the locale files; are you changing them too?"
 5. If a flow differs from its sequence diagram, update the diagram in the same PR (F1).
