@@ -40,6 +40,6 @@ describe('US-FORM-01 Choose a category', () => {
       .send({ description: 'Something is wrong' }); // no category
 
     expect(res.status).toBe(400);
-    expect(res.body.errors && res.body.errors.category).toBeDefined();
+    expect(res.body.errors && res.body.errors.categoryId).toBeDefined();
   });
 });

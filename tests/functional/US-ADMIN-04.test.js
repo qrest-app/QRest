@@ -42,7 +42,8 @@ describe('US-ADMIN-04 Print room QR codes', () => {
     const res = await request(app)
       .post('/admin/rooms/qr.pdf')
       .set('Authorization', bearer(admin))
-      .send({ rooms: [101, 102, 103] });
+      // Both rooms are seeded; the service answers 400 for an unknown room.
+      .send({ roomNumbers: ['101', '102'] });
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/pdf/);
