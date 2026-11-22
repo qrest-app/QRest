@@ -6,7 +6,7 @@ import { ExpressAdapter } from '@nestjs/platform-express';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { INestApplication } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { assertProductionSettings } from './config';
+import { assertProductionSettings, webOrigin } from './config';
 import { RequestLoggingMiddleware } from './request-logging.middleware';
 
 /**
@@ -33,6 +33,15 @@ export function createHttpApp(): { server: Express; httpServer: Server; ready: P
   const nestServer = express();
   const ready = NestFactory.create(AppModule, new ExpressAdapter(nestServer), {
     logger: process.env.NODE_ENV === 'test' ? false : ['error', 'warn'],
+    // CORS for the REST routes and the guest SSE stream: the web app runs on
+    // another origin (config.ts, webOrigin). Given here, not through
+    // app.enableCors() after start-up, so the CORS middleware is registered
+    // before the routes and also answers their responses, not only preflights.
+    // Authentication is a Bearer header, never a cookie, so no credentials.
+    // Socket.IO /staff needs nothing: the web app connects with the WebSocket
+    // transport only, which browsers do not check against CORS, and the
+    // handshake is authenticated by the token in `auth`, not by a cookie.
+    cors: { origin: webOrigin(), credentials: false, maxAge: 600 },
   }).then(async (app) => {
     // Before init(): init() connects the gateways through this adapter.
     app.useWebSocketAdapter(new IoAdapter(httpServer));
