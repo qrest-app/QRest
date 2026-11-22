@@ -121,9 +121,19 @@ tests exercise (`apps/api/dist/**/*.js` and the test bridges in `src/`).
   `Upload coverage report (D2)`). Download it from the run’s Artifacts section and
   open `coverage/index.html`.
 
-Because the suite is driven through the HTTP API, this is effectively integration
-coverage of the backend. The figures per run are read from the artifact; a
-representative summary is added here once the job has run on `main`.
+**Current scope and a known limitation.** The acceptance suite drives the NestJS API,
+which the tests load as **separately compiled** JavaScript from `apps/api/dist` (through
+`src/app.js`). Jest's V8 provider does not attribute coverage to that dynamically required
+build, so the report presently reflects only the test bridges in `src/` (≈ 119 lines, at
+100%), **not** the application code in `apps/api`. The job, the artifact and the pipeline
+are in place; the figure is not yet meaningful.
+
+To cover the application itself, the reliable approach is **c8**, which records
+`NODE_V8_COVERAGE` for the whole Node process and maps it back to `apps/api/src` through
+the existing source maps (`c8 --reporter=lcov -- pnpm test`). `c8` is a new dev dependency,
+so it is **pending Güney's approval** (§6, packages). Once approved, the `coverage` job
+switches to `c8` and a representative per-module summary is added here. Until then the
+artifact is produced as a baseline but should be read as bridge-level only.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
