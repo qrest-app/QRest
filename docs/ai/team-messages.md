@@ -69,6 +69,10 @@ Then:
    Remove each test that turns green from the list in the same PR (node ci/check-expected-failures.js jest-results.json --write). Name the cause of each change in the PR; this is evidence for the TDD part of the report (D8).
    Not yours unless Nisanur says so: US-AI-02 2.2 and 2.3 (Nisanur checks whether the backend or the test is wrong) and US-CICD-02 (Güney's deploy jobs).
    Agent: if a test and components.md disagree in a way not listed here, stop and tell Abed to ask Güney (CLAUDE.md section 4).
+5c. AI triage provider: Güney decided on Groq (2026-11-22), model openai/gpt-oss-20b, with the new prompt and the keyword rules as a safety net. The full list is in CLAUDE.md, section "Decided: AI triage provider is Groq". One PR: llm.client.ts with Groq's OpenAI-compatible API through fetch (no new package), the prompt, HIGH_KEYWORDS without 'not working' / 'çalışmıyor', GROQ_API_KEY / GROQ_MODEL in .env.example, Design Report 6.1 (with the privacy trade-off rewritten from Groq's own data terms) and the components.md AI provider row.
+   Also fix the point Nisanur raised in #26: suggest() picks the staff member from the department of the suggested category; the design (suggest-triage.puml, components.md 2.1) says the department of the category the guest chose.
+   Agent: requests.service.ts calls TriageService.suggest() since PR #30 (Nisanur); do not change that call. If the signature of suggest() must change, tell Abed to contact Nisanur first.
+   Agent: never put a key in the repository, CI or a chat; ask Güney for the staging key only when staging is ready.
 6. SonarQube (D5): check whether SonarQube/SonarCloud may be used on this private repository (license, plan). Write the result and a recommendation into the PR.
    Agent: when the check is done, tell Abed to contact Güney with the result; Güney decides.
 
@@ -96,6 +100,15 @@ The instructor noted that one member has very few commits (A2). Your work in thi
 4. If a test shows that the schema must change (B3): a new Prisma migration, and the ER and class diagrams updated in the same PR.
    Agent: a schema change affects Nisanur's backend; tell Zeynep to contact Nisanur and Güney before changing the schema.
 
+Update 2026-11-22: task 1 is done (PR #22, merged) and the report skeleton is in main (PR #28), so task 3 does not wait any more. New tasks, each in its own branch and PR. Commit in small, meaningful steps (for example the test file, then the report section), each under your own GitHub account.
+5. Consistency test (D4, B3): components.md section 5.1 promises "a consistency test compares, for each request, every column with the matching history record" (firstAssignedAt, startedAt, completedAt, cancelledAt against RequestHistory). It does not exist yet. Write it for requests driven through the API (claim, start, complete, cancel), not only for fixture rows.
+   Works together with Abed: tests/ is his folder and he reviews; same agreement as for PR #22.
+6. Database part of the testing report (D7): section 9.2 of docs/testing/REPORT.md: what PR #22 and the consistency test check, and their results.
+7. Dashboard index at scale (D3, B3): a seed option that creates about 10,000 requests with their history, so the index RequestHistory(requestId, newStatus, createdAt) can be checked against D-DASH-4 (2 s for 10,000 requests). Measure /dashboard/metrics locally and write the result into 9.2. Abed's k6 test on staging uses the same data later.
+   Agent: the seed is in apps/api/prisma/ (your folder). Tell Zeynep to contact Abed: "the large seed option is ready, this is how to run it" when it is merged.
+8. Test cases for D1: open an issue for Abed with the database cases and the US-* story of each, as Nisanur did for the API in #26. PR #22 already has the list; the consistency test adds to it.
+9. Reviews: review the PRs that touch the schema, the seed or the database tests (for example Abed's or Nisanur's). Comment on the PR, not in chat.
+
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
 
@@ -113,6 +126,10 @@ Requirements to meet: B2, C8, D7, E2; as team contact, Issue #15.
    Waits for Abed's report skeleton docs/testing/REPORT.md. Agent: if it is not in main yet, do this part last and tell Nisanur to ask Abed when it will be merged.
 4. As team contact: keep Issue #15 current. Tick a box only with evidence (file, PR or commit) in a comment. You wait for the others' PRs to be merged before ticking their items.
 5. Nehir and Azra switch to the real API in this step. If they find an API bug, they contact you. Fix it in your own PR.
+
+Update 2026-11-22: task 2 is done as issue #26 (API cases for D1). Two follow-ups:
+6. Keep #26 current (D1): when an API change adds behaviour, add its case and US-* story to #26. Now: the triage call on request creation from #30 (the suggestion is stored, the guest's category is kept, the guest answer does not wait for the model).
+7. Rebase #30 on main (it conflicts since #29 was merged) and check that ci/expected-failures.json ends with 4 entries.
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
@@ -134,6 +151,10 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Azra.
 6. Guest part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
 7. With Azra: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
 
+Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 6, section 9.3) does not wait any more. The D1 cases (task 5) now go in an issue, not in chat:
+- Open an issue for Abed with the test cases of the guest app, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
+- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
+
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
 
@@ -154,6 +175,10 @@ Requirements to meet: B1, D7, E2, F1; prepare P1 with Nehir.
 6. Test cases for Abed's unit tests (D1): Abed will ask you for the cases of the staff screens. Answer him with a list.
 7. Staff screens part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
 8. With Nehir: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
+
+Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 7, section 9.4) does not wait any more. The D1 cases (task 6) now go in an issue, not in chat:
+- Open an issue for Abed with the test cases of the staff, manager and admin screens, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
+- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
