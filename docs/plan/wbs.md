@@ -24,7 +24,7 @@ PlantUML source: [diagrams/wbs.puml](diagrams/wbs.puml)
 | 1.1 | Project charter | Purpose, roles, scope, technology stack, milestones | Güney |
 | 1.2 | Project plan | WBS, PERT and Gantt diagrams | Güney |
 | 1.3 | Work tracking | GitHub Projects board, task cards, branching and pull request flow | Güney |
-| 1.4 | Reviews and communication | Pull request reviews, peer scoring, contact with the instructor and the TA | Güney |
+| 1.4 | Reviews and communication | Pull request reviews and peer scoring (Güney); contact with the instructor and the TA (Nisanur, team contact since 2026-11-22) | Güney, Nisanur |
 | **2** | **Requirements Definition** | | |
 | 2.1 | User stories | Stories with Given / When / Then scenarios for every In-Scope item | Nisanur |
 | 2.2 | Functional tests | At least one failing test per user story, with boilerplate code under `src/` | Abed |

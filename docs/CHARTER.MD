@@ -7,11 +7,13 @@ QRest is a web application for hotel service requests. A guest scans the QR code
 * **Product Owner:**(Nisanur Kaptan)
 * **Software Engineering Team:**
     *(Güney Tepeli) : Project Manager & DevOps Engineer — GitHub Projects board, sprint and task tracking, CI/CD pipelines, Docker and cloud infrastructure (Fly.io, Cloudflare)
-    *  (Nisanur Kaptan) : Backend Developer (Core & Real-Time API) — NestJS architecture, REST APIs, Socket.IO and SSE real-time layer, JWT and HMAC security layer
-    *(Nehir Artut) : Frontend Developer 1 (Guest App) & Team Contact — QR guest interface (`/g/:qrToken`), mobile UX, internationalization (i18n), communication with the instructor and TAs
+    *  (Nisanur Kaptan) : Backend Developer (Core & Real-Time API) & Team Contact — NestJS architecture, REST APIs, Socket.IO and SSE real-time layer, JWT and HMAC security layer, communication with the instructor and TAs
+    *(Nehir Artut) : Frontend Developer 1 (Guest App) — QR guest interface (`/g/:qrToken`), mobile UX, internationalization (i18n)
     *(Azra Bilgili) : Frontend Developer 2 (Staff & Admin Dashboard) — live staff request queue (`/staff`), sound and vibration alerts, admin analytics dashboard (`/admin`)
     *(Zeynep Nil Aksoylu) : Database & Analytics Specialist — PostgreSQL/Prisma data model and ERD, migration chain, SQL indexing, dashboard metric queries, seed data
     *(Abed Bikbachi) : AI & QA/Testing Engineer — LLM integration for automatic request categorization and prioritization, Playwright E2E and k6 load tests, demo management
+
+    *Change on 2026-11-22 (decision of Güney Tepeli): the team contact is Nisanur Kaptan; it was Nehir Artut until then.*
 * **GH Repo/Project URL:** https://github.com/Guney-Tepeli/QRest
 
 ## 3. Project Scope
