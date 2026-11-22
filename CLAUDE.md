@@ -241,6 +241,11 @@ variable is unset (CORS, PR #23).
      A review with comments only is not enough.
   4. Güney's own pull requests are approved by the owner of the area they touch (for
      example Abed for test and CI work, Nisanur for the API) or by Nisanur as team contact.
+  5. The author merges, after the Approve and with CI green (merge commit, then delete the
+     branch). GitHub writes the merge commit under the person who merges, so authors keep
+     their own work in their own history (A2). When the order matters, the reviewer writes
+     "merge after #N" in the approval and the author waits. Güney merges his own pull
+     requests after their approval.
   GitHub cannot enforce this on this private repository without GitHub Pro, so people keep it.
 - Each person edits only their own folders and files. A change in someone else's
   area is made by that person, or by Güney as a commit marked "on behalf of <name>".
