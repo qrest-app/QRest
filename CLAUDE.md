@@ -122,6 +122,41 @@ The IDs in brackets are the requirements each task must meet.
 
 Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
 
+### On hold: AI triage provider (Güney decides; no code changed)
+
+Measured 2026-11-20/22 with real keys, outside the repository. Until Güney decides,
+do not change `apps/api/src/triage/` for this, and keep the Design Report (section 6.1) as it is.
+
+- **Gemini free tier does not fit D-AI-3.** `gemini-3.8-flash` is in the key's model
+  list, but every call answered 503 ("high demand") or took more than 20 s. The models
+  that did answer (`gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`)
+  took 7 to 20 s. With `TIMEOUT_MS = 3000` every request falls back to the keyword rules,
+  so the demo would show the rules, not the model.
+- **Groq fits the time limit.** `openai/gpt-oss-20b` on the 108 samples of
+  `triage.eval-data.ts`, with the current prompt: median 0.5 s, slowest 1.5 s,
+  category 98%, but HIGH recall only 42 to 83% (target 90%, D-AI-4).
+- **Proposal, measured on the same set:**
+  1. Provider Groq, model `openai/gpt-oss-20b`, same JSON-schema answer.
+  2. Prompt defines the priorities: HIGH = damage or harm if it waits (water leaking,
+     overflowing or flooding; sparks, shocks, burning smell; fire, smoke, gas; safety or
+     health risk), and "when unsure between NORMAL and HIGH for these, choose HIGH";
+     NORMAL = broken item with no damage or risk, and ordinary requests; LOW = can wait.
+     Result: category 100%, HIGH recall 100%, 1 false HIGH out of 42 per language
+     ("the socket is broken").
+  3. Keyword rules stay as a safety net: HIGH if the model or the rules say HIGH.
+     Remove `'not working'` and `'çalışmıyor'` from `HIGH_KEYWORDS` first; with them,
+     every "X is not working" becomes HIGH (6 false HIGH per language), and the eval set
+     labels those NORMAL. The same list is used by the fallback, so this also fixes the
+     no-model path.
+- **Limits of the measurement.** The eval set is generated from templates, and the new
+  prompt names the same words ("leaking", "overflowing"), so 100% is optimistic; a real,
+  independently labeled corpus (US-AI-06 scenario 6.2) is still needed. Results vary
+  between runs even at `temperature: 0`.
+- **If accepted:** change `llm.client.ts`, the prompt and `HIGH_KEYWORDS`; add
+  `GROQ_API_KEY` / `GROQ_MODEL` to `apps/api/.env.example`; check the US-AI-01 and
+  US-AI-04 tests; update Design Report section 6.1 and `components.md` (AI provider row)
+  in the same pull request (section 8).
+
 ## 2. Repository layout and commands
 
 pnpm monorepo, Node 22 (CI), pnpm 10.34.9 (`packageManager` in `package.json`;
