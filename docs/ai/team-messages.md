@@ -85,6 +85,11 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2) 
 Update 2026-11-22 (evening): #31 to #34 are merged (c8 approved). D5 is decided: SonarQube Community Edition runs inside CI, not SonarCloud (Güney, PR #36). No account or token is needed; the coverage job starts a throwaway server and keeps the `sonarqube-report` artifact.
 5d. SonarQube results (D5, D7): after #36 is merged, take the `sonarqube-report` artifact of the run on main and write the results summary in REPORT.md section 8 (quality gate, measures, issues by type, and what was fixed or accepted with a reason). The first run on the PR: quality gate OK, 89.4% coverage, 12 issues (3 security: Math.random in a fallback id and in the mock server; 9 reliability; 1 maintainability), 0 hotspots.
    Agent: an issue in someone else's module is reported to its owner, not fixed in Abed's PR.
+
+Update 2026-11-23: new order of a pull request (CLAUDE.md section 3): you push the fixes after a review, merge only after an Approve from someone other than the author. Now, in this order:
+5e. Review PR #36 (Güney's SonarQube CI job, D5, your area): comment and, if it is right, Approve. It cannot be merged without your approval.
+5c can start now: the Groq decision is in CLAUDE.md on the ai-usage branch until its PR is merged; the task text is above. No key is needed for the code and the tests (without a key the rules are used).
+5d waits for #36.
 ```
 
 ### Zeynep
@@ -136,6 +141,9 @@ Update 2026-11-22: task 2 is done as issue #26 (API cases for D1). Two follow-up
 7. Rebase #30 on main (it conflicts since #29 was merged) and check that ci/expected-failures.json ends with 4 entries.
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
+
+Update 2026-11-23:
+8. Slow QR PDF (B2, D3): POST /admin/rooms/qr.pdf for two rooms takes about 2.7 s in CI, and 5.4 s on a busy runner, so US-ADMIN-04 4.2 failed on main once (5 s test limit, run 45067630955 after #31). Find where the time goes (QR images, fonts, PDF library) and make it fast; do not raise the test timeout. Tell Abed what you found.
 ```
 
 ### Nehir

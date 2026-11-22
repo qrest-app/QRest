@@ -219,6 +219,15 @@ variable is unset (CORS, PR #23).
   instead of the design, and `#15` when it fixes a review item.
 - CI must be green: tests (with the expected-failures list), secret scan, Semgrep.
 - Reviewer: Güney. Feedback is given on the pull request, not in chat.
+- Order of a pull request (decided by Güney, 2026-11-23; C4, C5, A2):
+  1. The author pushes, CI runs, and the author asks for a review.
+  2. The reviewer comments on the pull request. The reviewer never pushes to the
+     author's branch; the author pushes the fixes as new commits, under their own account.
+  3. Merge only after an **Approve** review from someone other than the author, with CI green.
+     A review with comments only is not enough.
+  4. Güney's own pull requests are approved by the owner of the area they touch (for
+     example Abed for test and CI work, Nisanur for the API) or by Nisanur as team contact.
+  GitHub cannot enforce this on this private repository without GitHub Pro, so people keep it.
 - Each person edits only their own folders and files. A change in someone else's
   area is made by that person, or by Güney as a commit marked "on behalf of <name>".
 - Delete a branch after it is merged.
