@@ -3,7 +3,7 @@
 '         backend-realtime.md section 1 (two real-time channels).
 ' Owner: Nisanur
 '
-' Planned implementation; the code does not exist yet. Where each part runs
+' Implemented in apps/api (PR #13) and apps/web (PRs #11, #12). Where each part runs
 ' is in deployment.puml. Module dependencies inside the API are in
 ' ../class/backend-services.puml.
 

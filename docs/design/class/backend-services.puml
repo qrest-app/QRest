@@ -3,7 +3,7 @@
 ' Source: ../arch/components.md (names, section 2 and 2.1), src/app.js (routes).
 ' Owner: Nisanur
 '
-' Planned implementation; the code does not exist yet.
+' Implemented in apps/api (PR #13).
 ' Entities (Request, Room, User, Category, RequestHistory, Rating,
 ' RefreshToken) are drawn in entities.puml (Zeynep) and appear here only as
 ' parameter and return types. AuthUser is the user read from the access

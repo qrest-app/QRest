@@ -14,6 +14,118 @@ QR-based hotel service requests. Design: [docs/design/REPORT.md](docs/design/REP
 | `src/app.js` | `createApp()` for the tests; returns the Nest app from `apps/api` |
 | `ci/` | The expected-failures list and its checker (D-CICD-1) |
 
+## Architecture
+
+QRest has three parts that run apart from each other: a single-page application in the browser, one API that holds every rule, and a PostgreSQL database. Photos go to a private object store, and an AI provider suggests a category and a priority for each new request. The names of every module, class, route and event come from [components.md](docs/design/arch/components.md); where each part runs is in the [deployment diagram](docs/design/arch/deployment.png).
+
+![Components and interfaces](docs/design/arch/architecture.png)
+
+### Components
+
+| Component | What it does | Technology |
+|---|---|---|
+| Web app (`apps/web`) | One SPA with four parts: the guest interface (`/g/:qrToken`, no login), the staff screens, the manager dashboard and the admin screens | React 18, Vite, TanStack Query, Tailwind CSS |
+| API (`apps/api`) | The only backend: REST for every action, Socket.IO for the staff screens, SSE for the guest | NestJS 11, Express 5, Prisma 6 |
+| Shared package (`packages/shared`) | Enums, error codes and event names that the web app and the API both import, so neither side redefines them | TypeScript |
+| PostgreSQL | All data; schema in `apps/api/prisma/schema.prisma`, every change is a migration | PostgreSQL (Neon in the deployment) |
+| Photo storage | Private bucket for request photos; a photo reaches a browser only through an API route that checks the login or the room token (D-FORM-2) | Cloudflare R2; the local disk outside production |
+| AI provider | Suggests a category and a priority from the description, with a 3-second limit; after it, keyword rules decide (D-AI-3) | `apps/api/src/triage/` |
+
+### Backend modules
+
+One NestJS module per folder in `apps/api/src/`. The classes of each module and which class uses which are in [components.md, section 2](docs/design/arch/components.md#2-backend-modules-nestjs) and [backend-services.puml](docs/design/class/backend-services.png).
+
+| Folder | Responsibility |
+|---|---|
+| `auth/` | Log in, refresh, log out; Argon2id password hashes; the global guards `JwtAuthGuard` (401) and `RolesGuard` (403) |
+| `qr-access/` | Signs and checks the room QR tokens; `QrTokenGuard` turns `:qrToken` into a room on every guest route |
+| `requests/` | Creates, lists, reads and changes requests. `RequestLifecycleService` is the only class that changes a request's status, and `SlaService` checks the SLA targets every 30 seconds |
+| `realtime/` | The Socket.IO gateway `/staff`, the guest SSE stream, and `RealtimeService`, the one place other modules call to publish an event |
+| `triage/` | The AI suggestion and its keyword fallback; it suggests, it never assigns (D-3) |
+| `dashboard/` | Metrics computed in SQL from the status history, in the hotel's time zone |
+| `admin/` | Rooms, staff accounts, categories, QR codes (PNG per room, PDF for many); deactivates, never deletes (D-ADMIN-1) |
+| `storage/` | Puts and gets photos; no routes of its own |
+| `prisma/` | `PrismaService`, the only data access |
+| `health/` | `GET /health`: API version and database status |
+| `common/` | The error filter and the body validation shared by every module |
+
+### A request, from scan to rating
+
+Sequence diagrams: [create a request](docs/design/sequence/create-request.png), [claim or release](docs/design/sequence/claim-or-release-request.png), [follow the status](docs/design/sequence/follow-request-status.png).
+
+1. The guest scans the QR code in the room. The link is `/g/<qrToken>`; the web app calls `GET /g/:qrToken/resolve`, and `QrTokenGuard` checks the token's signature and that the room is still active. The room comes only from the token, never from a body (D-QR-2).
+2. The guest sends the form: `POST /g/:qrToken/requests`. The API stores the request as `CREATED`, keeps the AI suggestion next to it without assigning anyone (D-3), and announces `request.created` to the staff of the category's department and to the managers.
+3. A staff member claims it (`ASSIGNED`), starts it (`IN_PROGRESS`) and completes it (`DONE`). Each change and its `RequestHistory` record are written in one transaction; the update only succeeds if the status and the assignee are still the ones that were read, so of two changes at the same time one gets 409 (`INVALID_TRANSITION`). After the write, the staff screens get `request.updated` and the guest's open page gets `{ id, status }`.
+4. Within 24 hours of `DONE` the guest may rate it (`RATED`, D-6).
+
+```
+CREATED -> ASSIGNED -> IN_PROGRESS -> DONE -> RATED
+```
+
+A staff member may release an `ASSIGNED` request back to `CREATED`. A guest may cancel while it is `CREATED` or `ASSIGNED` (D-2); a manager may cancel and reassign. The full transition table is in `RequestLifecycleService`.
+
+### Real-time: two channels
+
+| | Staff, managers | Guest |
+|---|---|---|
+| Channel | Socket.IO, namespace `/staff` | Server-Sent Events, `GET /g/:qrToken/stream` |
+| Who may listen | Access token in the handshake `auth.accessToken`; refused with `UNAUTHENTICATED` | Room token in the path |
+| What arrives | `request.created`, `request.updated`, `sla.breached`; staff only for their own department (`department:<id>`), managers for all (`managers`) | `request.updated` with `{ id, status }`, only for the room's requests; a `keep-alive` every 25 s |
+
+Why two channels: a staff member is logged in and follows a whole department, so the connection is grouped into rooms. A guest has no account and only listens to one room's requests; SSE is plain HTTP in one direction, and the browser reconnects by itself.
+
+Events only announce; every change still goes through REST (D-RT-4). After a reconnect, the staff screens read the queue again with `GET /staff/requests` (US-RT-03). The API runs as one instance; a Redis adapter for Socket.IO is prepared for more, not active.
+
+## API
+
+REST with JSON bodies; `multipart/form-data` when a guest attaches a photo. This section says how to call the API. The full list of routes, with the roles and the checks of each, is in [components.md, sections 2 and 2.2](docs/design/arch/components.md#22-who-may-call-each-route); that file is the source of truth, and a route is renamed there first.
+
+### Authentication
+
+- **Staff, managers, admins.** `POST /auth/login` with `{ username, password }` answers `{ accessToken, refreshToken }`. Send the access token as `Authorization: Bearer <accessToken>`. It lives 15 minutes; `POST /auth/refresh` with `{ refreshToken }` gives a new one, and the refresh token lives 7 days. `POST /auth/logout` with `{ refreshToken }` revokes it.
+- **Guests.** No account. The QR token in the path (`/g/:qrToken/...`) is the guest's only credential, and it names the room.
+- **Default closed.** `JwtAuthGuard` and `RolesGuard` are global: a route needs an access token unless it is marked `@Public()`, so a forgotten decorator gives 401, never an open route. The roles are `STAFF`, `MANAGER`, `ADMIN`. The web app may hide what a role cannot do, but the API checks roles, department and ownership itself (403).
+- **Known limit.** An access token issued before an account is deactivated keeps working until it expires (at most 15 minutes); the refresh tokens are revoked at once.
+
+### Routes by caller
+
+| Routes | Who may call them |
+|---|---|
+| `POST /auth/login`, `POST /auth/refresh`, `GET /categories`, `GET /health` | Anyone |
+| `/g/:qrToken/...`: resolve, create, list, read, cancel and rate requests, read a photo, the SSE stream | A guest with a valid room token; only that room's requests, and a finished one only for 24 hours (D-QR-3) |
+| `GET /staff/requests` (the open queue), `GET /requests/:id`, `/history`, `/photo`; `POST /requests/:id/claim`, `/release`, `/start`, `/complete` | `STAFF` for their own department; claim, release, start and complete only by staff, and the last three only by the holder |
+| `POST /requests/:id/transition`, `PATCH /requests/:id/priority`, `GET /departments` | `STAFF`, `MANAGER`, `ADMIN`; a change is checked against the transition table and the caller's department |
+| `POST /requests/:id/reassign`, `/cancel`; `PATCH /requests/:id/category` | `MANAGER`, `ADMIN` |
+| `/dashboard/metrics`, `/dashboard/staff`, `/triage/...` | `MANAGER`, `ADMIN` |
+| `/admin/...`: rooms, staff accounts, categories, QR codes | `ADMIN` |
+
+Conventions (CLAUDE.md, section 5):
+
+- Bodies carry ids with the field names of the schema (`categoryId`, `departmentId`, `staffId`), never a name. Room numbers are strings (`"101"`).
+- Answers carry the id and a readable key side by side: `categoryId` and `category` (the English name), `assignedStaffId` and `assignee` (the username).
+- Creating a request with the same idempotency key twice from the same room gives one request: 201 the first time, 200 with the same request after that.
+
+### Errors
+
+Every error has the HTTP status and a body `{ code, message }`. The `code` is for the program and the `message` only for a developer: the web app turns the code into a Turkish or English sentence (D-I18N-3). One status can have several codes, so the web app can tell "wrong password" from "your session has expired".
+
+A 400 lists every invalid field at once:
+
+```json
+{ "code": "VALIDATION_FAILED", "message": "The body has invalid fields", "errors": { "description": "TOO_LONG", "categoryId": "UNKNOWN_CATEGORY" } }
+```
+
+| Status | Codes |
+|---|---|
+| 400 | `VALIDATION_FAILED`, with a `FieldErrorCode` per field (`REQUIRED`, `INVALID`, `TOO_LONG`, `UNKNOWN_CATEGORY`, `UNSUPPORTED_TYPE`, `TOO_LARGE`, ...) |
+| 401 | `INVALID_CREDENTIALS` (log in), `UNAUTHENTICATED` (access token), `REFRESH_TOKEN_INVALID`, `QR_TOKEN_INVALID` (guest routes) |
+| 403 | `FORBIDDEN_ROLE`, `OTHER_DEPARTMENT`, `NOT_REQUEST_OWNER`, `ACTOR_NOT_ALLOWED`, `REQUEST_NOT_VISIBLE` (guest) |
+| 404 | `NOT_FOUND` |
+| 409 | `INVALID_TRANSITION`, `ALREADY_EXISTS`, `LAST_ADMIN`, `HAS_OPEN_REQUESTS` (with the list in `openRequests`) |
+| 503 | `PHOTO_STORAGE_UNAVAILABLE` |
+
+Every code, with the case it stands for, is in `ApiErrorCode` and `FieldErrorCode` in [packages/shared/src/index.ts](packages/shared/src/index.ts).
+
 ## Branches and pull requests
 
 - `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. (GitHub enforces branch protection on a private repository only with GitHub Pro, so for now the rule is kept by the team and checked in review.)
