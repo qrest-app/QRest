@@ -15,7 +15,7 @@
  *   suggestAssignee(department, staff)
  *   parseModelAnswer(rawModelAnswer, categories)
  *
- * The NestJS TriageService wraps the same logic with the live Gemini call and
+ * The NestJS TriageService wraps the same logic with the live Groq call and
  * Prisma reads; nothing here touches I/O.
  */
 

@@ -33,14 +33,29 @@ export class TriageService {
   async suggest(description: string, categoryId: string | null, categories: string[]): Promise<Suggestion> {
     const base = await this.classify(description, categories);
 
-    // Fall back to the guest's own choice if nothing was suggested.
-    let category = base.category;
-    if (!category && categoryId) {
-      const chosen = await this.prisma.category.findUnique({ where: { id: categoryId } });
-      category = chosen ? chosen.nameEN : null;
-    }
+    // Load the guest's chosen category once: its name is the fallback when
+    // nothing is suggested, and its department is where the assignee is picked.
+    const chosen = categoryId
+      ? await this.prisma.category.findUnique({
+          where: { id: categoryId },
+          select: { nameEN: true, departmentId: true },
+        })
+      : null;
 
-    const assignee = category ? await this.suggestAssignee(await this.departmentIdFor(category)) : null;
+    // Keep the suggested category, falling back to the guest's own choice (D-AI-2).
+    const category = base.category ?? (chosen ? chosen.nameEN : null);
+
+    // components.md 2.1 / suggest-triage.puml (step 7): the assignee follows the
+    // department of the category the GUEST chose, not the suggested one
+    // (#26, Nisanur). Only when the guest sent no category do we fall back to the
+    // suggested category's department.
+    const departmentId = chosen
+      ? chosen.departmentId
+      : category
+        ? await this.departmentIdFor(category)
+        : null;
+
+    const assignee = departmentId ? await this.suggestAssignee(departmentId) : null;
     return { category, priority: base.priority, assignee, source: base.source };
   }
 

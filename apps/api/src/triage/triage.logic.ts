@@ -77,12 +77,17 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
 // flooding" is technical rather than housekeeping.
 const CATEGORY_ORDER = ['technical', 'roomService', 'housekeeping'];
 
+// HIGH only when damage or harm would follow if it waits (CLAUDE.md, Groq
+// decision). 'not working' / 'çalışmıyor' were removed on purpose: with them
+// every "X is not working" became HIGH (6 false HIGH per language), but the eval
+// set labels those NORMAL. The model prompt carries the same priority rule, and
+// this list is the safety net (HIGH if the model OR a rule says HIGH).
 const HIGH_KEYWORDS = [
   'flood', 'flooding', 'burst', 'overflow', 'fire', 'smoke', 'spark', 'gas',
-  'electric shock', 'no power', 'not working', 'urgent', 'emergency',
+  'electric shock', 'no power', 'urgent', 'emergency',
   // turkish
   'su bastı', 'su basmas', 'yangın', 'duman', 'kıvılcım', 'patla', 'acil',
-  'elektrik yok', 'çalışmıyor',
+  'elektrik yok',
 ];
 
 function matchCategory(text: string, categories: string[]): string | null {
