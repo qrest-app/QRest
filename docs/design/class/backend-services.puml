@@ -169,11 +169,11 @@ package "TriageModule" {
 package "DashboardModule" {
   class DashboardController <<controller>> {
     +metrics(filter) : DashboardMetrics
-    +staff(filter) : StaffMetrics[]
+    +staff(filter) : { staff: StaffMetrics[], appliedFilters }
   }
   class DashboardService <<service>> {
     +metrics(filter) : DashboardMetrics
-    +staffPerformance(filter) : StaffMetrics[]
+    +staffPerformance(filter) : { staff: StaffMetrics[], appliedFilters }
   }
 }
 

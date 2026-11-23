@@ -9,7 +9,7 @@
  * With VITE_USE_MOCKS=true the same interface is served by a small fake emitter
  * that the mock API (mock/server.ts) feeds.
  */
-import { RealtimeEvent, STAFF_NAMESPACE } from '@qrest/shared';
+import { ApiErrorCode, RealtimeEvent, STAFF_NAMESPACE } from '@qrest/shared';
 import { io, type Socket } from 'socket.io-client';
 import { refreshAccessToken } from './api';
 import { API_URL } from './config';
@@ -77,9 +77,12 @@ function socketRealtime(): Realtime {
       });
       socket.on('connect', () => hub.setState('connected'));
       socket.on('disconnect', () => hub.setState('connecting'));
-      socket.on('connect_error', async () => {
+      socket.on('connect_error', async (error: Error) => {
         hub.setState('offline');
-        // The handshake refuses an expired token (US-RT-05 5.1): refresh, then try again.
+        // A transport error (server down, network, CORS): Socket.IO keeps retrying by itself
+        // (socket.active), so nothing to do here. Only a refusal by the handshake stops it; when
+        // that refusal is for the token (UNAUTHENTICATED, US-RT-05 5.1), refresh and try once more.
+        if (socket?.active || error.message !== ApiErrorCode.UNAUTHENTICATED) return;
         if (await refreshAccessToken()) socket?.connect();
         else session.clear();
       });

@@ -8,7 +8,7 @@ import { PhotoFile, StorageService } from './storage.service';
 /**
  * StorageService on the local disk, for tests and local work (never in
  * production, see config.ts). Same two methods and the same keys as
- * R2StorageService, so the code above it cannot tell the difference.
+ * S3StorageService, so the code above it cannot tell the difference.
  *
  * Files go to `<root>/<key>`, for example `<root>/photos/<uuid>.jpg`. Nothing is
  * served from this folder directly; the photo routes still check the login or the

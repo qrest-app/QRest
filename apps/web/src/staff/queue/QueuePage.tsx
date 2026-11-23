@@ -20,6 +20,7 @@ import {
   RequestDetails,
   useActiveCategories,
   useClaimedByText,
+  useDepartments,
   useRequestActions,
 } from './requests';
 import { Shell } from '../Shell';
@@ -70,6 +71,7 @@ function signal(): void {
 
 export function QueuePage() {
   const { t, categoryName, departmentName } = useI18n();
+  const departments = useDepartments();
   const { user } = useAuth();
   const errorText = useErrorText();
   const queue = useQuery({ queryKey: queueKey, queryFn: api.listQueue, refetchInterval: 60_000 });
@@ -115,7 +117,7 @@ export function QueuePage() {
   const requests = queue.data ?? [];
   const mine = requests.filter((r) => r.assignee === user?.username && r.status !== RequestStatus.CREATED);
   const others = requests.filter((r) => !mine.includes(r));
-  const departmentLabel = departmentName(user?.departmentId);
+  const departmentLabel = departmentName(user?.departmentId, departments.data);
   const room = (r: StaffRequest) => ({ room: r.roomNumber });
 
   const priorityControl = (request: StaffRequest) => (

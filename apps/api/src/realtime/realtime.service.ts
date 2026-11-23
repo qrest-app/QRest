@@ -13,7 +13,7 @@ interface GuestUpdate {
 }
 
 /**
- * Keep-alive event on the SSE streams. A proxy (Fly.io's included) may
+ * Keep-alive event on the SSE streams. A proxy (Render's included) may
  * close an HTTP response that sends nothing for a while; a guest waits for
  * minutes between two status changes. The web app listens only to
  * `request.updated`, so this event is ignored by it.

@@ -26,11 +26,14 @@ export function bodyField(body: unknown, field: string): unknown {
 }
 
 /**
- * Collects the invalid fields of one body, so all of them are reported in one
- * HTTP 400: `{ code: VALIDATION_FAILED, errors: { <field>: FieldErrorCode } }`.
+ * Collects the invalid fields of one body or query string, so all of them are
+ * reported in one HTTP 400: `{ code: VALIDATION_FAILED, errors: { <field>: FieldErrorCode } }`.
+ * `source` only names the input in the message; clients read `code` and `errors`.
  */
 export class FieldErrors {
   private readonly errors: Record<string, FieldErrorCode> = {};
+
+  constructor(private readonly source: 'body' | 'query' = 'body') {}
 
   add(field: string, reason: FieldErrorCode): void {
     this.errors[field] ??= reason;
@@ -42,7 +45,7 @@ export class FieldErrors {
 
   throwIfAny(): void {
     if (Object.keys(this.errors).length === 0) return;
-    throw new ApiException(HttpStatus.BAD_REQUEST, ApiErrorCode.VALIDATION_FAILED, 'The body has invalid fields', {
+    throw new ApiException(HttpStatus.BAD_REQUEST, ApiErrorCode.VALIDATION_FAILED, `The ${this.source} has invalid fields`, {
       errors: this.errors,
     });
   }
