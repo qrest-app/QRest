@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
+import { ApiErrorCode } from '@qrest/shared';
 import { ApiError } from '../errors';
 import { useI18n } from '../i18n';
 import { useNavigate } from 'react-router';
@@ -35,7 +36,7 @@ export function RoomsPage() {
       setNotice({ tone: 'success', text: t('rooms.added', { room: value }) });
     },
     onError: (error, value) => {
-      if (error instanceof ApiError && error.status === 409) {
+      if (error instanceof ApiError && error.code === ApiErrorCode.ALREADY_EXISTS) {
         setFormError({ banner: t('rooms.existsBanner', { room: value }), field: t('rooms.existsField') });
       } else {
         setFormError({ banner: errorText(error), field: errorText(error) });

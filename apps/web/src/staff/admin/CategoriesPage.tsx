@@ -71,8 +71,11 @@ export function CategoriesPage() {
       stopEdit();
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 400 && error.code === 'INVALID_TARGET_MINUTES') {
+      // 400 VALIDATION_FAILED names the field (US-ADMIN-03); 409 ALREADY_EXISTS for a used name.
+      if (error instanceof ApiError && error.fieldError('slaTargetMinutes')) {
         setErrors({ target: t('categories.targetError') });
+      } else if (error instanceof ApiError && error.fieldError('departmentId')) {
+        setErrors({ departmentId: t('categories.departmentRequired') });
       } else {
         setNotice({ tone: 'error', text: errorText(error) });
       }

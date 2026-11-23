@@ -2,9 +2,10 @@
  * The in-browser mock of the API (VITE_USE_MOCKS=true). api.ts sends every
  * request here instead of to VITE_API_URL, and this file answers like the
  * API: one handler per route, the JSON shapes of components.md section 4 and
- * of the tests (US-LC-*, US-DASH-*, US-ADMIN-*, US-AUTH-*), the roles of
- * components.md 2.2 (401, 403), the transition table (409), the "no data"
- * averages (D-DASH-2) and the admin safeguards (409, D-ADMIN-2, 2.7).
+ * of apps/api (request-json.ts, admin-json.ts), the error codes of ApiErrorCode
+ * and FieldErrorCode, the roles of components.md 2.2 (401, 403), the transition
+ * table (409), the "no data" averages (D-DASH-2) and the admin safeguards
+ * (409, D-ADMIN-2, 2.7).
  *
  * It also publishes the real-time events through the fake emitter, and while a
  * screen is connected it plays a little hotel life: new guest requests and SLA
@@ -12,7 +13,7 @@
  *
  * Loaded only by api.ts when VITE_USE_MOCKS=true; never part of a production build.
  */
-import { NO_DATA, RealtimeEvent, RequestPriority, RequestStatus, UserRole } from '@qrest/shared';
+import { ApiErrorCode, FieldErrorCode, NO_DATA, RealtimeEvent, RequestPriority, RequestStatus, UserRole } from '@qrest/shared';
 import { realtime, type FakeRealtime } from '../realtime';
 import { decodeClaims } from '../session';
 import {
@@ -62,15 +63,13 @@ class Answer {
 }
 
 /** Stop a handler with an error answer `{ code, message }` (components.md section 3). */
-function fail(status: number, code?: string, extra: Json = {}): never {
-  const messages: Record<number, string> = {
-    400: 'Bad request',
-    401: 'Unauthorized',
-    403: 'Forbidden',
-    404: 'Not found',
-    409: 'Conflict',
-  };
-  throw new Answer(status, { code, message: messages[status] ?? 'Error', ...extra });
+function fail(status: number, code: ApiErrorCode, extra: Json = {}): never {
+  throw new Answer(status, { code, message: code, ...extra });
+}
+
+/** 400 VALIDATION_FAILED with the reason of each field, as FieldErrors.throwIfAny in the API. */
+function invalid(errors: Record<string, FieldErrorCode>, extra: Json = {}): never {
+  fail(400, ApiErrorCode.VALIDATION_FAILED, { errors, ...extra });
 }
 
 function toResponse(answer: Answer): Response {
@@ -94,7 +93,7 @@ function base64url(value: unknown): string {
 function accessTokenFor(account: MockAccount): string {
   const claims = {
     sub: account.id,
-    username: account.username,
+    typ: 'access',
     role: account.role,
     departmentId: account.departmentId,
     exp: Math.floor(Date.now() / 1000) + ACCESS_SECONDS,
@@ -108,8 +107,8 @@ function caller(headers: Headers, ...roles: UserRole[]): MockAccount {
   const token = headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const claims = token ? decodeClaims(token) : {};
   const account = state.accounts.find((a) => a.id === claims.sub && a.isActive);
-  if (!account || (claims.exp ?? 0) < Date.now() / 1000) fail(401);
-  if (roles.length && !roles.includes(account.role)) fail(403);
+  if (!account || (claims.exp ?? 0) < Date.now() / 1000) fail(401, ApiErrorCode.UNAUTHENTICATED);
+  if (roles.length && !roles.includes(account.role)) fail(403, ApiErrorCode.FORBIDDEN_ROLE);
   return account;
 }
 
@@ -125,12 +124,12 @@ function breached(request: MockRequest, at = Date.now()): boolean {
 
 const msBetween = (from: string, to: string | null) => (to ? Date.parse(to) - Date.parse(from) : null);
 
-/** The request as the API sends it. */
+/** The request as the API sends it (staffRequestJson in apps/api/src/requests/request-json.ts). */
 function toApi(request: MockRequest, withMetrics = false): Json {
   const suggested = categoryById(request.suggestion.categoryId);
   return {
     id: request.id,
-    roomNumber: request.roomNumber,
+    room: request.roomNumber,
     description: request.description,
     status: request.status,
     priority: request.priority,
@@ -141,6 +140,7 @@ function toApi(request: MockRequest, withMetrics = false): Json {
     assignee: request.assignee,
     assignedStaffId: request.assignedStaffId,
     assignedAt: request.assignedAt,
+    slaTargetMinutes: request.targetMinutes,
     targetMinutes: request.targetMinutes,
     createdAt: request.createdAt,
     firstAssignedAt: request.firstAssignedAt,
@@ -148,11 +148,11 @@ function toApi(request: MockRequest, withMetrics = false): Json {
     completedAt: request.completedAt,
     slaBreached: breached(request),
     photoUrl: request.hasPhoto ? `/requests/${request.id}/photo` : null,
+    suggestedCategoryId: request.suggestion.categoryId,
     suggestion: {
       category: suggested?.nameEn ?? null,
-      categoryId: request.suggestion.categoryId,
       priority: request.suggestion.priority,
-      assignee: request.suggestion.assignee,
+      staff: request.suggestion.assignee,
     },
     suggestedCategoryDiffers: request.suggestion.categoryId !== request.categoryId,
     ...(withMetrics
@@ -170,8 +170,8 @@ const priorityRank: Record<RequestPriority, number> = { HIGH: 0, NORMAL: 1, LOW:
 
 /** RequestsService.read: STAFF only for the own department. */
 function find(id: string, account: MockAccount): MockRequest {
-  const request = [...state.open, ...state.closed].find((r) => r.id === id) ?? fail(404);
-  if (account.role === UserRole.STAFF && request.departmentId !== account.departmentId) fail(403, 'OTHER_DEPARTMENT');
+  const request = [...state.open, ...state.closed].find((r) => r.id === id) ?? fail(404, ApiErrorCode.NOT_FOUND);
+  if (account.role === UserRole.STAFF && request.departmentId !== account.departmentId) fail(403, ApiErrorCode.OTHER_DEPARTMENT);
   return request;
 }
 
@@ -190,11 +190,10 @@ function change(
   from: RequestStatus[],
   apply: (request: MockRequest) => void,
   ownerOnly: boolean,
-  conflictCode = 'INVALID_TRANSITION',
 ): Answer {
   const request = find(id, account);
-  if (!from.includes(request.status)) fail(409, conflictCode);
-  if (ownerOnly && request.assignedStaffId !== account.id) fail(403, 'NOT_OWNER');
+  if (!from.includes(request.status)) fail(409, ApiErrorCode.INVALID_TRANSITION);
+  if (ownerOnly && request.assignedStaffId !== account.id) fail(403, ApiErrorCode.NOT_REQUEST_OWNER);
   apply(request);
   if (!OPEN.includes(request.status)) {
     state.open = state.open.filter((r) => r.id !== request.id);
@@ -237,19 +236,26 @@ function rows(): Row[] {
   return [...state.past.map((p) => ({ ...p, owner: p.completedBy })), ...live];
 }
 
-/** from, to (YYYY-MM-DD, both included, hotel time), category (id), staff (username). */
+/** from, to (YYYY-MM-DD, both included, hotel time), categoryId, staffId (ids), as parseDashboardFilter. */
 function applyFilter(query: URLSearchParams) {
   const fromParam = query.get('from') ?? '';
   const toParam = query.get('to') ?? '';
-  const category = query.get('category') ?? '';
-  const staff = query.get('staff') ?? '';
+  const categoryId = query.get('categoryId') ?? '';
+  const staffId = query.get('staffId') ?? '';
   const valid = (text: string) => !text || /^\d{4}-\d{2}-\d{2}$/.test(text);
-  if (!valid(fromParam) || !valid(toParam) || (fromParam && toParam && toParam < fromParam)) fail(400, 'INVALID_DATE_RANGE');
+  const errors: Record<string, FieldErrorCode> = {};
+  if (!valid(fromParam)) errors.from = FieldErrorCode.INVALID;
+  if (!valid(toParam)) errors.to = FieldErrorCode.INVALID;
+  if (categoryId && !categoryById(categoryId)) errors.categoryId = FieldErrorCode.UNKNOWN_CATEGORY;
+  const staffAccount = staffId ? state.accounts.find((a) => a.id === staffId && a.role === UserRole.STAFF) : undefined;
+  if (staffId && !staffAccount) errors.staffId = FieldErrorCode.UNKNOWN_STAFF;
+  if (!errors.from && !errors.to && fromParam && toParam && toParam < fromParam) errors.to = FieldErrorCode.BEFORE_FROM;
+  if (Object.keys(errors).length) invalid(errors);
   const to = toParam || hotelDate(Date.now());
   const from = fromParam || hotelDate(dayStart(to) - 6 * DAY);
   const start = dayStart(from);
   const end = dayStart(to) + DAY;
-  const categoryId = category;
+  const staff = staffAccount?.username ?? '';
   const matching = rows().filter(
     (r) =>
       r.createdAt >= start &&
@@ -257,10 +263,18 @@ function applyFilter(query: URLSearchParams) {
       (!categoryId || r.categoryId === categoryId) &&
       (!staff || r.owner === staff),
   );
-  const isDefault = !fromParam && !toParam;
   return {
     matching,
-    applied: { from, to, ...(isDefault ? { rangeDays: 7 } : {}), category: category || 'all', staff: staff || 'all' },
+    applied: {
+      from,
+      to,
+      rangeDays: Math.round((dayStart(to) - dayStart(from)) / DAY) + 1,
+      timeZone: 'Europe/Istanbul',
+      categoryId: categoryId || null,
+      category: categoryById(categoryId)?.nameEn ?? 'all',
+      staffId: staffId || null,
+      staff: staff || 'all',
+    },
   };
 }
 
@@ -305,10 +319,10 @@ function metrics(query: URLSearchParams): Json {
 
 function staffPerformance(query: URLSearchParams): Json {
   const { matching } = applyFilter(query);
-  const staff = query.get('staff');
+  const staffId = query.get('staffId');
   return {
     staff: state.accounts
-      .filter((a) => a.role === UserRole.STAFF && (!staff || a.username === staff))
+      .filter((a) => a.role === UserRole.STAFF && (!staffId || a.id === staffId))
       .map((account) => {
         const done = matching.filter(
           (r) => r.owner === account.username && (r.status === RequestStatus.DONE || r.status === RequestStatus.RATED),
@@ -352,9 +366,15 @@ function categoryToApi(category: (typeof state.categories)[number]): Json {
   };
 }
 
-/** A room as the API sends it: roomNumber, a string. */
+/** A room as the API sends it (roomJson): roomNumber, a string. */
 function roomToApi(room: (typeof state.rooms)[number]): Json {
-  return { roomNumber: room.number, isActive: room.isActive, requestCount: room.requestCount, deactivatedAt: room.deactivatedAt };
+  return {
+    id: `room-${room.number}`,
+    roomNumber: room.number,
+    isActive: room.isActive,
+    requestCount: room.requestCount,
+    deactivatedAt: room.deactivatedAt,
+  };
 }
 
 /** Roles are the uppercase UserRole values only (Güney, PR #11). */
@@ -384,18 +404,18 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/auth\/login$/, ({ body }) => {
     const account = state.accounts.find((a) => a.username === body.username);
     // US-AUTH-01 1.2: one answer for a wrong password and an unknown username.
-    if (!account || !account.isActive || account.password !== body.password) fail(401, 'INVALID_CREDENTIALS');
-    const { id, username, role, departmentId } = account;
+    if (!account || !account.isActive || account.password !== body.password) fail(401, ApiErrorCode.INVALID_CREDENTIALS);
+    // AuthService.login answers with the two tokens only.
     return ok({
       accessToken: accessTokenFor(account),
-      refreshToken: `mock-refresh-${username}-${Math.random().toString(36).slice(2)}`,
-      user: { id, username, role, departmentId },
+      // crypto.randomUUID, not Math.random: a token is never made from a guessable number (SonarQube, #15 D5).
+      refreshToken: `mock-refresh-${account.username}-${crypto.randomUUID()}`,
     });
   }],
   ['POST', /^\/auth\/refresh$/, ({ body }) => {
     const token = String(body.refreshToken ?? '');
     const account = state.accounts.find((a) => a.username === token.split('-')[2] && a.isActive);
-    if (!token.startsWith('mock-refresh-') || state.revokedTokens.has(token) || !account) fail(401);
+    if (!token.startsWith('mock-refresh-') || state.revokedTokens.has(token) || !account) fail(401, ApiErrorCode.REFRESH_TOKEN_INVALID);
     return ok({ accessToken: accessTokenFor(account) });
   }],
   ['POST', /^\/auth\/logout$/, ({ headers, body }) => {
@@ -416,7 +436,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/requests\/([^/]+)$/, ({ headers, params }) => ok(toApi(find(params[0], caller(headers)), true))],
   ['GET', /^\/requests\/([^/]+)\/photo$/, async ({ headers, params }) => {
     const request = find(params[0], caller(headers));
-    if (!request.hasPhoto) fail(404);
+    if (!request.hasPhoto) fail(404, ApiErrorCode.NOT_FOUND);
     return ok(await mockPng(`Photo · Room ${request.roomNumber}`, 'photo'));
   }],
   ['POST', /^\/requests\/([^/]+)\/claim$/, ({ headers, params }) => {
@@ -448,7 +468,7 @@ const routes: Array<[string, RegExp, Handler]> = [
     }, true)],
   ['PATCH', /^\/requests\/([^/]+)\/priority$/, ({ headers, params, body }) => {
     const priority = body.priority as RequestPriority;
-    if (!Object.values(RequestPriority).includes(priority)) fail(400);
+    if (!Object.values(RequestPriority).includes(priority)) invalid({ priority: FieldErrorCode.INVALID });
     return change(params[0], caller(headers), OPEN, (r) => {
       r.priority = priority;
     }, false);
@@ -456,20 +476,20 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['PATCH', /^\/requests\/([^/]+)\/category$/, ({ headers, params, body }) => {
     const account = caller(headers, UserRole.MANAGER, UserRole.ADMIN);
     const category = state.categories.find((c) => c.id === body.categoryId);
-    if (!category || !category.isActive) fail(400);
+    if (!category || !category.isActive) invalid({ categoryId: FieldErrorCode.UNKNOWN_CATEGORY });
     // D-AI-5: only while CREATED.
     return change(params[0], account, [RequestStatus.CREATED], (r) => {
       r.categoryId = category.id;
       r.departmentId = category.departmentId;
-    }, false, 'CATEGORY_LOCKED');
+    }, false);
   }],
   ['POST', /^\/requests\/([^/]+)\/reassign$/, ({ headers, params, body }) => {
     const account = caller(headers, UserRole.MANAGER, UserRole.ADMIN);
     const request = find(params[0], account);
-    if (!OPEN.slice(0, 2).includes(request.status)) fail(409, 'INVALID_TRANSITION');
+    if (!OPEN.slice(0, 2).includes(request.status)) fail(409, ApiErrorCode.INVALID_TRANSITION);
     const target = state.accounts.find((a) => a.id === body.staffId && a.isActive && a.role === UserRole.STAFF);
-    if (!target) fail(400);
-    if (target.departmentId !== request.departmentId) fail(403, 'OTHER_DEPARTMENT');
+    if (!target) invalid({ staffId: FieldErrorCode.UNKNOWN_STAFF });
+    if (target.departmentId !== request.departmentId) fail(403, ApiErrorCode.OTHER_DEPARTMENT);
     return change(params[0], account, [RequestStatus.CREATED, RequestStatus.ASSIGNED], (r) => {
       r.status = RequestStatus.ASSIGNED;
       r.assignee = target.username;
@@ -500,7 +520,7 @@ const routes: Array<[string, RegExp, Handler]> = [
     return ok({
       categories: state.categories
         .filter((c) => c.isActive)
-        .map((c) => ({ id: c.id, name: lang === 'tr' ? c.nameTr : c.nameEn, departmentId: c.departmentId })),
+        .map((c) => ({ id: c.id, name: lang === 'tr' ? c.nameTr : c.nameEn })),
     });
   }],
   ['GET', /^\/admin\/categories$/, ({ headers }) => {
@@ -512,8 +532,14 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/admin\/categories$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
     // Schema field names: nameTR, nameEN, departmentId, slaTargetMinutes.
-    if (!String(body.nameTR ?? '').trim() || !String(body.nameEN ?? '').trim() || !departmentExists(body.departmentId)) fail(400);
-    if (!validTarget(body.slaTargetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
+    const errors: Record<string, FieldErrorCode> = {};
+    if (!String(body.nameTR ?? '').trim()) errors.nameTR = FieldErrorCode.REQUIRED;
+    if (!String(body.nameEN ?? '').trim()) errors.nameEN = FieldErrorCode.REQUIRED;
+    if (!body.departmentId) errors.departmentId = FieldErrorCode.REQUIRED;
+    else if (!departmentExists(body.departmentId)) errors.departmentId = FieldErrorCode.UNKNOWN_DEPARTMENT;
+    if (!validTarget(body.slaTargetMinutes)) errors.slaTargetMinutes = FieldErrorCode.INVALID;
+    if (Object.keys(errors).length) invalid(errors);
+    if (state.categories.some((c) => c.nameEn === String(body.nameEN).trim())) fail(409, ApiErrorCode.ALREADY_EXISTS);
     const category = {
       id: `cat-${Date.now()}`,
       nameTr: String(body.nameTR).trim(),
@@ -527,9 +553,9 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['PATCH', /^\/admin\/categories\/([^/]+)$/, ({ headers, params, body }) => {
     caller(headers, UserRole.ADMIN);
-    const category = categoryById(params[0]) ?? fail(404);
-    if (body.slaTargetMinutes !== undefined && !validTarget(body.slaTargetMinutes)) fail(400, 'INVALID_TARGET_MINUTES');
-    if (body.departmentId !== undefined && !departmentExists(body.departmentId)) fail(400);
+    const category = categoryById(params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
+    if (body.slaTargetMinutes !== undefined && !validTarget(body.slaTargetMinutes)) invalid({ slaTargetMinutes: FieldErrorCode.INVALID });
+    if (body.departmentId !== undefined && !departmentExists(body.departmentId)) invalid({ departmentId: FieldErrorCode.UNKNOWN_DEPARTMENT });
     // D-ADMIN-3: requests already created keep their own targetMinutes.
     if (body.nameTR !== undefined) category.nameTr = String(body.nameTR).trim();
     if (body.nameEN !== undefined) category.nameEn = String(body.nameEN).trim();
@@ -539,9 +565,9 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['DELETE', /^\/admin\/categories\/([^/]+)$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    const category = categoryById(params[0]) ?? fail(404);
+    const category = categoryById(params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
     category.isActive = false;
-    return ok();
+    return ok(categoryToApi(category));
   }],
   ['GET', /^\/admin\/rooms$/, ({ headers }) => {
     caller(headers, UserRole.ADMIN);
@@ -549,16 +575,21 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['POST', /^\/admin\/rooms\/qr\.pdf$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
-    const rooms = Array.isArray(body.rooms) ? body.rooms : [];
-    if (!rooms.length || rooms.some((n) => typeof n !== 'string' || !state.rooms.some((r) => r.number === n && r.isActive))) fail(400);
-    return ok(mockPdf(rooms));
+    // { roomNumbers: ["101", ...] }, strings (US-ADMIN-04 4.2).
+    const roomNumbers = Array.isArray(body.roomNumbers) ? body.roomNumbers : [];
+    if (!roomNumbers.length || roomNumbers.some((n) => typeof n !== 'string')) invalid({ roomNumbers: FieldErrorCode.REQUIRED });
+    const unknownRooms = (roomNumbers as string[]).filter((n) => !state.rooms.some((r) => r.number === n && r.isActive));
+    if (unknownRooms.length) invalid({ roomNumbers: FieldErrorCode.UNKNOWN_ROOM }, { unknownRooms });
+    return ok(mockPdf(roomNumbers as string[]));
   }],
   ['POST', /^\/admin\/rooms$/, ({ headers, body }) => {
     caller(headers, UserRole.ADMIN);
     // { roomNumber } as a string (schema field name).
-    if (typeof body.roomNumber !== 'string' || !body.roomNumber.trim()) fail(400);
+    if (typeof body.roomNumber !== 'string' || !body.roomNumber.trim()) {
+      invalid({ roomNumber: body.roomNumber === undefined || body.roomNumber === '' ? FieldErrorCode.REQUIRED : FieldErrorCode.INVALID });
+    }
     const number = body.roomNumber.trim();
-    if (state.rooms.some((r) => r.number === number)) fail(409, 'ROOM_EXISTS');
+    if (state.rooms.some((r) => r.number === number)) fail(409, ApiErrorCode.ALREADY_EXISTS);
     const room = { number, isActive: true, requestCount: 0, deactivatedAt: null };
     state.rooms.push(room);
     state.rooms.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
@@ -566,20 +597,20 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['DELETE', /^\/admin\/rooms\/([^/]+)$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    const room = state.rooms.find((r) => r.number === params[0]) ?? fail(404);
+    const room = state.rooms.find((r) => r.number === params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
     room.isActive = false;
     room.deactivatedAt = now();
-    return ok();
+    return ok(roomToApi(room));
   }],
   ['POST', /^\/admin\/rooms\/([^/]+)\/qr$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    const room = state.rooms.find((r) => r.number === params[0] && r.isActive) ?? fail(404);
+    const room = state.rooms.find((r) => r.number === params[0] && r.isActive) ?? fail(404, ApiErrorCode.NOT_FOUND);
     const qrToken = `${btoa(room.number).replace(/=+$/, '')}.mock-signature`;
-    return ok({ qrToken, link: `https://qrest.example.com/g/${qrToken}` });
+    return ok({ roomNumber: room.number, qrToken, link: `https://qrest.example.com/g/${qrToken}` });
   }],
   ['GET', /^\/admin\/rooms\/([^/]+)\/qr\.png$/, async ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    if (!state.rooms.some((r) => r.number === params[0] && r.isActive)) fail(404);
+    if (!state.rooms.some((r) => r.number === params[0] && r.isActive)) fail(404, ApiErrorCode.NOT_FOUND);
     return ok(await mockPng(`Room ${params[0]}`, 'qr', params[0]));
   }],
   ['GET', /^\/admin\/staff$/, ({ headers }) => {
@@ -590,9 +621,14 @@ const routes: Array<[string, RegExp, Handler]> = [
     caller(headers, UserRole.ADMIN);
     const username = String(body.username ?? '').trim();
     const role = exactRole(body.role);
-    if (!username || !role || !body.password) fail(400);
-    if (role === UserRole.STAFF && !departmentExists(body.departmentId)) fail(400, 'DEPARTMENT_REQUIRED');
-    if (state.accounts.some((a) => a.username === username)) fail(409, 'USERNAME_EXISTS');
+    const errors: Record<string, FieldErrorCode> = {};
+    if (!username) errors.username = FieldErrorCode.REQUIRED;
+    if (!role) errors.role = body.role === undefined ? FieldErrorCode.REQUIRED : FieldErrorCode.INVALID;
+    if (!body.password) errors.password = FieldErrorCode.REQUIRED;
+    if (role === UserRole.STAFF && !body.departmentId) errors.departmentId = FieldErrorCode.REQUIRED;
+    else if (role === UserRole.STAFF && !departmentExists(body.departmentId)) errors.departmentId = FieldErrorCode.UNKNOWN_DEPARTMENT;
+    if (Object.keys(errors).length || !role) invalid(errors);
+    if (state.accounts.some((a) => a.username === username)) fail(409, ApiErrorCode.ALREADY_EXISTS);
     const account: MockAccount = {
       id: `user-${username}`,
       username,
@@ -607,47 +643,52 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['PATCH', /^\/admin\/staff\/([^/]+)$/, ({ headers, params, body }) => {
     caller(headers, UserRole.ADMIN);
-    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404);
-    const role = body.role === undefined ? account.role : exactRole(body.role) ?? fail(400);
+    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
+    const role = body.role === undefined ? account.role : exactRole(body.role) ?? invalid({ role: FieldErrorCode.INVALID });
     const department = body.departmentId === undefined ? account.departmentId : body.departmentId;
-    if (role === UserRole.STAFF && !departmentExists(department)) fail(400, 'DEPARTMENT_REQUIRED');
-    if (account.role === UserRole.ADMIN && role !== UserRole.ADMIN && activeAdmins().length <= 1) fail(409, 'LAST_ADMIN');
+    if (role === UserRole.STAFF && !department) invalid({ departmentId: FieldErrorCode.REQUIRED });
+    if (role === UserRole.STAFF && !departmentExists(department)) invalid({ departmentId: FieldErrorCode.UNKNOWN_DEPARTMENT });
+    if (account.role === UserRole.ADMIN && role !== UserRole.ADMIN && activeAdmins().length <= 1) fail(409, ApiErrorCode.LAST_ADMIN);
     account.role = role;
     account.departmentId = role === UserRole.STAFF ? String(department) : null;
     return ok(publicAccount(account));
   }],
   ['POST', /^\/admin\/staff\/([^/]+)\/deactivate$/, ({ headers, params }) => {
     caller(headers, UserRole.ADMIN);
-    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404);
-    if (account.role === UserRole.ADMIN && account.isActive && activeAdmins().length <= 1) fail(409, 'LAST_ADMIN');
+    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
+    if (account.role === UserRole.ADMIN && account.isActive && activeAdmins().length <= 1) fail(409, ApiErrorCode.LAST_ADMIN);
     const owned = state.open.filter(
       (r) => r.assignedStaffId === account.id && (r.status === RequestStatus.ASSIGNED || r.status === RequestStatus.IN_PROGRESS),
     );
     if (owned.length) {
-      fail(409, 'OPEN_REQUESTS', { openRequests: owned.map((r) => ({ id: r.id, roomNumber: r.roomNumber, status: r.status })) });
+      // openRequestJson in admin-json.ts: { id, status, room }.
+      fail(409, ApiErrorCode.HAS_OPEN_REQUESTS, { openRequests: owned.map((r) => ({ id: r.id, status: r.status, room: r.roomNumber })) });
     }
     account.isActive = false; // refresh then fails too: it checks that the account is active
     account.deactivatedAt = now();
-    return ok();
+    return ok(publicAccount(account));
   }],
   ['POST', /^\/admin\/staff\/([^/]+)\/password$/, ({ headers, params, body }) => {
     caller(headers, UserRole.ADMIN);
-    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404);
-    if (!body.password) fail(400);
+    const account = state.accounts.find((a) => a.username === params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
+    if (!body.password) invalid({ password: FieldErrorCode.REQUIRED });
     account.password = String(body.password);
     return ok();
   }],
 
-  // Proposed: the departments for the category and account forms.
+  // The departments for the category and account forms (components.md section 4, "Admin lists").
   ['GET', /^\/departments$/, ({ headers }) => {
     caller(headers);
     return ok({ departments });
   }],
 ];
 
+const MOCK_DELAY_MS = 200;
+
 /** Answer one request of api.ts, as the API would. */
 export async function handle(url: string, init: RequestInit): Promise<Response> {
-  await new Promise((resolve) => setTimeout(resolve, 150 + Math.random() * 150));
+  // A fixed delay, so the screens show their loading state as against a real network.
+  await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
   const parsed = new URL(url, window.location.origin);
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
@@ -655,7 +696,7 @@ export async function handle(url: string, init: RequestInit): Promise<Response> 
   try {
     body = typeof init.body === 'string' ? (JSON.parse(init.body) as Json) : {};
   } catch {
-    return toResponse(new Answer(400, { code: undefined, message: 'Bad request' }));
+    return toResponse(new Answer(400, { code: ApiErrorCode.VALIDATION_FAILED, message: 'Bad request' }));
   }
   for (const [routeMethod, pattern, handler] of routes) {
     const match = routeMethod === method ? parsed.pathname.match(pattern) : null;
@@ -667,7 +708,7 @@ export async function handle(url: string, init: RequestInit): Promise<Response> 
       throw error;
     }
   }
-  return toResponse(new Answer(404, { code: undefined, message: 'Not found' }));
+  return toResponse(new Answer(404, { code: ApiErrorCode.NOT_FOUND, message: 'Not found' }));
 }
 
 // ---------------------------------------------------------------- hotel life

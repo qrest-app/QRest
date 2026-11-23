@@ -111,87 +111,95 @@ const str = (value: unknown): string | null =>
 
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
-/** A list answer may be a bare array or wrapped, e.g. { requests: [...] } as the tests read it. */
+/** A list answer: the API wraps every list in one key, e.g. `{ requests: [...] }` (components.md section 4). */
 function list(answer: unknown, key: string): Json[] {
-  if (Array.isArray(answer)) return answer as Json[];
   const inner = answer && typeof answer === 'object' ? (answer as Json)[key] : undefined;
   return Array.isArray(inner) ? (inner as Json[]) : [];
 }
 
 /**
- * A request. The API sends the id and a readable key side by side:
+ * A request, as `staffRequestJson` in apps/api/src/requests/request-json.ts
+ * sends it: the id and a readable key side by side (components.md section 4):
  * `categoryId` + `category` (Category.nameEN), `assignedStaffId` + `assignee`
- * (username), `departmentId` (Güney, PR #11). The other spellings read here can
- * go once the backend is merged.
+ * (username), `room` (Room.roomNumber), `departmentId` and `assignedAt`
+ * (Güney, PR #11). The suggestion is `suggestedCategoryId` with
+ * `suggestion { category, priority, staff }`.
  */
 function normalizeRequest(raw: Json): StaffRequest {
-  const room = raw.room as Json | undefined;
-  const category = raw.category as Json | string | undefined;
   const suggestion = (raw.suggestion ?? null) as Json | null;
   const metrics = (raw.metrics ?? null) as Json | null;
-  const categoryKey = typeof category === 'string' ? category : str(category?.nameEN);
-  const suggestedKey = str(suggestion?.category);
+  const suggestedCategoryId = str(raw.suggestedCategoryId);
+  const suggestedPriority = (suggestion?.priority ?? null) as RequestPriority | null;
+  const suggestedStaff = str(suggestion?.staff);
   return {
     id: String(raw.id),
-    roomNumber: String(raw.roomNumber ?? room?.roomNumber ?? room?.number ?? ''),
+    roomNumber: String(raw.room ?? ''),
     description: String(raw.description ?? ''),
     status: raw.status as RequestStatus,
     priority: raw.priority as RequestPriority,
-    categoryId: String(raw.categoryId ?? (typeof category === 'object' ? category?.id : '') ?? ''),
-    categoryKey,
-    departmentId: String(raw.departmentId ?? (typeof category === 'object' ? category?.departmentId : '') ?? ''),
-    assignee: str(raw.assignee ?? (raw.assignedStaff as Json | undefined)?.username),
+    categoryId: String(raw.categoryId ?? ''),
+    categoryKey: str(raw.category),
+    departmentId: String(raw.departmentId ?? ''),
+    assignee: str(raw.assignee),
     assignedStaffId: str(raw.assignedStaffId),
     assignedAt: str(raw.assignedAt),
-    targetMinutes: Number(raw.targetMinutes ?? raw.slaTargetMinutes ?? 0),
+    targetMinutes: Number(raw.slaTargetMinutes ?? 0),
     createdAt: String(raw.createdAt),
     firstAssignedAt: str(raw.firstAssignedAt),
     startedAt: str(raw.startedAt),
     completedAt: str(raw.completedAt),
     slaBreached: raw.slaBreached === true,
-    hasPhoto: Boolean(raw.photoUrl ?? raw.hasPhoto ?? raw.imageObjectKey),
-    suggestion: suggestion
-      ? {
-          categoryId: str(suggestion.categoryId),
-          categoryKey: suggestedKey,
-          priority: (suggestion.priority ?? null) as RequestPriority | null,
-          assignee: str(suggestion.assignee),
-        }
-      : null,
+    hasPhoto: Boolean(raw.photoUrl),
+    // The API always sends the suggestion object; it is empty when triage found nothing (US-AI-04 4.2).
+    suggestion:
+      suggestedCategoryId || suggestedPriority || suggestedStaff
+        ? {
+            categoryId: suggestedCategoryId,
+            categoryKey: str(suggestion?.category),
+            priority: suggestedPriority,
+            assignee: suggestedStaff,
+          }
+        : null,
     suggestedCategoryDiffers: raw.suggestedCategoryDiffers === true,
     metrics: metrics ? { firstResponseMs: num(metrics.firstResponseMs), resolutionMs: num(metrics.resolutionMs) } : null,
   };
 }
 
-/** A category: `name` in the asked language (GET /categories?lang=), or both names (admin list). */
+/**
+ * A category. GET /categories?lang= sends `{ id, name }` with the name in that
+ * language; the admin routes send the schema fields `nameTR`, `nameEN`,
+ * `departmentId`, `slaTargetMinutes` (categoryJson in admin-json.ts).
+ */
 function normalizeCategory(raw: Json): Category {
   const name = str(raw.name);
   return {
     id: String(raw.id),
-    nameTr: String(raw.nameTr ?? raw.nameTR ?? name ?? ''),
-    nameEn: String(raw.nameEn ?? raw.nameEN ?? name ?? ''),
-    departmentId: String(raw.departmentId ?? raw.department ?? ''),
-    targetMinutes: Number(raw.targetMinutes ?? raw.slaTargetMinutes ?? 0),
+    nameTr: String(raw.nameTR ?? name ?? ''),
+    nameEn: String(raw.nameEN ?? name ?? ''),
+    departmentId: String(raw.departmentId ?? ''),
+    targetMinutes: Number(raw.slaTargetMinutes ?? 0),
     isActive: raw.isActive !== false,
     requestCount: raw.requestCount === undefined ? undefined : Number(raw.requestCount),
   };
 }
 
+/** An account as userJson in admin-json.ts sends it; the role is the uppercase UserRole. */
 function normalizeAccount(raw: Json): StaffAccount {
   return {
     id: str(raw.id) ?? undefined,
     username: String(raw.username),
     role: (toRole(raw.role) ?? 'STAFF') as UserRole,
-    departmentId: str(raw.departmentId ?? raw.department),
+    departmentId: str(raw.departmentId),
     isActive: raw.isActive !== false,
     openRequests: raw.openRequests === undefined ? undefined : Number(raw.openRequests),
     deactivatedAt: str(raw.deactivatedAt),
   };
 }
 
+/** A room as roomJson in admin-json.ts sends it: `roomNumber` is a string. */
 function normalizeRoom(raw: Json): Room {
   return {
-    number: String(raw.number ?? raw.roomNumber),
+    number: String(raw.roomNumber),
     isActive: raw.isActive !== false,
     requestCount: raw.requestCount === undefined ? undefined : Number(raw.requestCount),
     deactivatedAt: str(raw.deactivatedAt),
@@ -201,11 +209,12 @@ function normalizeRoom(raw: Json): Room {
 /** A dashboard average: a number, or "no data" (D-DASH-2). */
 const average = (value: unknown) => (typeof value === 'number' ? value : NO_DATA);
 
+/** A row of GET /dashboard/staff (components.md section 4, "Dashboard answers"). */
 function normalizeStaffRow(raw: Json): StaffPerformanceRow {
   return {
     id: str(raw.id) ?? undefined,
-    username: String(raw.username ?? raw.staff ?? ''),
-    departmentId: str(raw.departmentId ?? raw.department),
+    username: String(raw.username ?? ''),
+    departmentId: str(raw.departmentId),
     completed: Number(raw.completed ?? 0),
     avgClaimToDoneMinutes: average(raw.avgClaimToDoneMinutes),
     avgRating: average(raw.avgRating),
@@ -232,13 +241,19 @@ function normalizeMetrics(raw: Json): DashboardMetrics {
       breached: Number(sla.breached ?? 0),
       total: Number(sla.total ?? 0),
     },
-    appliedFilters: (raw.appliedFilters ?? { category: 'all', staff: 'all' }) as DashboardMetrics['appliedFilters'],
+    appliedFilters: (raw.appliedFilters ?? {
+      categoryId: null,
+      category: 'all',
+      staffId: null,
+      staff: 'all',
+    }) as DashboardMetrics['appliedFilters'],
   };
 }
 
+/** `?from&to&categoryId&staffId`: ids, never names (parseDashboardFilter, see-dashboard.puml). */
 function query(filter: DashboardFilter): string {
   const params = new URLSearchParams();
-  for (const key of ['from', 'to', 'category', 'staff'] as const) {
+  for (const key of ['from', 'to', 'categoryId', 'staffId'] as const) {
     const value = filter[key];
     if (value) params.set(key, value);
   }
@@ -294,9 +309,9 @@ export const api = {
 
   // DashboardModule
 
-  /** GET /dashboard/metrics?from&to&category&staff */
+  /** GET /dashboard/metrics?from&to&categoryId&staffId */
   getMetrics: async (filter: DashboardFilter) => normalizeMetrics(await call<Json>(`/dashboard/metrics${query(filter)}`)),
-  /** GET /dashboard/staff?from&to&category&staff */
+  /** GET /dashboard/staff?from&to&categoryId&staffId */
   getStaffPerformance: async (filter: DashboardFilter): Promise<StaffPerformanceRow[]> =>
     list(await call(`/dashboard/staff${query(filter)}`), 'staff').map(normalizeStaffRow),
 
@@ -335,13 +350,13 @@ export const api = {
   deactivateCategory: (categoryId: string) => call<void>(`/admin/categories/${id(categoryId)}`, { method: 'DELETE', as: 'none' }),
   /** POST /admin/rooms { roomNumber } (a string) */
   createRoom: async (number: string) =>
-    normalizeRoom((await call<Json | undefined>('/admin/rooms', { method: 'POST', body: { roomNumber: number } })) ?? { roomNumber: number }),
+    normalizeRoom(await call<Json>('/admin/rooms', { method: 'POST', body: { roomNumber: number } })),
   /** DELETE /admin/rooms/:number: deactivates (D-ADMIN-1) */
   deactivateRoom: (number: string) => call<void>(`/admin/rooms/${id(number)}`, { method: 'DELETE', as: 'none' }),
   /** POST /admin/staff { username, role, departmentId, password }; role is the uppercase UserRole */
   createStaffAccount: async (account: NewStaffAccount) =>
     normalizeAccount(
-      (await call<Json | undefined>('/admin/staff', {
+      await call<Json>('/admin/staff', {
         method: 'POST',
         body: {
           username: account.username,
@@ -349,15 +364,15 @@ export const api = {
           departmentId: account.departmentId ?? undefined,
           password: account.password,
         },
-      })) ?? { ...account },
+      }),
     ),
   /** PATCH /admin/staff/:username { role, departmentId } */
   updateStaffAccount: async (username: string, change: { role: UserRole; departmentId: string | null }) =>
     normalizeAccount(
-      (await call<Json | undefined>(`/admin/staff/${id(username)}`, {
+      await call<Json>(`/admin/staff/${id(username)}`, {
         method: 'PATCH',
         body: { role: change.role, departmentId: change.departmentId },
-      })) ?? { username, ...change },
+      }),
     ),
   /** POST /admin/staff/:username/deactivate (409 with openRequests, D-ADMIN-2) */
   deactivateStaffAccount: (username: string) =>
@@ -369,12 +384,11 @@ export const api = {
   createQrLink: (number: string) => call<QrLink>(`/admin/rooms/${id(number)}/qr`, { method: 'POST' }),
   /** GET /admin/rooms/:number/qr.png: one PNG per room. */
   getQrPng: (number: string) => call<Blob>(`/admin/rooms/${id(number)}/qr.png`, { as: 'blob' }),
-  /** POST /admin/rooms/qr.pdf { rooms }: one PDF, a page per room. */
-  getQrPdf: (numbers: string[]) =>
-    call<Blob>('/admin/rooms/qr.pdf', { method: 'POST', body: { rooms: numbers }, as: 'blob' }),
+  /** POST /admin/rooms/qr.pdf { roomNumbers }: one PDF, a page per room; room numbers are strings (US-ADMIN-04). */
+  getQrPdf: (roomNumbers: string[]) =>
+    call<Blob>('/admin/rooms/qr.pdf', { method: 'POST', body: { roomNumbers }, as: 'blob' }),
 
-  // Approved by Güney for the admin screens (PR #11); Nisanur adds them to
-  // components.md and builds them.
+  // Added for the admin screens (Güney, PR #11; components.md section 4, "Admin lists").
 
   /** GET /admin/rooms: every room, active and inactive. */
   listRooms: async (): Promise<Room[]> => list(await call('/admin/rooms'), 'rooms').map(normalizeRoom),
@@ -385,8 +399,5 @@ export const api = {
     list(await call('/admin/categories'), 'categories').map(normalizeCategory),
   /** GET /departments: id and name of each department. */
   listDepartments: async (): Promise<Department[]> =>
-    list(await call('/departments'), 'departments').map((raw) => ({
-      id: String(raw.id ?? raw.name),
-      name: String(raw.name ?? raw.id),
-    })),
+    list(await call('/departments'), 'departments').map((raw) => ({ id: String(raw.id), name: String(raw.name) })),
 };

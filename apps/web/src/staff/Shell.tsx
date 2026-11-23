@@ -8,6 +8,7 @@ import { UserRole } from '@qrest/shared';
 import { useAuth } from './auth';
 import { useI18n } from './i18n';
 import { useConnectionState } from './live';
+import { useDepartments } from './queue/requests';
 import { NavLink as RouterNavLink, useLocation } from 'react-router';
 import { Button, LanguageSwitch } from './ui';
 
@@ -58,13 +59,14 @@ function NavLink({ href, label, block }: { href: string; label: string; block?: 
 export function Shell({ children, headerExtra }: { children: ReactNode; headerExtra?: ReactNode }) {
   const { user, logout } = useAuth();
   const { t, departmentName } = useI18n();
+  const departments = useDepartments(!!user);
   const path = useLocation().pathname;
   if (!user) return null;
 
   const isAdmin = user.role === UserRole.ADMIN;
   const isManager = user.role === UserRole.MANAGER;
   const section = isAdmin ? t('nav.sectionAdmin') : isManager ? t('nav.sectionManager') : t('nav.sectionStaff');
-  const who = user.role === UserRole.STAFF ? departmentName(user.departmentId) : t(`roles.${user.role}`);
+  const who = user.role === UserRole.STAFF ? departmentName(user.departmentId, departments.data) : t(`roles.${user.role}`);
 
   return (
     <div className="min-h-screen">

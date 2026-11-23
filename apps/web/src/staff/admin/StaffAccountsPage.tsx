@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserRole } from '@qrest/shared';
+import { ApiErrorCode, UserRole } from '@qrest/shared';
 import { api } from '../api';
 import { ApiError } from '../errors';
 import { useI18n } from '../i18n';
@@ -82,8 +82,9 @@ export function StaffAccountsPage() {
       setErrors({});
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) setErrors({ username: t('staff.usernameTaken') });
-      else if (error instanceof ApiError && error.code === 'DEPARTMENT_REQUIRED') setErrors({ departmentId: t('staff.departmentRequired') });
+      // 409 ALREADY_EXISTS for the username; 400 VALIDATION_FAILED with errors.departmentId (US-ADMIN-02).
+      if (error instanceof ApiError && error.code === ApiErrorCode.ALREADY_EXISTS) setErrors({ username: t('staff.usernameTaken') });
+      else if (error instanceof ApiError && error.fieldError('departmentId')) setErrors({ departmentId: t('staff.departmentRequired') });
       else setNotice({ tone: 'error', text: errorText(error) });
       focusInvalid();
     },
@@ -108,7 +109,7 @@ export function StaffAccountsPage() {
       setRoleFor(null);
     },
     onError: (error, { username }) => {
-      if (error instanceof ApiError && error.status === 409) setBlocked({ username, reason: 'lastAdmin' });
+      if (error instanceof ApiError && error.code === ApiErrorCode.LAST_ADMIN) setBlocked({ username, reason: 'lastAdmin' });
       else setNotice({ tone: 'error', text: errorText(error) });
     },
     onSettled: refresh,
@@ -122,9 +123,9 @@ export function StaffAccountsPage() {
     },
     onError: (error, username) => {
       const body = error instanceof ApiError ? (error.body as { openRequests?: OpenRequestRef[] } | undefined) : undefined;
-      if (error instanceof ApiError && error.status === 409 && body?.openRequests?.length) {
+      if (error instanceof ApiError && error.code === ApiErrorCode.HAS_OPEN_REQUESTS && body?.openRequests?.length) {
         setBlocked({ username, reason: 'open', open: body.openRequests });
-      } else if (error instanceof ApiError && error.status === 409) {
+      } else if (error instanceof ApiError && error.code === ApiErrorCode.LAST_ADMIN) {
         setBlocked({ username, reason: 'lastAdmin' });
       } else {
         setBlocked({ username, reason: 'other', text: errorText(error) });
@@ -167,7 +168,7 @@ export function StaffAccountsPage() {
   const describeOpen = (refs: OpenRequestRef[]) =>
     refs
       .map((r) => {
-        const room = r.roomNumber ? t('queue.roomNumber', { room: r.roomNumber }) : r.id;
+        const room = r.room ? t('queue.roomNumber', { room: r.room }) : r.id;
         const status = r.status ? t(`status.${r.status}`) : '';
         return status ? `${room} (${status})` : room;
       })
