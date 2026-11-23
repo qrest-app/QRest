@@ -257,6 +257,7 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | Story | Scenario(s) | What it checks | Kind |
 |---|---|---|---|
 | US-AI-01 | 1.1–1.4 | `suggest` returns a category + priority; `parseModelAnswer` rejects bad JSON / an unknown category | unit |
+| US-AI-01 | 1.5 | the keyword safety net raises a model `NORMAL` to `HIGH` when a HIGH keyword is present (D-AI-4) | unit |
 | US-AI-03 | 3.1–3.3 | `suggestAssignee` picks the least-busy active staff in the right department, else null | unit |
 | US-AI-04 | 4.1–4.2 | `classifyByRules` keyword fallback: a match → `RULES`, no match → `NONE` | unit |
 | US-AI-04 | 4.3 | the guest confirmation returns within 5 s even when the AI path runs (D-AI-3) | integration |
@@ -275,13 +276,17 @@ any timeout or error it falls back to the keyword rules, so the guest never wait
 
 **Evaluation.** `/triage/eval` scores a labelled set of 108 samples (half Turkish, half
 English, `triage.eval-data.ts`) and reports category accuracy and HIGH-recall per
-language. The quality thresholds (US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall
-≥ 90%, D-AI-4) need a real, independently-labelled corpus and remain a `test.todo`.
+language. Note that the evaluator scores the **keyword rules** (`classifyByRules`) only,
+not the live model, so its numbers are the rules' floor rather than the model's
+performance; a model-in-the-loop evaluation over a real, independently-labelled corpus
+(US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall ≥ 90%, D-AI-4) is still needed and
+remains a `test.todo`.
 
-**Provider.** The LLM provider is configured through environment variables, with the
-keyword rules kept as the safety net. The specific provider and model are set by the team
-decision and are documented, together with the Design Report (§6.1), in the provider pull
-request; this section is updated there.
+**Provider.** The LLM provider is configured through environment variables
+(`GROQ_API_KEY` / `GROQ_MODEL`), with the keyword rules kept as the safety net (HIGH if
+the model **or** a rule says HIGH). The provider is **Groq**, model `openai/gpt-oss-20b`
+(team decision 2026-11-22; reason and privacy trade-off in Design Report §6.1). Without a
+key the module uses the rules alone, so the tests need no key.
 
 ---
 
