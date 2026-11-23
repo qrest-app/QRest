@@ -1,0 +1,7 @@
+# gitleaks false positives (CLAUDE.md section 6: every entry needs a reason).
+# Commit 2816ac5f67136b0ec1ad272e0e21f42f3f2c044c, the first version of the SonarQube step (PR #36):
+#   line 146: the documented default login of the throwaway SonarQube container in CI;
+#   line 160: a shell variable holding a token created inside the same CI run.
+# The next commit moved both to a netrc file and a Bearer header; no real secret.
+2816ac5f67136b0ec1ad272e0e21f42f3f2c044c:.github/workflows/ci.yml:curl-auth-user:146
+2816ac5f67136b0ec1ad272e0e21f42f3f2c044c:.github/workflows/ci.yml:curl-auth-user:160

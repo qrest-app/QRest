@@ -212,6 +212,19 @@ SonarSource is a third-party decision, so **Güney decides** (D5 owner with Abed
 yes, provides the SonarCloud organization and token; the CI step and a results summary are
 then added here.
 
+**Decision (Güney, 2026-11-22): SonarQube Community Edition in CI, not SonarCloud.** The
+code does not leave the CI runner and no token or account is needed. The `coverage` job
+starts a throwaway SonarQube server (`sonarqube:26.10.0.133078-community`) as a service
+container, runs the scanner (`sonarsource/sonar-scanner-cli:12.3.1.4302_8.3.1`) with
+`sonar-project.properties` and the c8 `lcov` report of §5, and keeps the quality gate,
+measures, issues and security hotspots as the **`sonarqube-report`** artifact (summary in
+the job's run summary). The result is recorded, not enforced: the job does not fail on
+the quality gate. Community Edition analyses one branch and does not comment on pull
+requests, so the figures are read from the artifact of the run on `main`. Coverage
+counts the API and the `src/` bridges; `apps/web/src` is excluded from the coverage figure
+because the web app has no unit-test runner. _Results summary: Abed, after the first run
+on `main`._
+
 ## 9. Results by module
 
 Each module owner writes the results for their module: what their tests check, the
