@@ -42,7 +42,7 @@ package "apps/api - API (NestJS)" as Api {
 component "packages/shared\nShared package" as Shared
 
 database "PostgreSQL\n(Neon)" as Db
-storage "R2 bucket\n(private)" as R2
+storage "Photo bucket\n(private, S3-compatible)" as Bucket
 cloud "AI provider" as Llm
 database "Redis\nprepared, not active" as Redis
 
@@ -80,7 +80,7 @@ ReqM --> QrM : QrTokenGuard
 RtM --> QrM : QrTokenGuard
 
 PriM -down-> Db : SQL via Prisma, TLS
-StoM -down-> R2 : S3 API, HTTPS
+StoM -down-> Bucket : S3 API, HTTPS
 TriM -down-> Llm : HTTPS JSON, 3 s limit\ndescription + category names
 RtM .down.> Redis : Socket.IO adapter\n(more than one instance)
 
