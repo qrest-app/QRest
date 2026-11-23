@@ -235,6 +235,7 @@
   "staff.categories.saveChanges": "Değişiklikleri kaydet",
   "staff.categories.nameRequired": "Bir ad girin.",
   "staff.categories.departmentRequired": "Talepleri alacak departmanı seçin.",
+  "staff.categories.departmentHeld": "Personelin elinde bu kategoriye ait talepler varken departman değiştirilemez: {list}. Önce bu taleplerin tamamlanması, bırakılması ya da iptal edilmesi gerekir.",
   "staff.categories.targetError": "0'dan büyük bir tam sayı girin.",
   "staff.categories.targetNote": "Hedef süreyi değiştirmek yalnızca yeni talepleri etkiler. Mevcut talepler oluşturuldukları hedefi korur.",
   "staff.categories.created": "{name} kategorisi kaydedildi.",

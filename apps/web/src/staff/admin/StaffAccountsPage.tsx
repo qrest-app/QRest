@@ -12,6 +12,7 @@ import { api } from '../api';
 import { ApiError } from '../errors';
 import { useI18n } from '../i18n';
 import { useDepartments } from '../queue/requests';
+import { describeOpenRequests } from './open-requests';
 import { Shell } from '../Shell';
 import type { NewStaffAccount, OpenRequestRef, StaffAccount } from '../types';
 import { Alert, Button, Card, Field, Loading, PageTitle, Select, TableScroll, Tag, TextInput, useErrorText } from '../ui';
@@ -165,14 +166,7 @@ export function StaffAccountsPage() {
   const all = accounts.data ?? [];
   const activeAdmins = all.filter((a) => a.role === UserRole.ADMIN && a.isActive);
   const shown = all.filter((a) => a.username.toLowerCase().includes(search.trim().toLowerCase()));
-  const describeOpen = (refs: OpenRequestRef[]) =>
-    refs
-      .map((r) => {
-        const room = r.room ? t('queue.roomNumber', { room: r.room }) : r.id;
-        const status = r.status ? t(`status.${r.status}`) : '';
-        return status ? `${room} (${status})` : room;
-      })
-      .join(', ');
+  const describeOpen = (refs: OpenRequestRef[]) => describeOpenRequests(refs, t);
 
   return (
     <Shell>

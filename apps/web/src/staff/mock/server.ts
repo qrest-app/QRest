@@ -556,6 +556,15 @@ const routes: Array<[string, RegExp, Handler]> = [
     const category = categoryById(params[0]) ?? fail(404, ApiErrorCode.NOT_FOUND);
     if (body.slaTargetMinutes !== undefined && !validTarget(body.slaTargetMinutes)) invalid({ slaTargetMinutes: FieldErrorCode.INVALID });
     if (body.departmentId !== undefined && !departmentExists(body.departmentId)) invalid({ departmentId: FieldErrorCode.UNKNOWN_DEPARTMENT });
+    // A new department is refused while staff hold requests of the category (CategoriesService.update).
+    if (body.departmentId !== undefined && body.departmentId !== category.departmentId) {
+      const held = state.open.filter(
+        (r) => r.categoryId === category.id && (r.status === RequestStatus.ASSIGNED || r.status === RequestStatus.IN_PROGRESS),
+      );
+      if (held.length) {
+        fail(409, ApiErrorCode.HAS_OPEN_REQUESTS, { openRequests: held.map((r) => ({ id: r.id, status: r.status, room: r.roomNumber })) });
+      }
+    }
     // D-ADMIN-3: requests already created keep their own targetMinutes.
     if (body.nameTR !== undefined) category.nameTr = String(body.nameTR).trim();
     if (body.nameEN !== undefined) category.nameEn = String(body.nameEN).trim();

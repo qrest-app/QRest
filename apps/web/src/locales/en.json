@@ -235,6 +235,7 @@
   "staff.categories.saveChanges": "Save changes",
   "staff.categories.nameRequired": "Enter a name.",
   "staff.categories.departmentRequired": "Choose the department that receives the requests.",
+  "staff.categories.departmentHeld": "The department cannot change while staff hold requests of this category: {list}. They must be completed, released or cancelled first.",
   "staff.categories.targetError": "Enter a whole number greater than 0.",
   "staff.categories.targetNote": "Changing a target time applies to new requests only. Existing requests keep the target they were created with.",
   "staff.categories.created": "Category {name} was saved.",
