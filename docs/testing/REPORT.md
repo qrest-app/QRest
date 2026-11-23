@@ -280,8 +280,10 @@ and the delay is fixed, so the module has no open finding of this kind. The mock
 part of a production build.
 
 **Known limits.**
-- The AI suggestion stays empty against the real API until the backend stores it on a new
-  request (Nisanur's PR #30); until then the suggestion flows can only be seen on the mock.
+- The backend stores the AI suggestion on a new request since Nisanur's PR #30 (merged
+  2026-11-23). The real-API run above was done before that merge, so the suggestion flows
+  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API is
+  planned in Abed's Playwright run on staging (step 5; case 4.6 of #42).
 - The sound and vibration alert for a new request is only an extra to the visible notice
   (US-A11Y-03); browsers may block sound before the first tap, which is expected.
 
