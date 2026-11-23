@@ -333,6 +333,9 @@ variable is unset (CORS, PR #23).
 
 - No new package without Güney's approval. Pin exact versions (no `^`), each at
   least two weeks old, and list it in the PR description.
+- Approved tools so far: `wrangler@4.158.0` and the Node base image `22.23.4-bookworm-slim`
+  (deployment, 2026-11-23); the OWASP ZAP image `ghcr.io/zaproxy/zaproxy:2.16.1` for the
+  passive baseline scan of D6 (PR #44, Güney, 2026-11-23).
 - Never commit a secret. Real values live in Render secrets and GitHub secrets;
   `.env.example` files list the names with empty or test values. CI uses
   test-only values. gitleaks checks every pull request.
