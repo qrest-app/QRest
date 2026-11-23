@@ -98,7 +98,7 @@ Update 2026-11-23 (evening): thank you for the approvals of #36 and #38. Güney 
 5d. Now that #36 is approved: when it is merged, take the sonarqube-report artifact of the run on main and write REPORT.md section 8.
 7. Step 5 gets closer. Prepare now, so the staging run is only a change of address:
    - k6 scripts and the ZAP scan against your local API (README, "Run it"); the base URL comes from an environment variable.
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-bn9.pages.dev. Güney says in the group when they answer.
    The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
    - The report says that latencies are measured on a warm instance, and which part of a k6 run used the Groq model and which the keyword rules (the free plan allows 30 requests per minute; CLAUDE.md, Groq section).
    - Staging data: Zeynep's seed tasks 7 and 10. Güney gives you the staging login privately.
@@ -218,7 +218,7 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 Update 2026-11-23 (evening): #40 is open with green CI; Güney reviews it. Push the fixes as new commits on your branch after the review; you merge after the Approve (CLAUDE.md section 3).
 8. The D1 issue (task 5) is still missing: open it for Abed, as Azra did in #42.
 9. P1 rehearsal on staging:
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-bn9.pages.dev. Güney says in the group when they answer.
    The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
    The web app on staging is built with the staging API address (VITE_API_URL), so nothing changes in your code.
 
@@ -255,7 +255,7 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 
 Update 2026-11-23 (evening): #41 (real API) and #43 (report 9.4) are open with green CI, and the D1 cases are in #42, thank you. Güney reviews both PRs. Push the fixes as new commits after the review; you merge after the Approve, #41 first, then #43 (CLAUDE.md section 3).
 9. P1 rehearsal on staging, with Nehir:
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-bn9.pages.dev. Güney says in the group when they answer.
    The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
    The staff accounts on staging use the passwords from Zeynep's task 10; Güney gives them to you privately, never in the group chat.
 

@@ -156,8 +156,8 @@ The IDs in brackets are the requirements each task must meet.
        names. One private bucket per environment, an access key per bucket. Nisanur changes the
        code and components.md (her task 9), merged before #39; Güney changes the deployment
        diagram, charter and README in #39. Code not written yet.
-       Cloudflare keeps the web app: Pages project `qrest`, address `qrest-c5t.pages.dev`,
-       staging `https://staging.qrest-c5t.pages.dev`; GitHub token `qrest-github-pages-deploy`,
+       Cloudflare keeps the web app: Pages project `qrest`, address `qrest-bn9.pages.dev`,
+       staging `https://staging.qrest-bn9.pages.dev`; GitHub token `qrest-github-pages-deploy`,
        Pages Edit only, expires 2027-02-21.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
