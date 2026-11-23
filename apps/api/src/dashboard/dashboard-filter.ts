@@ -48,7 +48,7 @@ export function hotelToday(timeZone: string, now: Date): string {
  * Whether the ids exist is checked by DashboardService (it needs the database).
  */
 export function parseDashboardFilter(query: Record<string, unknown>, today: string): DashboardFilter {
-  const errors = new FieldErrors();
+  const errors = new FieldErrors('query');
   const day = (field: 'from' | 'to'): number | null => {
     const value = query[field];
     if (value === undefined || value === '') return null;

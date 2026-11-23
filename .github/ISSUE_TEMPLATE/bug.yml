@@ -1,0 +1,65 @@
+name: Bug
+description: Something does not work as the stories or the design say.
+type: Bug
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste secrets, tokens, passwords or a guest's personal data (CLAUDE.md sections 6 and 7).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The owner of the area fixes it (CLAUDE.md section 3).
+      options:
+        - API (apps/api)
+        - Database, migrations, seed (apps/api/prisma)
+        - Guest app (apps/web/src/guest)
+        - Staff, manager and admin screens (apps/web/src/staff)
+        - AI triage
+        - Tests (tests/)
+        - CI and deployment
+        - Documents
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where it happens
+      options:
+        - Local
+        - CI
+        - Staging
+        - Production
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Requests, clicks or the failing test, in order.
+      placeholder: |
+        1. POST /g/<token>/requests with { "categoryId": "...", "description": "..." }
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What the story, components.md or the test says should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happens instead. The shortest decisive error line, the status code and the error code.
+    validations:
+      required: true
+  - type: input
+    id: stories
+    attributes:
+      label: Stories and decisions (F3)
+      placeholder: "US-FORM-03, D-QR-2"

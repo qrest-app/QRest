@@ -107,7 +107,7 @@ else valid access token
         end note
 
         Svc --> Ctrl : DashboardMetrics
-        Ctrl --> Web : 200 { totalRequests, firstResponseMinutes,\nresolutionMinutes, categoryDistribution, peakHours,\nsatisfaction, sla { breachRatePercent, breached, total },\nappliedFilters }
+        Ctrl --> Web : 200 { totalRequests, firstResponseMinutes,\nresolutionMinutes, categoryDistribution, categories,\npeakHours, satisfaction, sla { breachRatePercent, breached, total },\nappliedFilters }
         Web --> Actor : filtered dashboard metrics
       end
     end
@@ -129,15 +129,16 @@ Roles -> Ctrl : staff(filter)
 Ctrl -> Ctrl : check the filter (from and to are dates)
 Ctrl -> Svc : staffPerformance(filter)
 Svc -> Svc : fill the defaults and the range as above
-Svc -> Db : per staff User: count of matching Requests whose\nDONE RequestHistory has actorUserId = that User;\navg(DONE.createdAt - the last ASSIGNED record\nwith newAssignedStaffId = that User);\navg(Rating.score) of those Requests
+Svc -> Db : per staff User: count of matching Requests whose\nDONE RequestHistory has actorUserId = that User;\navg(DONE.createdAt - the last ASSIGNED record\nwith newAssignedStaffId = that User);\navg(Rating.score) and count of Ratings of those Requests;\nopenNow = Requests the User holds now (ASSIGNED, IN_PROGRESS)
 Db --> Svc : rows (completed 0 and averages null\nfor a staff member with no completed request)
 note right of Svc
   US-DASH-04, 4.1: A completed 4, B completed 1.
   US-DASH-04, 4.2: a request released by A and
   completed by B counts for B only.
+  openNow is not limited by the filter (PR #11).
 end note
-Svc --> Ctrl : StaffMetrics[]
-Ctrl --> Web : 200 [{ staff, completed,\navgClaimToDoneMinutes, avgRating }]
+Svc --> Ctrl : { staff: StaffMetrics[], appliedFilters }
+Ctrl --> Web : 200 { staff: [{ id, staffId, username, departmentId,\nisActive, completed, avgClaimToDoneMinutes, avgRating,\nratingCount, openNow }], appliedFilters }
 Web --> Actor : numbers per staff member
 
 @enduml

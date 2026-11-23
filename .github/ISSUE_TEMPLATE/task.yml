@@ -1,0 +1,46 @@
+name: Task
+description: A piece of work for one team member, with the Issue #15 items it closes and its evidence.
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One task per issue. CLAUDE.md section 1: each task names the Issue #15 items it touches
+        and the evidence it produces (file, PR or commit). The pull request that does the work
+        links this issue.
+  - type: input
+    id: owner
+    attributes:
+      label: Owner and WBS item
+      description: Who does the work, and the WBS item in docs/plan/wbs.md.
+      placeholder: "Abed, 5.7"
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: What is to be done
+      description: The work in a few points. Use the names of components.md and schema.prisma.
+    validations:
+      required: true
+  - type: input
+    id: stories
+    attributes:
+      label: Stories and decisions (F3)
+      description: The US-* and D-* IDs this work checks or implements.
+      placeholder: "US-LC-05, D-ADMIN-2"
+  - type: input
+    id: requirements
+    attributes:
+      label: Issue #15 items
+      description: The requirement IDs from the table in CLAUDE.md section 1.
+      placeholder: "D1, D7, E2"
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The evidence that shows the items are met (file, test, PR, CI run).
+    validations:
+      required: true
