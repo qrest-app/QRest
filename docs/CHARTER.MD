@@ -6,7 +6,7 @@ QRest is a web application for hotel service requests. A guest scans the QR code
 ## 2. Stakeholders & Roles
 * **Product Owner:**(Nisanur Kaptan)
 * **Software Engineering Team:**
-    *(Güney Tepeli) : Project Manager & DevOps Engineer — GitHub Projects board, sprint and task tracking, CI/CD pipelines, Docker and cloud infrastructure (Fly.io, Cloudflare)
+    *(Güney Tepeli) : Project Manager & DevOps Engineer — GitHub Projects board, sprint and task tracking, CI/CD pipelines, Docker and cloud infrastructure (Render, Cloudflare)
     *  (Nisanur Kaptan) : Backend Developer (Core & Real-Time API) & Team Contact — NestJS architecture, REST APIs, Socket.IO and SSE real-time layer, JWT and HMAC security layer, communication with the instructor and TAs
     *(Nehir Artut) : Frontend Developer 1 (Guest App) — QR guest interface (`/g/:qrToken`), mobile UX, internationalization (i18n)
     *(Azra Bilgili) : Frontend Developer 2 (Staff & Admin Dashboard) — live staff request queue (`/staff`), sound and vibration alerts, admin analytics dashboard (`/admin`)
@@ -58,7 +58,8 @@ Hospitality. Possible customers are small and medium-sized hotels where guest re
 * JWT (access and refresh tokens) + Argon2id password hashing, HMAC-signed QR tokens, NestJS RolesGuard
 * Upstash Redis (pub/sub, only if multiple instances are needed)
 * Cloudflare R2 (issue photo storage)
-* Fly.io (backend hosting), Docker and docker-compose (local development)
+* Render (backend hosting, free web service), Docker and docker-compose (local development)
+    *Change on 2026-11-23 (decision of Güney Tepeli): the backend runs on Render instead of Fly.io, because new Fly.io accounts have no free tier and this charter requires always-free services.*
 * pnpm workspace monorepo (apps/api, apps/web, packages/shared)
 * GitHub Actions (CI/CD), CodeQL (security scanning)
 * Jest + Supertest (unit and integration tests), k6 (load testing)

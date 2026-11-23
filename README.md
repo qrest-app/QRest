@@ -107,7 +107,7 @@ Conventions (CLAUDE.md, section 5):
 
 ### Calling it from a browser (CORS)
 
-The web app and the API run on different origins (Cloudflare Pages and Fly.io; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
+The web app and the API run on different origins (Cloudflare Pages and Render; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
 
 ### Errors
 
@@ -153,6 +153,37 @@ Semantic versioning, one version for the whole repository (the `version` field o
 | Tag | Milestone |
 |---|---|
 | `v0.3.0` | Requirements, analysis and design delivered; backend, real-time, guest and staff apps against the design, CI with tests, secret scan and Semgrep |
+
+## Deployment
+
+Two environments of the same shape that share no database, bucket or secret (US-CICD-05). Diagram: [deployment.puml](docs/design/arch/deployment.png).
+
+| | Staging | Production |
+|---|---|---|
+| Deployed by | every push to `main` (a merged pull request) | a tag `v*` on a commit of `main` |
+| Web app | Cloudflare Pages, alias `https://staging.<project>.pages.dev` | Cloudflare Pages, production branch `main` |
+| API | Render web service `qrest-api-staging` | Render web service `qrest-api-production` |
+| Database | Neon project `qrest-staging` | Neon project `qrest-production` |
+| Photos | private R2 bucket (staging) | private R2 bucket (production) |
+| Data | demo data from the seed, passwords from `SEED_PASSWORD` | no demo data, one admin account from secrets |
+
+The live addresses are added here when the services exist.
+
+**How a deployment runs** (`.github/workflows/ci.yml`, jobs `deploy-staging` and `deploy-production`). The job starts only when the tests, the secret scan, Semgrep and the image build are green (D-CICD-2). Then:
+
+1. `prisma migrate deploy` against the environment's database. Render's free plan has no pre-deploy command, so the migration runs here. A failed migration stops the job before any new code goes live, so every migration must also work with the version still running.
+2. [`ci/deploy-render.sh`](ci/deploy-render.sh) asks the Render API to deploy exactly the commit that was tested, waits until Render reports it `live`, then calls `GET /health` until it answers `ok`. Render moves traffic to a new instance only after it starts, so a broken version leaves the previous one serving (D-CICD-3).
+3. The web app is built with `VITE_API_URL` of the environment and published with `wrangler pages deploy`.
+
+**Settings.** None is in the repository (B6):
+
+- The API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`, `R2_*`, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`, `NODE_ENV=production`) are set in each Render service's environment.
+- GitHub secrets, for the pipeline only: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`, `DATABASE_URL_STAGING`, `DATABASE_URL_PRODUCTION` (Neon's direct, not pooled, connection string), `CLOUDFLARE_API_TOKEN` (Pages only), `CLOUDFLARE_ACCOUNT_ID`.
+- GitHub repository variables, not secret: `API_URL_STAGING`, `API_URL_PRODUCTION`, `CLOUDFLARE_PAGES_PROJECT`.
+
+The environment is in the secret's name because GitHub Environments need GitHub Pro on a private repository.
+
+**Free plan limits** (D-CICD-6). A Render free service sleeps after 15 minutes without traffic and needs about a minute to wake. Before a demo, a k6 run or a ZAP scan, call `/health` until it answers. Both services share 750 free instance hours a month, so nothing keeps them awake on a timer.
 
 ## Run it
 
