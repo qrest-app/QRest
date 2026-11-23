@@ -153,10 +153,32 @@ The per-module breakdown is in the HTML report (`coverage/index.html` in the art
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
-_To be written by Abed in step 5, after staging is live._ Performance: k6 scripts in
-[`tests/load/`](../../tests/load) run against the staging URL, checking the latency
-limits from the design decisions (D-RT-1, D-DASH-4, US-AI-04). Penetration: an OWASP ZAP
-scan against staging, with the findings recorded here.
+_Scripts prepared; results written here in step 5, after staging is live._ The scripts
+are parameterised by environment variables (base URL, tokens), so a staging run is only a
+change of address.
+
+**Performance (D3).** k6 scripts in [`tests/load/`](../../tests/load) check the latency
+limits from the design decisions:
+
+| Script | Target | Limit |
+|---|---|---|
+| `request-create.k6.js` | guest request creation | US-AI-04 4.3: confirmation ≤ 5 s under load |
+| `dashboard.k6.js` | manager dashboard over ~10k requests | D-DASH-4: ≤ 2 s |
+| `realtime-latency.k6.js` | staff Socket.IO event delivery, 50 clients | D-RT-1: ≤ 2 s |
+
+Two caveats the run must report:
+- **Warm instance.** The staging API is on Render's free plan and sleeps after 15 min idle;
+  each run wakes it on `/health` first, so the figures are measured on a warm instance.
+- **Model vs rules (Groq free plan, 30 req/min).** A burst load exceeds the per-minute cap,
+  so those requests get HTTP 429 and fall back to the keyword rules — that is what proves
+  the guest never waits (US-AI-04), but it measures the fallback, not the model. The
+  `model_path_probe` scenario in `request-create.k6.js` runs at 24 req/min (under the cap)
+  so the model actually answers; its latency is tagged `path:model` and reported separately.
+
+**Penetration (D6).** A passive OWASP ZAP baseline scan, [`tests/pentest/zap-baseline.sh`](../../tests/pentest),
+spiders the target and runs ZAP's passive rules, writing HTML/JSON/Markdown reports. It runs
+against the same warm staging instance; findings are listed here with a fix-or-accept
+decision for each.
 
 ## 7. Security and database tests (D4)
 

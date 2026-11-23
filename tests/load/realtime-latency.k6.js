@@ -6,12 +6,19 @@
  *
  * This measures the staff Socket.IO channel. It holds 50 connected clients, has
  * one of them trigger a change via REST, and records how long the others take to
- * receive the event. NOT RUNNABLE until the backend exists.
+ * receive the event.
  *
  * Needs the k6 websockets module (k6/experimental/websockets or xk6-websockets)
  * matching how Socket.IO is exposed; wire the handshake to the real server.
+ * Base URL and secrets come from the environment, so the same script runs local
+ * and against staging (only the address changes):
  *
- *   Run:  k6 run -e BASE_URL=... -e WS_URL=... -e ACCESS_TOKEN=<staff JWT> tests/load/realtime-latency.k6.js
+ *   k6 run -e BASE_URL=... -e WS_URL=... -e ACCESS_TOKEN=<staff JWT> \
+ *          -e QR_TOKEN=<token> -e CATEGORY_ID=<uuid> tests/load/realtime-latency.k6.js
+ *
+ * Before a staging run, wake the Render free instance first (open BASE_URL +
+ * "/health" until {"status":"ok"}); the report notes latencies are on a warm
+ * instance (CLAUDE.md, staging decisions).
  */
 
 import ws from 'k6/ws';
@@ -22,6 +29,8 @@ import { Trend } from 'k6/metrics';
 const WS_URL = __ENV.WS_URL || 'ws://localhost:3000/socket.io/?EIO=4&transport=websocket';
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const ACCESS_TOKEN = __ENV.ACCESS_TOKEN || 'REPLACE_WITH_A_STAFF_ACCESS_TOKEN';
+const QR_TOKEN = __ENV.QR_TOKEN || 'REPLACE_WITH_A_VALID_QR_TOKEN';
+const CATEGORY_ID = __ENV.CATEGORY_ID || 'REPLACE_WITH_AN_ACTIVE_CATEGORY_UUID';
 
 const eventLatency = new Trend('event_delivery_ms', true);
 
@@ -40,9 +49,11 @@ export default function () {
       // One virtual user triggers a change; all listen. Record arrival time.
       if (__VU === 1) {
         const t0 = Date.now();
+        // Design contract (CLAUDE.md section 5): the body carries `categoryId`,
+        // never a category name.
         http.post(
-          `${BASE_URL}/g/${__ENV.QR_TOKEN || 'TOKEN'}/requests`,
-          JSON.stringify({ category: 'housekeeping', description: 'load-test trigger', _t0: t0 }),
+          `${BASE_URL}/g/${QR_TOKEN}/requests`,
+          JSON.stringify({ categoryId: CATEGORY_ID, description: 'load-test trigger', _t0: t0 }),
           { headers: { 'Content-Type': 'application/json' } }
         );
       }
