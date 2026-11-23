@@ -148,6 +148,13 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 
 Update 2026-11-23:
 8. Slow QR PDF (B2, D3): POST /admin/rooms/qr.pdf for two rooms takes about 2.7 s in CI, and 5.4 s on a busy runner, so US-ADMIN-04 4.2 failed on main once (5 s test limit, run 45067630955 after #31). Find where the time goes (QR images, fonts, PDF library) and make it fast; do not raise the test timeout. Tell Abed what you found.
+9. Photo storage on Tigris instead of Cloudflare R2 (B4, B6, F1, E2; urgent, staging waits for it). Decided by Güney on 2026-11-23: Cloudflare asks for an R2 subscription with a payment method, which conflicts with D-CICD-6; Tigris is S3-compatible and has a free allowance with no card (5 GB, free egress, EU region). Decision in CLAUDE.md section 1.
+   - Rename to provider-neutral names: R2StorageService becomes S3StorageService (file s3-storage.service.ts), r2Settings() becomes s3Settings(), R2Settings becomes S3Settings.
+   - Settings: S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET replace R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, in REQUIRED_IN_PRODUCTION too. The client takes its endpoint from S3_ENDPOINT (Tigris: https://t3.storage.dev) instead of building the R2 address from the account id; region stays "auto". Keep the rule "none set: local disk; some set: stop the start-up". Production must still refuse to start without them.
+   - Update components.md (the secrets row and every R2 name; you own it), architecture.puml and its PNG if it names R2, the storage comments, apps/api/.env.example, and your README sections if they name R2. Güney updates deployment.puml, the charter and his README section in #39.
+   - Tests: no test reads the R2 names; the whole suite must stay as it is. Add a unit-level check only if Abed agrees.
+   - Order: your PR is merged before #39, because the staging service will get only the S3_* settings and refuses to start without the names it expects. Reviewer: Güney.
+   Agent: do not add a package; @aws-sdk/client-s3 already speaks to any S3-compatible endpoint. If Tigris needs forcePathStyle or another client option, check it in Tigris's own documentation and say so in the PR.
 ```
 
 ### Nehir

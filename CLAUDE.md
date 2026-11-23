@@ -61,7 +61,7 @@ requirements in the charter and the reports.
 | B1 | Web app with backend and frontend | ticked | Nehir, Azra, Nisanur | The web app runs against the real API, not only against mocks |
 | B2 | Service-based design, APIs | ticked | Nisanur | API documented (README); routes match components.md |
 | B3 | Database | ticked | Zeynep | Every schema change is a migration; schema matches the diagrams |
-| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Cloudflare Pages, R2) |
+| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Cloudflare Pages, Tigris) |
 | B5 | Authentication and authorization | ticked | Nisanur, Abed | Auth and role tests green |
 | B6 | No committed secrets | ticked | everyone | Secrets only in Render and GitHub secrets; gitleaks green |
 | C1 | Deployment pipeline | partial | Güney | CI plus deploy jobs: staging on merge, production on a tag |
@@ -108,7 +108,7 @@ The IDs in brackets are the requirements each task must meet.
 3. Done: Nisanur, real-time (5.4).
 4. **Now**, in parallel:
    - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-   - **Güney:** staging deployment (7.1: Render API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+   - **Güney:** staging deployment (7.1: Render API, Neon PostgreSQL, Cloudflare Pages web, Tigris photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
      Decided 2026-11-22: the staging web app uses the fixed Cloudflare Pages branch alias
      `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
      API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
@@ -138,16 +138,27 @@ The IDs in brackets are the requirements each task must meet.
          deploy job runs `prisma migrate deploy` against the environment's database first, then
          starts the deploy. A failed migration stops the job before the new code goes live.
          Migrations must stay backward compatible with the running version.
-       - Ephemeral disk and one instance only: photos go to R2 (already required in
+       - Ephemeral disk and one instance only: photos go to the object store (already required in
          production); Socket.IO runs on one instance, which the design already assumes.
        - Deploy: Auto-Deploy off on both services. The CI job triggers the deploy through the
          Render API with the commit it tested (staging on merge to main, production on a `v*`
          tag), so production gets exactly the tagged commit. Health check path `/health`.
        - Secrets: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`
          in GitHub secrets; the API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`,
-         R2, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`) only in each Render service's environment.
+         `S3_*`, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`) only in each Render service's environment.
          The Render API key reaches the whole workspace, so it lives only in GitHub secrets.
-       Code not written yet (Güney, branch `feat/deploy-staging`).
+       Code in PR #39 (Güney, branch `feat/deploy-staging`), reviewer Nisanur.
+     - Photo storage is Tigris, not Cloudflare R2. R2 needs a subscription with a payment
+       method on file, which conflicts with D-CICD-6. Tigris is S3-compatible, needs no card,
+       and gives 5 GB, free egress and an EU region (`eur`) every month (tigrisdata.com/pricing,
+       checked 2026-11-23). Names become provider-neutral: `S3StorageService` and the settings
+       `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` replace the `R2_*`
+       names. One private bucket per environment, an access key per bucket. Nisanur changes the
+       code and components.md (her task 9), merged before #39; Güney changes the deployment
+       diagram, charter and README in #39. Code not written yet.
+       Cloudflare keeps the web app: Pages project `qrest`, address `qrest-c5t.pages.dev`,
+       staging `https://staging.qrest-c5t.pages.dev`; GitHub token `qrest-github-pages-deploy`,
+       Pages Edit only, expires 2027-02-21.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
