@@ -8,7 +8,7 @@ import { REQUEST_ID_HEADER } from '@qrest/shared';
  *
  * The line is written when the response is finished, because only then are the
  * status code and the duration known. It goes to standard output: the hosting
- * platform (Fly.io) collects standard output, so no log file or log package is
+ * platform (Render) collects standard output, so no log file or log package is
  * needed.
  *
  * What is never logged: the body (it holds passwords and tokens), the headers

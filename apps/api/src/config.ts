@@ -13,7 +13,7 @@ export const REQUIRED_IN_PRODUCTION = [
   'JWT_SECRET',
   'DATABASE_URL',
   // Photo bucket (components.md 4, "R2 keys"). Production must not fall back to
-  // the local disk: the disk of a Fly.io machine is lost on every deployment.
+  // the local disk: the disk of a Render service is lost on every deployment.
   'R2_ACCOUNT_ID',
   'R2_ACCESS_KEY_ID',
   'R2_SECRET_ACCESS_KEY',
@@ -104,7 +104,7 @@ export function publicGuestBaseUrl(env: NodeJS.ProcessEnv = process.env): string
  * The one browser origin that may call the API from another origin (CORS).
  *
  * The web app (guest, staff, manager and admin screens) is one SPA served from
- * Cloudflare Pages, a different origin from the API on Fly.io (deployment.puml),
+ * Cloudflare Pages, a different origin from the API on Render (deployment.puml),
  * and from the Vite dev server (port 5173) in local work. The guest link in every
  * QR code points at that same SPA, so its origin is the origin of
  * PUBLIC_GUEST_BASE_URL: one setting per environment, no second list to keep in
