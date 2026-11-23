@@ -105,15 +105,18 @@ describe('Dashboard at scale (D-DASH-4)', () => {
   /dashboard/metrics: ${fmt(metrics)}
   /dashboard/staff:   ${fmt(staff)}`);
 
-    // 3. The plan of the history lookup of DashboardService.metrics, for the record.
-    const plan = await prisma.$queryRawUnsafe(`
-      EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-      WITH m AS (SELECT id FROM "Request" WHERE "createdAt" >= '2026-07-01' AND "createdAt" < '2026-10-01')
-      SELECT "requestId",
-             MIN("createdAt") FILTER (WHERE "newStatus" = 'ASSIGNED') AS first_assigned,
-             MIN("createdAt") FILTER (WHERE "newStatus" = 'DONE') AS done
-      FROM "RequestHistory" WHERE "requestId" IN (SELECT id FROM m) GROUP BY "requestId"`);
-    console.log(`[D-DASH-4] plan of the history lookup:\n${plan.map((row) => row['QUERY PLAN']).join('\n')}`);
+    // 3. The plan of the history lookup of DashboardService.metrics, for the record:
+    //    over the whole period (all 10,000 requests) and over one day (about 110).
+    for (const [label, from, to] of [['whole period', '2026-07-01', '2026-10-01'], ['one day', '2026-08-15', '2026-08-16']]) {
+      const plan = await prisma.$queryRawUnsafe(`
+        EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+        WITH m AS (SELECT id FROM "Request" WHERE "createdAt" >= '${from}' AND "createdAt" < '${to}')
+        SELECT "requestId",
+               MIN("createdAt") FILTER (WHERE "newStatus" = 'ASSIGNED') AS first_assigned,
+               MIN("createdAt") FILTER (WHERE "newStatus" = 'DONE') AS done
+        FROM "RequestHistory" WHERE "requestId" IN (SELECT id FROM m) GROUP BY "requestId"`);
+      console.log(`[D-DASH-4] plan of the history lookup, ${label}:\n${plan.map((row) => row['QUERY PLAN']).join('\n')}`);
+    }
 
     expect(metrics[metrics.length - 1]).toBeLessThan(LIMIT_MS);
     expect(staff[staff.length - 1]).toBeLessThan(LIMIT_MS);
