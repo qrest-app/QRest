@@ -1,0 +1,15 @@
+# Files the API image never needs (Dockerfile). Keeps local builds, secrets and
+# test output out of the build context.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+coverage
+jest-results.json
+tests
+docs
+apps/web/src
+apps/api/uploads

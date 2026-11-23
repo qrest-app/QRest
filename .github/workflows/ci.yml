@@ -1,15 +1,21 @@
 # Continuous integration (US-CICD-01, D-CICD-1; docs/requirements/cicd-deployment.md).
 #
 # Runs on every pull request to main or to feat/skeleton (the base of the code
-# phase pull requests until the skeleton is merged) and on every push to main:
+# phase pull requests until the skeleton is merged), on every push to main and on
+# every version tag v*:
 #   test         builds the workspace and runs the acceptance tests against a
 #                PostgreSQL service; ci/check-expected-failures.js decides the result
 #   secret-scan  gitleaks over the whole history (US-CICD-05 scenario 5.3)
 #   static-analysis  Semgrep (SAST) on the source; any finding fails the job
+#   docker-build builds the API image from the Dockerfile, so a broken image is
+#                found on the pull request and not on Render
+#   deploy-staging     push to main: migrate, deploy the API to Render, publish
+#                      the web app to the Cloudflare Pages alias "staging"
+#   deploy-production  tag v* on a commit of main: the same for production
 #
-# The deployment jobs (D-CICD-2) are added by WBS 7.1 and will need the test job.
-# Until then the US-CICD-02 tests, which read this file, stay on the
-# expected-failures list.
+# The deploy jobs need the four checks (D-CICD-2, US-CICD-02 scenario 2.2), so a
+# failing test never reaches an environment. Decisions: CLAUDE.md section 1,
+# "API host is Render"; deployment.puml.
 
 name: CI
 
@@ -18,6 +24,7 @@ on:
     branches: [main, feat/skeleton]
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -150,3 +157,106 @@ jobs:
         with:
           name: semgrep-sarif
           path: semgrep.sarif
+
+  # Builds the API image exactly as Render will (Dockerfile). Nothing is pushed.
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag qrest-api:ci .
+
+  # Staging (D-CICD-2): every push to main, after all checks are green.
+  # Secrets carry the environment in their name, because GitHub Environments need
+  # GitHub Pro on a private repository (CLAUDE.md section 1).
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, secret-scan, static-analysis, docker-build]
+    runs-on: ubuntu-latest
+    # One deploy at a time per environment; a newer push waits, it does not cancel.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      API_URL: ${{ vars.API_URL_STAGING }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Migration first (Render's free plan has no pre-deploy command). A failed
+      # migration stops the job before the new code goes live. Direct (not pooled)
+      # Neon connection string of the staging project.
+      - name: Migrate the staging database
+        run: pnpm --filter @qrest/api prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_STAGING }}
+      - name: Deploy the API to Render (staging)
+        run: ci/deploy-render.sh
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_STAGING }}
+          COMMIT_SHA: ${{ github.sha }}
+      # The API address is fixed into the web app at build time (deployment.puml).
+      - name: Build the web app for staging
+        run: pnpm --filter "@qrest/web..." build
+        env:
+          VITE_API_URL: ${{ vars.API_URL_STAGING }}
+      # Fixed branch alias https://staging.<project>.pages.dev (decided 2026-11-22).
+      - name: Publish the web app to Cloudflare Pages (staging)
+        run: >-
+          npx --yes wrangler@4.158.0 pages deploy apps/web/dist
+          --project-name="${{ vars.CLOUDFLARE_PAGES_PROJECT }}" --branch=staging
+          --commit-hash="${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Production (D-CICD-2): a version tag v*, only on a commit that is on main.
+  deploy-production:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, secret-scan, static-analysis, docker-build]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      API_URL: ${{ vars.API_URL_PRODUCTION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # A tag on a branch other than main must not reach production (README, "Versions").
+      - name: Check that the tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate the production database
+        run: pnpm --filter @qrest/api prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_PRODUCTION }}
+      - name: Deploy the API to Render (production)
+        run: ci/deploy-render.sh
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_PRODUCTION }}
+          COMMIT_SHA: ${{ github.sha }}
+      - name: Build the web app for production
+        run: pnpm --filter "@qrest/web..." build
+        env:
+          VITE_API_URL: ${{ vars.API_URL_PRODUCTION }}
+      # The production branch of the Pages project is main.
+      - name: Publish the web app to Cloudflare Pages (production)
+        run: >-
+          npx --yes wrangler@4.158.0 pages deploy apps/web/dist
+          --project-name="${{ vars.CLOUDFLARE_PAGES_PROJECT }}" --branch=main
+          --commit-hash="${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
