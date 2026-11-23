@@ -236,7 +236,34 @@ _To be written by Nisanur._
 
 ### 9.2 Database
 
-_To be written by Zeynep (after this skeleton is merged)._
+_Results of the constraint, idempotency and secret tests (PR #22) and of the consistency
+test: to be written by Zeynep in her next pull request._
+
+#### Seed passwords and modes (B5, B6, D6)
+
+Staging is on the internet, and the seed used to write fixed passwords (`pw-admin`, `pw-mgr`,
+...) that anyone who reads the repository knows. Decision of Güney, 2026-11-23 (CLAUDE.md
+section 1): the fixed passwords stay only for local and CI runs. The seed
+([`apps/api/prisma/seed.ts`](../../apps/api/prisma/seed.ts)) now takes every value from the
+environment, so the same command (`pnpm --filter @qrest/api db:seed`) runs unchanged on a
+laptop, in CI, on staging and on production. The names are listed, empty, in
+[`apps/api/.env.example`](../../apps/api/.env.example); the values live only in the hosting
+secrets.
+
+| Environment | Settings | What the seed writes |
+|---|---|---|
+| Laptop, CI | none | departments, 3 categories, rooms 101 and 102, the 5 demo accounts with the fixed passwords; the tests and CI are unchanged |
+| Staging | `SEED_PASSWORD` | the same demo data; every demo account uses `SEED_PASSWORD` and the fixed passwords no longer log in |
+| Production | `SEED_MODE=production`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | no demo data: the 3 departments (no route creates them) and one admin; rooms, categories and staff are created by that admin. A second run leaves an existing admin, and its password, unchanged |
+
+Safeguards: all settings are checked before the first write, so a refused run writes
+nothing; the fixed passwords are refused on a database that is not local, so a staging run
+with `SEED_PASSWORD` forgotten stops instead of publishing them; `SEED_PASSWORD` and
+`ADMIN_PASSWORD` need at least 12 characters; no password is ever printed.
+
+[`tests/nonfunctional/seed.test.js`](../../tests/nonfunctional/seed.test.js) runs the seed as a
+separate process, as `pnpm db:seed` does, for each row of the table and for each refusal,
+and logs in through the API to check which passwords work (7 tests).
 
 ### 9.3 Guest app
 
