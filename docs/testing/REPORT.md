@@ -219,7 +219,89 @@ US-* stories covered, and the outcome. Fill your subsection in your own pull req
 
 ### 9.1 API
 
-_To be written by Nisanur._
+The API (`apps/api`, WBS 5.3 and 5.4) is tested through HTTP. Each acceptance test calls
+`createApp()` from `src/app.js`, which returns the real NestJS application, and sends
+requests to it with supertest. A local PostgreSQL database is emptied and seeded again
+before every test (`tests/support/setup-db.js`). So every API test is an **integration
+test of one user-story scenario**: routing, guards, validation, the services and the
+database together. The rules that live in plain functions (status transitions, form
+validation, QR tokens, the SLA rule, the dashboard filter, token claims, passwords,
+settings) are listed as **unit cases** with their stories in issue #26, so that they
+can also be tested without a database (§4, D1).
+
+**Results.** Measured on 2026-11-23 on `main` (`dff21a0`) with PR #30, against a local
+PostgreSQL database with the test-only secrets of CI:
+
+| Area | Stories | Pass | Fail | Todo | What the tests check |
+|---|---|---|---|---|---|
+| Log in and roles | US-AUTH-01 to 05 | 11 | 0 | 1 | Tokens and role in the access token; one 401 for a wrong password and an unknown username; refresh, and a refresh token refused after log out; 401 without a token or with an edited one, 403 for the wrong role; no password or hash in any answer that contains a user |
+| Guest access by QR | US-QR-01 to 04 | 12 | 0 | 0 | A valid token resolves to its room; a changed, forged or malformed token, or a removed room, gives 401; the room comes only from the token (D-QR-2); the 24-hour rule (D-QR-3); only an admin makes a token; the signing key never appears in an answer |
+| Request lifecycle | US-LC-01 to 11 | 47 | 0 | 0 | Every row of the transition table (409 for a forbidden change); the department and owner checks (403); release, reassign, cancel by guest and by manager, rating window; one history record per change; SLA breach |
+| Guest form | US-FORM-01 to 04 | 12 | 0 | 2 | Only active categories, chosen by id; description kept exactly as written, 1 to 500 characters; photo type and size, and the form kept after an error; one request for a repeated submission (201, then 200) |
+| Administration | US-ADMIN-01 to 05 | 21 | 0 | 2 | Rooms, staff accounts and categories: deactivated, never deleted (D-ADMIN-1); 409 for a used name, for open requests and for the last admin; QR code as PNG and as PDF; the production link address (D-ADMIN-4); admin only |
+| Dashboard | US-DASH-01 to 07 | 16 | 0 | 0 | Averages computed from the history; hours in the hotel's time zone; "no data" instead of 0; staff results; SLA breach rate; filters by date, category and staff, combined with AND; managers only |
+| Real-time | US-RT-01 to 06 | 1 | 0 | 11 | See "Open points" below |
+| Security, reliability | `nonfunctional/security`, `reliability` | 11 | 0 | 0 | The same 401 for an unknown username; a JWT edited to admin and a missing token give 401; the QR key and password hashes never appear in an answer; the room comes from the token; SQL- and script-like text is stored as text; a tampered QR token creates nothing; one owner for two claims at the same moment (one 200, one 409); one request for a double submission; a create within 5 s even when the AI path runs |
+| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); they are the only entries left on `ci/expected-failures.json` |
+
+The triage call on request creation (US-AI-02) is reported in §9.5. The database
+constraints are reported in §9.2.
+
+**What the tests found in the API.** The acceptance tests were written before the code
+(§2), so most of them were red until a feature was built. After the backend was
+considered done, 11 API tests were still red. Güney checked each one against the design:
+
+- **One was an API bug: US-AI-02 2.2** (PR #30). Request creation never called the triage
+  service, so every request was stored without a suggestion. The backend task list had
+  this step (B13), and `create-request.puml` draws it, but the code had left it out.
+- **Ten were the tests' fault**: old field names or a wrong expectation. Nine were
+  corrected in PR #29 and US-AI-02 2.3 in PR #34; the cause of each is recorded there.
+
+One green test was too weak. **US-LC-01 1.2** passed even before PR #30, because it
+checked only that the suggestion fields exist, not their values. The case that closes
+this gap is in #26 (11.2).
+
+**Coverage of the API code.** c8 over the same run (method in §5), lines and branches
+per module of `apps/api/src`:
+
+| Module | Lines | Branches | Note |
+|---|---|---|---|
+| `qr-access`, `prisma` | 100% | 89% / – | |
+| `auth` | 99.5% | 87.5% | |
+| `dashboard` | 98.9% | 85.0% | |
+| `requests` | 96.5% | 80.4% | |
+| `health` | 96.4% | 66.7% | |
+| `admin` | 90.7% | 66.1% | `categories.service.ts` 79%: some error branches of the category update |
+| `common` | 87.5% | 50.0% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
+| `realtime` | 84.9% | 81.3% | `realtime.gateway.ts` 69%: no automated test opens a socket (see below) |
+| `storage` | 73.6% | 62.5% | `r2-storage.service.ts` 45%: the tests store photos on the local disk; R2 is used only in the deployment |
+| All of `apps/api` and `src/` | 92.0% | 77.1% | |
+
+**Open points.**
+
+- **Real-time delivery is not tested automatically.** Of the US-RT scenarios, only US-RT-05
+  5.2 is an automated test. The others are `test.todo`, because they need a Socket.IO or
+  EventSource client in the tests, and adding one is a new package that needs Güney's
+  approval. They were checked with a script against a running API when real-time was
+  built (PR #13): the handshake refused with no token, a garbage token, a refresh token
+  and an expired token; own department only, managers see all; a colleague's claim and
+  the guest's status within 2 s; both departments after a category change; one SLA alert
+  per request within 60 s. This is the main gap of the API tests. Abed's Playwright run
+  on staging (step 5) is planned to cover it end to end.
+- **An access token outlives a deactivation by up to 15 minutes.** `JwtAuthGuard` checks
+  only the signature and the expiry, and the socket follows the same rule. The refresh
+  tokens are revoked at once, so a deactivated account loses access when its access
+  token expires. Closing the 15 minutes needs a database read on every request; it is a
+  trade-off of the token lifetimes (D-AUTH-1, backend-auth.md), not a test failure.
+- **CORS** (an open point of PR #13) is closed. PR #23 allows the web app's origin. It was
+  checked with curl and a Socket.IO client against a running API; no Jest test covers it,
+  because the tests do not run in a browser.
+- **Other `test.todo` scenarios of the API stories** need a decoder or the browser:
+  US-ADMIN-04 4.1b and 4.2b (decode the PNG, parse the PDF), US-FORM-03 3.4 (the photo
+  URL without a login), US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
+  PR #22 check at the database level), and US-FORM-04 4.3 (a frontend test).
+- **Performance** of the API (D-RT-1, D-DASH-4, US-AI-04) is measured with k6 against
+  staging in step 5 (§6).
 
 ### 9.2 Database
 
