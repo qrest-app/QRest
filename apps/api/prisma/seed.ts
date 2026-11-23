@@ -1,5 +1,6 @@
 import { PrismaClient, UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { seedBulkRequests } from './seed-requests';
 
 /*
  * Seed of QRest (WBS 5.2, owner Zeynep).
@@ -13,6 +14,8 @@ import * as argon2 from 'argon2';
  *     SEED_PASSWORD unset     the fixed passwords pw-admin, pw-mgr, ... that the
  *                             tests and CI use. Allowed only on a local database.
  *     SEED_PASSWORD set       this password for every demo account (staging).
+ *     SEED_REQUESTS=<n>       also n finished requests with their history, for the
+ *                             dashboard at scale (D-DASH-4; seed-requests.ts).
  *
  *   SEED_MODE=production      no demo data: the departments (no route creates them)
  *                             and one admin account from ADMIN_USERNAME and
@@ -47,6 +50,16 @@ const DEMO_CATEGORIES: { nameTR: string; nameEN: string; slaTargetMinutes: numbe
 ];
 
 const DEMO_ROOMS = ['101', '102'];
+
+/** Largest SEED_REQUESTS accepted; D-DASH-4 is about 10,000. */
+const MAX_SEED_REQUESTS = 100_000;
+
+/** Staff who handle the generated requests of each category; the demo has no room-service staff. */
+const BULK_STAFF: Record<DepartmentName, string[]> = {
+  housekeeping: ['hkA', 'hkB'],
+  technical: ['techA'],
+  roomService: ['hkA', 'hkB'],
+};
 
 class SeedConfigError extends Error {}
 
@@ -89,21 +102,28 @@ async function seedDepartments(): Promise<Record<DepartmentName, string>> {
 }
 
 type SeedConfig =
-  | { mode: 'demo'; seedPassword: string | undefined }
+  | { mode: 'demo'; seedPassword: string | undefined; bulkRequests: number }
   | { mode: 'production'; adminUsername: string; adminPassword: string };
 
 /** Reads and checks every setting before anything is written to the database. */
 function readConfig(): SeedConfig {
   const mode = env('SEED_MODE') ?? 'demo';
+  const bulkSetting = env('SEED_REQUESTS');
   if (mode === 'production') {
+    if (bulkSetting) throw new SeedConfigError('SEED_REQUESTS is for the demo mode only');
     const adminUsername = env('ADMIN_USERNAME');
     if (!adminUsername) throw new SeedConfigError('ADMIN_USERNAME is required in production mode');
     return { mode, adminUsername, adminPassword: requireStrongPassword('ADMIN_PASSWORD', env('ADMIN_PASSWORD')) };
   }
   if (mode !== 'demo') throw new SeedConfigError(`SEED_MODE must be "demo" or "production", not "${mode}"`);
 
+  const bulkRequests = bulkSetting === undefined ? 0 : Number(bulkSetting);
+  if (!Number.isInteger(bulkRequests) || bulkRequests < 0 || bulkRequests > MAX_SEED_REQUESTS) {
+    throw new SeedConfigError(`SEED_REQUESTS must be a whole number from 0 to ${MAX_SEED_REQUESTS}`);
+  }
+
   const seedPassword = env('SEED_PASSWORD');
-  if (seedPassword) return { mode, seedPassword: requireStrongPassword('SEED_PASSWORD', seedPassword) };
+  if (seedPassword) return { mode, seedPassword: requireStrongPassword('SEED_PASSWORD', seedPassword), bulkRequests };
   if (!isLocalDatabase()) {
     // The fixed passwords are in the repository; on a database outside this machine
     // (staging) anyone could log in with them.
@@ -111,10 +131,14 @@ function readConfig(): SeedConfig {
       'SEED_PASSWORD is required for the demo seed on a database that is not local (the fixed passwords are public)',
     );
   }
-  return { mode, seedPassword: undefined };
+  return { mode, seedPassword: undefined, bulkRequests };
 }
 
-async function seedDemo(departmentIds: Record<DepartmentName, string>, seedPassword: string | undefined): Promise<void> {
+async function seedDemo(
+  departmentIds: Record<DepartmentName, string>,
+  seedPassword: string | undefined,
+  bulkRequests: number,
+): Promise<void> {
   for (const account of DEMO_ACCOUNTS) {
     const passwordHash = await hashPassword(seedPassword ?? account.fixedPassword);
     const data = {
@@ -152,6 +176,22 @@ async function seedDemo(departmentIds: Record<DepartmentName, string>, seedPassw
     });
   }
   console.log(`${DEMO_ROOMS.length} rooms ready`);
+
+  if (bulkRequests > 0) {
+    const [rooms, categories, staff] = await Promise.all([
+      prisma.room.findMany({ where: { roomNumber: { in: DEMO_ROOMS } }, select: { id: true } }),
+      prisma.category.findMany({
+        where: { nameEN: { in: DEMO_CATEGORIES.map((c) => c.nameEN) } },
+        select: { id: true, nameEN: true, slaTargetMinutes: true },
+      }),
+      prisma.user.findMany({ where: { username: { in: Object.values(BULK_STAFF).flat() } }, select: { id: true, username: true } }),
+    ]);
+    const idOf = (username: string) => staff.find((u) => u.username === username)!.id;
+    const staffByCategory = Object.fromEntries(
+      DEPARTMENTS.map((name) => [name, BULK_STAFF[name].map(idOf)]),
+    ) as Record<string, string[]>;
+    await seedBulkRequests(prisma, bulkRequests, { roomIds: rooms.map((r) => r.id), categories, staffByCategory });
+  }
 }
 
 async function seedProduction(username: string, password: string): Promise<void> {
@@ -176,7 +216,7 @@ async function main(): Promise<void> {
   if (config.mode === 'production') {
     await seedProduction(config.adminUsername, config.adminPassword);
   } else {
-    await seedDemo(departmentIds, config.seedPassword);
+    await seedDemo(departmentIds, config.seedPassword, config.bulkRequests);
   }
   console.log('QRest seed completed');
 }
