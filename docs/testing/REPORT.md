@@ -231,7 +231,62 @@ _To be written by Nehir._
 
 ### 9.4 Staff and admin screens
 
-_To be written by Azra._
+The staff, manager and admin screens (WBS 5.6, `apps/web/src/staff/`) are the React
+client of the staff side of the API: the request queue of a department (STAFF), the live
+queue of every department and the dashboard (MANAGER, ADMIN), and rooms, staff accounts,
+categories and QR codes (ADMIN). They hold no business rule of their own: every status
+change, role check and validation is done by the API, which answers 401, 403, 409 or 400
+with a code from `ApiErrorCode` / `FieldErrorCode`; the screens show what the role may do
+and turn the code into a TR or EN sentence.
+
+**How the module is checked.**
+
+| Check | What it covers | Stories | Result |
+|---|---|---|---|
+| Acceptance tests of the API the screens call (`tests/functional/`) | Log in and roles, lifecycle, real-time events, dashboard numbers, administration | US-AUTH-01 to 05, US-LC-02 to 05, US-LC-07, US-LC-11, US-RT-01 to 03, US-RT-05, US-RT-06, US-DASH-01 to 07, US-ADMIN-01 to 05 | See [§9.1](#91-api): they test the API, not the screens |
+| `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value; this includes every `staff.*` key and the sentence of each error code | US-I18N-02 | Passes |
+| Contract check against the API code | Each answer the screens read (`staffRequestJson`, `admin-json.ts`, the dashboard services, `AuthService.login`) compared field by field with `staff/api.ts`, done when the screens moved from the mocks to the real API | B1 | 7 defects found and fixed, listed below |
+| Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; the production build contains no mock code (CLAUDE.md section 5) | — | Pass |
+| Manual run against the mock (`VITE_USE_MOCKS=true`) in a browser | Log in as STAFF, MANAGER and ADMIN, reload keeps the session, queue, dashboard filter by staff member and category, QR PDF, deactivation blocked by open requests, an existing room number | US-AUTH-01, US-AUTH-02, US-DASH-06, US-ADMIN-01, US-ADMIN-02, US-ADMIN-04 | Pass |
+| Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pending: Nisanur runs it before PR #41 is merged; this row is updated with the result |
+| End-to-end and accessibility on staging (Playwright, axe-core) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+
+The screens' own test cases, one line each with its US-* story and expected result, are
+listed for Abed in issue #42 (D1). The web app has no
+unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6), so these
+cases are checked by the acceptance tests and by the Playwright run on staging.
+
+**Defects found when the screens moved to the real API.** The screens were first built
+against a mock (PR #11), before the backend existed (PR #13). Comparing the two found:
+
+| # | Defect | Effect before the fix | Fix |
+|---|---|---|---|
+| 1 | The QR PDF body was `{ rooms }`; the API reads `{ roomNumbers }` | Every PDF request answered 400 | Body `{ roomNumbers }`, strings (US-ADMIN-04) |
+| 2 | The dashboard filter sent `?category=&staff=` with a username | The API ignored the filter, so the numbers were never narrowed | `?categoryId=&staffId=`, ids (US-DASH-06) |
+| 3 | The error codes were guessed (`ROOM_EXISTS`, `DEPARTMENT_REQUIRED`, `OPEN_REQUESTS`, ...) | Most API errors fell back to a generic sentence by HTTP status; a field the API refused (an unknown department, an invalid target time) was not marked at the field | `ApiErrorCode` / `FieldErrorCode` from `@qrest/shared`; the forms read `errors.<field>` of `VALIDATION_FAILED` (D-I18N-3) |
+| 4 | The log-in answer has only the two tokens and the claims have no username | The header showed the user's id instead of the name | The name typed in the form is kept with the session (US-AUTH-01) |
+| 5 | The department was shown by id | The header and the staff queue showed a UUID | The name comes from `GET /departments` |
+| 6 | The suggested staff member is `suggestion.staff`; the screens read `suggestion.assignee` | The suggested assignee never appeared (US-AI-02, US-AI-03) | The API's field is read |
+| 7 | A deactivation blocked by open requests lists `{ id, status, room }`; the screen read `roomNumber` | The admin saw request ids instead of room numbers (D-ADMIN-2) | The API's field is read |
+
+None of these was an API defect: in each case the API matched `components.md` and the
+screens did not. The mock was changed to answer exactly like the API, so the screens run
+the same code with and without it.
+
+**Static analysis.** SonarQube (PR #36) reported `Math.random` in the staff mock: a mock
+refresh token and the simulated network delay. The token now uses `crypto.randomUUID()`
+and the delay is fixed, so the module has no open finding of this kind. The mock is never
+part of a production build.
+
+**Known limits.**
+- The AI suggestion stays empty against the real API until the backend stores it on a new
+  request (Nisanur's PR #30); until then the suggestion flows can only be seen on the mock.
+- The sound and vibration alert for a new request is only an extra to the visible notice
+  (US-A11Y-03); browsers may block sound before the first tap, which is expected.
+
+_Issue #15: D7 (this section), B1, E2. Written with the help of an AI coding agent
+(Claude Code), which compared the screens with the API code and drafted the text; the
+author checked every row against the code and the runs (E2, E4)._
 
 ### 9.5 AI triage
 
