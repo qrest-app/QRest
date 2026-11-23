@@ -29,7 +29,7 @@ participant "SlaService" as Sla
 database "PostgreSQL" as Db
 
 Actor -> Web : open the dashboard, optional date range,\ncategory and staff member
-Web -> Jwt : GET /dashboard/metrics?from&to&category&staff\nAuthorization: Bearer accessToken
+Web -> Jwt : GET /dashboard/metrics?from&to&categoryId&staffId\nAuthorization: Bearer accessToken
 
 alt access token missing, expired or forged
   Jwt --> Web : 401
@@ -117,7 +117,7 @@ end
 == Staff view: its own route ==
 
 Actor -> Web : open the staff view (same filter)
-Web -> Jwt : GET /dashboard/staff?from&to&category&staff\nAuthorization: Bearer accessToken
+Web -> Jwt : GET /dashboard/staff?from&to&categoryId&staffId\nAuthorization: Bearer accessToken
 note right of Jwt
   The same checks as GET /dashboard/metrics above, not drawn again:
   401 (US-AUTH-04, 4.1), 403 for STAFF (US-DASH-07, 7.1),

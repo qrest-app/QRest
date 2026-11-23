@@ -323,7 +323,7 @@ function StaffTable({ filter, departments }: { filter: DashboardFilter; departme
                 </tr>
               )}
               {rows.data.map((row) => (
-                <tr key={row.username} className="border-b border-gray-100">
+                <tr key={row.id ?? row.username} className="border-b border-gray-100">
                   <th scope="row" className="py-3 pr-4 font-semibold">{row.username}</th>
                   <td className="py-3 pr-4">{departmentName(row.departmentId, departments)}</td>
                   <td className="py-3 pr-4 text-right tabular-nums">{number(row.completed)}</td>
@@ -426,7 +426,7 @@ export function DashboardPage() {
           </Field>
           <Field label={t('queue.category')} className="w-56">
             {(props) => (
-              <Select {...props} value={draft.category ?? ''} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
+              <Select {...props} value={draft.categoryId ?? ''} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}>
                 <option value="">{t('dashboard.allCategories')}</option>
                 {(categories.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -438,10 +438,10 @@ export function DashboardPage() {
           </Field>
           <Field label={t('dashboard.staffMember')} className="w-56">
             {(props) => (
-              <Select {...props} value={draft.staff ?? ''} onChange={(e) => setDraft({ ...draft, staff: e.target.value })}>
+              <Select {...props} value={draft.staffId ?? ''} onChange={(e) => setDraft({ ...draft, staffId: e.target.value })}>
                 <option value="">{t('dashboard.allStaff')}</option>
-                {(staff.data ?? []).map((row) => (
-                  <option key={row.username} value={row.username}>
+                {(staff.data ?? []).filter((row) => row.id).map((row) => (
+                  <option key={row.id} value={row.id}>
                     {row.username}
                   </option>
                 ))}

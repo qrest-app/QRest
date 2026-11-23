@@ -1,11 +1,8 @@
 /**
  * Shapes the staff, manager and admin screens work with.
  *
- * They follow components.md section 4 and the assertions of
- * tests/functional/US-LC-*, US-DASH-*, US-ADMIN-*, US-AUTH-*. Where the two
- * disagree (for example `assignee` username in the tests and `assignedStaffId`
- * in components.md), both fields are kept and api.real.ts fills what the API sends.
- * Enum values come only from @qrest/shared.
+ * They follow components.md section 4; api.ts turns the API's answers into
+ * them. Enum values come only from @qrest/shared.
  */
 import type { DashboardAverage, RequestPriority, RequestStatus, UserRole } from '@qrest/shared';
 
@@ -14,14 +11,14 @@ export interface SessionUser {
   id: string;
   username: string;
   role: UserRole;
-  /** Department id or name; null for MANAGER and ADMIN. */
+  /** Department id; null for MANAGER and ADMIN. */
   departmentId: string | null;
 }
 
+/** Answer of POST /auth/login (AuthService.login): the two tokens, nothing else. */
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
-  user?: SessionUser;
 }
 
 export interface Department {
@@ -81,14 +78,15 @@ export interface StaffRequest {
   metrics: { firstResponseMs: number | null; resolutionMs: number | null } | null;
 }
 
+/** Query of GET /dashboard/metrics and /dashboard/staff: ids, never names (parseDashboardFilter). */
 export interface DashboardFilter {
   /** YYYY-MM-DD, hotel local time. Empty means the default (last 7 days). */
   from?: string;
   to?: string;
   /** Category id, or empty for all. */
-  category?: string;
-  /** Staff username, or empty for all. */
-  staff?: string;
+  categoryId?: string;
+  /** Id of a STAFF account, or empty for all. */
+  staffId?: string;
 }
 
 export interface DashboardMetrics {
@@ -104,11 +102,15 @@ export interface DashboardMetrics {
   peakHours: Record<string, number>;
   satisfaction: { average: DashboardAverage; count: number };
   sla: { breachRatePercent: DashboardAverage; breached: number; total: number };
+  /** The filter the API used: ids, with the readable keys `category` (nameEN) and `staff` (username), or 'all'. */
   appliedFilters: {
     from?: string;
     to?: string;
     rangeDays?: number;
+    timeZone?: string;
+    categoryId: string | null;
     category: string;
+    staffId: string | null;
     staff: string;
   };
 }
@@ -161,9 +163,10 @@ export interface QrLink {
   link: string;
 }
 
-/** One open request named in a 409 when an account still owns work (D-ADMIN-2). */
+/** One open request named in a 409 HAS_OPEN_REQUESTS (D-ADMIN-2), as openRequestJson in admin-json.ts sends it. */
 export interface OpenRequestRef {
   id: string;
-  roomNumber?: string;
+  /** Room number (Room.roomNumber). */
+  room?: string;
   status?: RequestStatus;
 }

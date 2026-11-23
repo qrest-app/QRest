@@ -44,12 +44,11 @@ let refreshToken: string | null = read(REFRESH_KEY);
 let user: SessionUser | null = refreshToken ? readStoredUser() : null;
 const listeners = new Set<() => void>();
 
+/** Access token claims (components.md section 4): no username, so the login form supplies it. */
 interface Claims {
   sub?: string;
-  username?: string;
   role?: string;
   departmentId?: string | null;
-  department?: string | null;
   exp?: number;
 }
 
@@ -67,22 +66,16 @@ export function decodeClaims(token: string): Claims {
   }
 }
 
-/** UserRole from the API or the claims; the tests write it in lower case ('staff'). */
+/** UserRole from the API or the claims: only the uppercase enum values (CLAUDE.md section 5). */
 export function toRole(value: unknown): UserRole | null {
-  const upper = String(value ?? '').toUpperCase();
-  return (Object.values(UserRole) as string[]).includes(upper) ? (upper as UserRole) : null;
+  return (Object.values(UserRole) as unknown[]).includes(value) ? (value as UserRole) : null;
 }
 
-function userFrom(token: string, given?: SessionUser): SessionUser | null {
+function userFrom(token: string, username: string): SessionUser | null {
   const claims = decodeClaims(token);
-  const role = toRole(given?.role ?? claims.role);
-  if (!role) return null;
-  return {
-    id: given?.id ?? claims.sub ?? '',
-    username: given?.username ?? claims.username ?? claims.sub ?? '',
-    role,
-    departmentId: given?.departmentId ?? claims.departmentId ?? claims.department ?? null,
-  };
+  const role = toRole(claims.role);
+  if (!role || !claims.sub) return null;
+  return { id: claims.sub, username, role, departmentId: claims.departmentId ?? null };
 }
 
 function notify(): void {
@@ -101,11 +94,11 @@ export const session = {
     return typeof exp === 'number' ? exp - Date.now() / 1000 : null;
   },
 
-  /** After POST /auth/login. */
-  start(pair: TokenPair): SessionUser | null {
+  /** After POST /auth/login. The answer is the token pair only; the username is the one the user logged in with. */
+  start(pair: TokenPair, username: string): SessionUser | null {
     accessToken = pair.accessToken;
     refreshToken = pair.refreshToken;
-    user = userFrom(pair.accessToken, pair.user);
+    user = userFrom(pair.accessToken, username);
     write(REFRESH_KEY, pair.refreshToken);
     write(USER_KEY, user ? JSON.stringify(user) : null);
     notify();
@@ -115,9 +108,9 @@ export const session = {
   /** After POST /auth/refresh. The refresh token is not rotated (components.md 5.3). */
   renew(newAccessToken: string): void {
     accessToken = newAccessToken;
-    const renewed = userFrom(newAccessToken);
-    // Keep the username from the login answer when the claims do not carry one.
-    user = renewed ? { ...renewed, username: user?.username || renewed.username } : user;
+    // The claims carry no username: keep the one from the log in.
+    const renewed = userFrom(newAccessToken, user?.username ?? '');
+    user = renewed ?? user;
     write(USER_KEY, user ? JSON.stringify(user) : null);
     notify();
   },

@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const pair = await api.login(username, password);
-    return session.start(pair);
+    return session.start(pair, username);
   }, []);
 
   const logout = useCallback(async () => {
