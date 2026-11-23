@@ -265,6 +265,44 @@ with `SEED_PASSWORD` forgotten stops instead of publishing them; `SEED_PASSWORD`
 separate process, as `pnpm db:seed` does, for each row of the table and for each refusal,
 and logs in through the API to check which passwords work (7 tests).
 
+#### Dashboard at scale (D3, B3; D-DASH-4)
+
+D-DASH-4: the dashboard answers within 2 seconds for a period that holds up to 10,000
+requests. The seed option `SEED_REQUESTS=<n>`
+([`apps/api/prisma/seed-requests.ts`](../../apps/api/prisma/seed-requests.ts), demo mode
+only) writes _n_ finished requests in 2026-07-01 to 2026-09-30, the period of
+[`tests/load/dashboard.k6.js`](../../tests/load/dashboard.k6.js): 60 % rated, 30 % done,
+10 % cancelled, each with its full `RequestHistory` chain (about 4.4 records per request),
+a rating for every rated request and some SLA misses. The data is reproducible (fixed
+pseudo-random sequence) and a second run adds nothing.
+
+[`tests/nonfunctional/dashboard-scale.test.js`](../../tests/nonfunctional/dashboard-scale.test.js)
+seeds 10,000 requests, checks the counts and that every timestamp column equals its history
+record (0 mismatches), and times the two dashboard routes through the API: one warm-up call,
+then 5 runs each. Results of the CI run on PR #46 (GitHub-hosted runner, PostgreSQL 16 service
+container, warm, no network between API and database):
+
+| Route, period 2026-07-01 to 2026-09-30 | Median | Slowest | Limit |
+|---|---|---|---|
+| `GET /dashboard/metrics` (10,000 requests, 43,952 history records) | 140 ms | 153 ms | 2,000 ms |
+| `GET /dashboard/staff` | 60 ms | 137 ms | 2,000 ms |
+
+Both are far below the limit. The query plan of the history lookup (the `RequestHistory`
+part of `DashboardService.metrics`, `EXPLAIN ANALYZE` printed in the CI log) shows:
+
+- **Whole period:** 23 ms. PostgreSQL reads `Request` and `RequestHistory` with sequential
+  scans and joins them with a hash join. All 10,000 requests match, so this is the cheapest plan.
+- **One day** (about 100 requests): `Request` is found through its `createdAt` index, but
+  `RequestHistory` is still read in full (2.9 ms). At 44,000 rows (559 pages) a sequential
+  scan is cheaper than probing the index `RequestHistory(requestId, newStatus, createdAt)`.
+
+So at this size the latency limit holds **without** the history index: the table is small
+enough to read in a few milliseconds. The index is for the case it was designed for, a much
+larger history (years of data) with short periods. No schema change follows from the
+measurement (B3). These numbers are from CI, not from the hosted database. Abed's k6 run on
+staging (§6) uses the same data through `SEED_REQUESTS=10000` and measures over the network,
+on a warm instance.
+
 ### 9.3 Guest app
 
 _To be written by Nehir._
