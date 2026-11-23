@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import englishCatalog from '../locales/en.json';
+import turkishCatalog from '../locales/tr.json';
 import type { GuestLanguage } from './types';
 
-const localeFiles = import.meta.glob('../locales/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, string>>;
-const catalogs = {
-  en: localeFiles['../locales/en.json'] ?? {},
-  tr: localeFiles['../locales/tr.json'] ?? {},
+export type GuestTextKey = keyof typeof englishCatalog;
+const catalogs: Record<GuestLanguage, Record<GuestTextKey, string>> = {
+  en: englishCatalog,
+  tr: turkishCatalog,
 };
 const languageKey = 'qrest.lang';
 
@@ -27,6 +29,6 @@ export function useGuestLanguage() {
   return { language, setLanguage };
 }
 
-export function guestText(language: GuestLanguage, key: string): string {
+export function guestText(language: GuestLanguage, key: GuestTextKey): string {
   return catalogs[language][key] ?? catalogs.en[key] ?? key;
 }

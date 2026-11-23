@@ -1,6 +1,7 @@
 import type { RequestStatus } from '@qrest/shared';
 
 export type GuestLanguage = 'tr' | 'en';
+export type GuestStreamConnection = 'connecting' | 'live' | 'reconnecting';
 
 export type GuestRoute =
   | { screen: 'home' }

@@ -1,5 +1,5 @@
-import { RequestStatus } from '@qrest/shared';
-import { GuestApiError, type GuestCategory, type GuestLanguage, type GuestRequest, type GuestRequestInput } from './types';
+import { ApiErrorCode, FieldErrorCode, RequestStatus } from '@qrest/shared';
+import { GuestApiError, type GuestCategory, type GuestLanguage, type GuestRequest, type GuestRequestInput, type GuestStreamConnection } from './types';
 
 type CreateResult = { request: GuestRequest; httpStatus: 200 | 201 };
 
@@ -54,7 +54,7 @@ function finishedWithinVisibilityWindow(request: GuestRequest) {
 export async function resolveGuestRoom(qrToken: string): Promise<{ room: string }> {
   await Promise.resolve();
   if (!qrToken || qrToken.toLowerCase().includes('invalid') || qrToken.toLowerCase().includes('inactive')) {
-    throw new GuestApiError('invalid_token', 401, 'INVALID_QR_TOKEN');
+    throw new GuestApiError('invalid_token', 401, ApiErrorCode.QR_TOKEN_INVALID);
   }
   return { room: '101' };
 }
@@ -72,24 +72,24 @@ export async function getGuestRequests(qrToken: string): Promise<GuestRequest[]>
 
 export async function getGuestRequest(qrToken: string, requestId: string): Promise<GuestRequest> {
   const request = requestsForToken(qrToken).get(requestId);
-  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? 'FORBIDDEN' : 'NOT_FOUND');
-  if (!finishedWithinVisibilityWindow(request)) throw new GuestApiError('request_forbidden', 403, 'FORBIDDEN');
+  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? ApiErrorCode.REQUEST_NOT_VISIBLE : ApiErrorCode.NOT_FOUND);
+  if (!finishedWithinVisibilityWindow(request)) throw new GuestApiError('request_forbidden', 403, ApiErrorCode.REQUEST_NOT_VISIBLE);
   return request;
 }
 
 export async function createGuestRequest(qrToken: string, input: GuestRequestInput, photo?: File): Promise<CreateResult> {
-  if (!input.categoryId) throw new GuestApiError('validation', 400, 'VALIDATION_ERROR', { categoryId: 'required' });
+  if (!input.categoryId) throw new GuestApiError('validation', 400, ApiErrorCode.VALIDATION_FAILED, { categoryId: FieldErrorCode.REQUIRED });
   if (input.description.trim().length < 1 || input.description.trim().length > 500) {
-    throw new GuestApiError('validation', 400, 'VALIDATION_ERROR', { description: 'invalid' });
+    throw new GuestApiError('validation', 400, ApiErrorCode.VALIDATION_FAILED, { description: FieldErrorCode.INVALID });
   }
   if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024)) {
-    throw new GuestApiError('validation', 400, 'VALIDATION_ERROR', { photo: 'invalid' });
+    throw new GuestApiError('validation', 400, ApiErrorCode.VALIDATION_FAILED, { photo: FieldErrorCode.INVALID });
   }
   const key = `${qrToken}:${input.clientRequestId}`;
   const duplicateId = mockIdempotency.get(key);
   if (duplicateId) return { request: requestsForToken(qrToken).get(duplicateId)!, httpStatus: 200 };
   const category = mockCategories.find((item) => item.id === input.categoryId && item.active !== false);
-  if (!category) throw new GuestApiError('validation', 400, 'VALIDATION_ERROR', { categoryId: 'invalid' });
+  if (!category) throw new GuestApiError('validation', 400, ApiErrorCode.VALIDATION_FAILED, { categoryId: FieldErrorCode.UNKNOWN_CATEGORY });
   const request: GuestRequest = {
     id: `mock-${crypto.randomUUID()}`,
     categoryId: category.id,
@@ -107,9 +107,9 @@ export async function createGuestRequest(qrToken: string, input: GuestRequestInp
 
 export async function cancelGuestRequest(qrToken: string, requestId: string): Promise<GuestRequest> {
   const request = requestsForToken(qrToken).get(requestId);
-  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? 'FORBIDDEN' : 'NOT_FOUND');
+  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? ApiErrorCode.REQUEST_NOT_VISIBLE : ApiErrorCode.NOT_FOUND);
   if (request.status !== RequestStatus.CREATED && request.status !== RequestStatus.ASSIGNED) {
-    throw new GuestApiError('cannot_cancel', 403, 'CANNOT_CANCEL');
+    throw new GuestApiError('cannot_cancel', 403, ApiErrorCode.ACTOR_NOT_ALLOWED);
   }
   const updated = { ...request, status: RequestStatus.CANCELLED, cancelledAt: new Date().toISOString() };
   requestsForToken(qrToken).set(requestId, updated);
@@ -118,16 +118,43 @@ export async function cancelGuestRequest(qrToken: string, requestId: string): Pr
 
 export async function rateGuestRequest(qrToken: string, requestId: string, score: number, comment?: string): Promise<GuestRequest> {
   const request = requestsForToken(qrToken).get(requestId);
-  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? 'FORBIDDEN' : 'NOT_FOUND');
-  if (request.status !== RequestStatus.DONE) throw new GuestApiError('cannot_rate', 409, 'INVALID_STATUS');
-  if (!request.completedAt || !finishedWithinVisibilityWindow(request)) throw new GuestApiError('request_forbidden', 403, 'FORBIDDEN');
-  if (score < 1 || score > 5) throw new GuestApiError('validation', 400, 'VALIDATION_ERROR', { rating: 'invalid' });
+  if (!request) throw new GuestApiError('request_not_found', mockRequestOwners.has(requestId) ? 403 : 404, mockRequestOwners.has(requestId) ? ApiErrorCode.REQUEST_NOT_VISIBLE : ApiErrorCode.NOT_FOUND);
+  if (request.status !== RequestStatus.DONE) throw new GuestApiError('cannot_rate', 409, ApiErrorCode.INVALID_TRANSITION);
+  if (!request.completedAt || !finishedWithinVisibilityWindow(request)) throw new GuestApiError('request_forbidden', 403, ApiErrorCode.REQUEST_NOT_VISIBLE);
+  if (score < 1 || score > 5) throw new GuestApiError('validation', 400, ApiErrorCode.VALIDATION_FAILED, { rating: FieldErrorCode.INVALID });
   const updated = { ...request, status: RequestStatus.RATED, rating: score, comment };
   requestsForToken(qrToken).set(requestId, updated);
   return updated;
 }
 
-export function openGuestStatusStream(_qrToken: string, _onUpdate: (update: { id: string; status: GuestRequest['status'] }) => void): () => void {
-  return () => undefined;
+export function openGuestStatusStream(
+  qrToken: string,
+  requestId: string,
+  onUpdate: (update: { id: string; status: GuestRequest['status'] }) => void,
+  onOpen: () => void,
+  onConnectionChange: (connection: GuestStreamConnection) => void,
+): () => void {
+  onConnectionChange('live');
+  onOpen();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const advanceRequest = () => {
+    const requests = requestsForToken(qrToken);
+    const request = requests.get(requestId);
+    if (!request || (request.status !== RequestStatus.CREATED && request.status !== RequestStatus.ASSIGNED && request.status !== RequestStatus.IN_PROGRESS)) return;
+
+    const now = new Date().toISOString();
+    const updated: GuestRequest = request.status === RequestStatus.CREATED
+      ? { ...request, status: RequestStatus.ASSIGNED, firstAssignedAt: now }
+      : request.status === RequestStatus.ASSIGNED
+        ? { ...request, status: RequestStatus.IN_PROGRESS, startedAt: now }
+        : { ...request, status: RequestStatus.DONE, completedAt: now };
+    requests.set(updated.id, updated);
+    onUpdate({ id: updated.id, status: updated.status });
+    if (updated.status !== RequestStatus.DONE) timer = setTimeout(advanceRequest, 1800);
+  };
+
+  timer = setTimeout(advanceRequest, 1200);
+  return () => { if (timer) clearTimeout(timer); };
 }
 

@@ -387,7 +387,33 @@ on a warm instance.
 
 ### 9.3 Guest app
 
-_To be written by Nehir._
+The guest app is the browser interface opened from a room QR link. Its acceptance
+criteria are the guest-facing scenarios in `US-QR-01/02`, `US-FORM-01/02/03/04`,
+`US-LC-01/06/08`, `US-RT-04/05`, `US-I18N-*` and `US-A11Y-*`. The executable
+acceptance files are in [`tests/functional/`](../../tests/functional) and
+[`tests/frontend/`](../../tests/frontend); they are maintained by Abed.
+
+| Check | Evidence | Result in this worktree |
+|---|---|---|
+| Guest frontend compiles against the shared API types | `tsc -p tsconfig.json --noEmit` and `vite build` in `apps/web` | Pass (local build, 2026-11-23) |
+| API contract alignment | `apps/api/src/qr-access/`, `apps/api/src/requests/`, `apps/api/src/realtime/` compared with `apps/web/src/guest/api.ts` | Source review: routes, payloads and response wrappers align; not an end-to-end run |
+| QR resolution, invalid token, request create (201/retry 200), list/read, photo, cancel, rate and SSE | `US-QR-01/02`, `US-FORM-01/02/03/04`, `US-LC-06/08`, `US-RT-04/05` | Not run against a live API in this worktree |
+| Turkish/English and accessibility acceptance | `tests/frontend/US-I18N-*.test.js`, `US-A11Y-*.test.js` | Existing acceptance files identified; not run here |
+
+The guest API client uses `VITE_USE_MOCKS` to select mocks and `VITE_API_URL` for
+the API origin. The live path uses the API's JSON/multipart routes and the native
+`EventSource` guest stream. The guest screen applies `request.updated` events to
+the request whose id matches the event. Photo links are resolved against the API
+origin and continue through the API's room-authorized photo route; bucket URLs are
+not exposed to the browser.
+
+The build check and source-contract review are not substitutes for exercising the
+flows against PostgreSQL and a running API. That runtime verification remains
+pending; this report does not claim those scenarios passed. The web package has
+no unit-test runner, so no new frontend test framework was added. The planned
+staging walkthrough is documented in
+[`docs/presentation/guest-walkthrough.md`](../presentation/guest-walkthrough.md)
+and still needs rehearsal once staging is available.
 
 ### 9.4 Staff and admin screens
 
