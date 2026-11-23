@@ -46,4 +46,23 @@ describe('US-AI-01 Suggest a category and a priority', () => {
     );
     expect(unknownCategory).toBeNull();
   });
+
+  test('Scenario 1.5: the keyword safety net raises a model NORMAL to HIGH (D-AI-4)', () => {
+    // The model under-rates an emergency (priority varies even at temperature 0).
+    // Decision item 3: HIGH if the model OR the rules say HIGH. The description
+    // has the HIGH keyword "flooding", so the rules force HIGH; the model's
+    // category and source: 'LLM' are kept.
+    const provider = {
+      complete: () => JSON.stringify({ category: 'technical', priority: 'NORMAL' }),
+    };
+    const s = triage.suggest({
+      description: 'water is coming through the ceiling, it is flooding',
+      categories: CATEGORIES,
+      provider,
+    });
+    expect(s).toBeDefined();
+    expect(s.category).toBe('technical');
+    expect(s.priority).toBe('HIGH');
+    expect(s.source).toBe('LLM');
+  });
 });
