@@ -13,6 +13,12 @@ import { parseRoomNumber, roomNotFound } from './rooms.service';
 const MAX_ROOMS_PER_PDF = 500;
 /** Pixels of the PNG; large enough to print sharply at about 8 cm. */
 const PNG_WIDTH = 600;
+/** Error correction M: about 15 % of the code may be dirty or damaged and it still scans. */
+const ERROR_CORRECTION = 'M';
+/** Quiet zone around the code, in modules, the same in the PNG and in the PDF. */
+const QUIET_ZONE = 2;
+/** Side of the code on a PDF page, quiet zone included, in PDF points (about 12 cm). */
+const PDF_QR_SIZE = 340;
 
 /**
  * QR codes of rooms (US-QR-03, US-ADMIN-04). The code holds the guest link
@@ -64,12 +70,10 @@ export class QrCodesService {
     }
 
     const base = publicGuestBaseUrl();
-    const pages = await Promise.all(
-      roomNumbers.map(async (roomNumber) => ({
-        roomNumber,
-        png: await this.qrPng(`${base}/g/${this.tokens.sign(roomNumber)}`),
-      })),
-    );
+    const pages = roomNumbers.map((roomNumber) => ({
+      roomNumber,
+      link: `${base}/g/${this.tokens.sign(roomNumber)}`,
+    }));
 
     const doc = new PDFDocument({ size: 'A4', autoFirstPage: false, info: { Title: 'QRest room QR codes' } });
     const chunks: Buffer[] = [];
@@ -83,16 +87,51 @@ export class QrCodesService {
       const width = doc.page.width;
       // The room number as real text (not part of the image), so it can be read and searched.
       doc.font('Helvetica-Bold').fontSize(64).text(page.roomNumber, 0, 120, { width, align: 'center' });
-      const size = 340;
-      doc.image(page.png, (width - size) / 2, 240, { width: size, height: size });
+      this.drawQr(doc, page.link, (width - PDF_QR_SIZE) / 2, 240);
     }
     doc.end();
     return done;
   }
 
   private qrPng(link: string): Promise<Buffer> {
-    // Error correction M: about 15 % of the code may be dirty or damaged and it still scans.
-    return QRCode.toBuffer(link, { type: 'png', errorCorrectionLevel: 'M', margin: 2, width: PNG_WIDTH });
+    return QRCode.toBuffer(link, {
+      type: 'png',
+      errorCorrectionLevel: ERROR_CORRECTION,
+      margin: QUIET_ZONE,
+      width: PNG_WIDTH,
+    });
+  }
+
+  /**
+   * Draws the QR code of `link` on the PDF page as vector squares, with its top-left
+   * corner at (x, y) and the quiet zone included in PDF_QR_SIZE.
+   *
+   * Why not a PNG, as for the single-room route: turning the code into pixels was
+   * almost all of the PDF's time (about 15 ms per room in Node, but about 900 ms per
+   * room under Jest, growing with the pixel count), and a picture enlarged to 12 cm
+   * prints less sharply than squares. The module matrix is the same one the PNG
+   * renderer paints (same library, same error correction), so the code is identical.
+   */
+  private drawQr(doc: PDFKit.PDFDocument, link: string, x: number, y: number): void {
+    const { modules } = QRCode.create(link, { errorCorrectionLevel: ERROR_CORRECTION });
+    const cell = PDF_QR_SIZE / (modules.size + 2 * QUIET_ZONE);
+    const left = x + QUIET_ZONE * cell;
+    const top = y + QUIET_ZONE * cell;
+    // One rectangle per run of dark modules in a row, filled once at the end: far
+    // fewer drawing operations than one square per module.
+    for (let row = 0; row < modules.size; row++) {
+      let col = 0;
+      while (col < modules.size) {
+        if (!modules.get(row, col)) {
+          col++;
+          continue;
+        }
+        const start = col;
+        while (col < modules.size && modules.get(row, col)) col++;
+        doc.rect(left + start * cell, top + row * cell, (col - start) * cell, cell);
+      }
+    }
+    doc.fillColor('black').fill();
   }
 
   private async activeRoom(roomNumber: string): Promise<void> {
