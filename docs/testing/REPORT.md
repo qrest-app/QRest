@@ -242,7 +242,7 @@ PostgreSQL database with the test-only secrets of CI:
 | Dashboard | US-DASH-01 to 07 | 16 | 0 | 0 | Averages computed from the history; hours in the hotel's time zone; "no data" instead of 0; staff results; SLA breach rate; filters by date, category and staff, combined with AND; managers only |
 | Real-time | US-RT-01 to 06 | 1 | 0 | 11 | See "Open points" below |
 | Security, reliability | `nonfunctional/security`, `reliability` | 11 | 0 | 0 | The same 401 for an unknown username; a JWT edited to admin and a missing token give 401; the QR key and password hashes never appear in an answer; the room comes from the token; SQL- and script-like text is stored as text; a tampered QR token creates nothing; one owner for two claims at the same moment (one 200, one 409); one request for a double submission; a create within 5 s even when the AI path runs |
-| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); they are the only entries left on `ci/expected-failures.json` |
+| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); until #39 (staging deployment) is merged, they are the only entries left on `ci/expected-failures.json`; with #39 they pass and the list is empty |
 
 The triage call on request creation (US-AI-02) is reported in §9.5. The database
 constraints are reported in §9.2.
@@ -274,7 +274,7 @@ per module of `apps/api/src`:
 | `admin` | 90.7% | 66.1% | `categories.service.ts` 79%: some error branches of the category update |
 | `common` | 87.5% | 50.0% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
 | `realtime` | 84.9% | 81.3% | `realtime.gateway.ts` 69%: no automated test opens a socket (see below) |
-| `storage` | 73.6% | 62.5% | `r2-storage.service.ts` 45%: the tests store photos on the local disk; R2 is used only in the deployment |
+| `storage` | 73.6% | 62.5% | The S3 storage service (`s3-storage.service.ts`, Tigris in the deployment; measured before #51 renamed it from `r2-storage.service.ts`) 45%: the tests store photos on the local disk; the bucket is used only in the deployment |
 | All of `apps/api` and `src/` | 92.0% | 77.1% | |
 
 **Open points.**
