@@ -236,7 +236,72 @@ _To be written by Nisanur._
 
 ### 9.2 Database
 
-_To be written by Zeynep (after this skeleton is merged)._
+_Results of the constraint, idempotency and secret tests (PR #22) and of the consistency
+test: to be written by Zeynep in her next pull request._
+
+#### Seed passwords and modes (B5, B6, D6)
+
+Staging is on the internet, and the seed used to write fixed passwords (`pw-admin`, `pw-mgr`,
+...) that anyone who reads the repository knows. Decision of Güney, 2026-11-23 (CLAUDE.md
+section 1): the fixed passwords stay only for local and CI runs. The seed
+([`apps/api/prisma/seed.ts`](../../apps/api/prisma/seed.ts)) now takes every value from the
+environment, so the same command (`pnpm --filter @qrest/api db:seed`) runs unchanged on a
+laptop, in CI, on staging and on production. The names are listed, empty, in
+[`apps/api/.env.example`](../../apps/api/.env.example); the values live only in the hosting
+secrets.
+
+| Environment | Settings | What the seed writes |
+|---|---|---|
+| Laptop, CI | none | departments, 3 categories, rooms 101 and 102, the 5 demo accounts with the fixed passwords; the tests and CI are unchanged |
+| Staging | `SEED_PASSWORD` | the same demo data; every demo account uses `SEED_PASSWORD` and the fixed passwords no longer log in |
+| Production | `SEED_MODE=production`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | no demo data: the 3 departments (no route creates them) and one admin; rooms, categories and staff are created by that admin. A second run leaves an existing admin, and its password, unchanged |
+
+Safeguards: all settings are checked before the first write, so a refused run writes
+nothing; the fixed passwords are refused on a database that is not local, so a staging run
+with `SEED_PASSWORD` forgotten stops instead of publishing them; `SEED_PASSWORD` and
+`ADMIN_PASSWORD` need at least 12 characters; no password is ever printed.
+
+[`tests/nonfunctional/seed.test.js`](../../tests/nonfunctional/seed.test.js) runs the seed as a
+separate process, as `pnpm db:seed` does, for each row of the table and for each refusal,
+and logs in through the API to check which passwords work (7 tests).
+
+#### Dashboard at scale (D3, B3; D-DASH-4)
+
+D-DASH-4: the dashboard answers within 2 seconds for a period that holds up to 10,000
+requests. The seed option `SEED_REQUESTS=<n>`
+([`apps/api/prisma/seed-requests.ts`](../../apps/api/prisma/seed-requests.ts), demo mode
+only) writes _n_ finished requests in 2026-07-01 to 2026-09-30, the period of
+[`tests/load/dashboard.k6.js`](../../tests/load/dashboard.k6.js): 60 % rated, 30 % done,
+10 % cancelled, each with its full `RequestHistory` chain (about 4.4 records per request),
+a rating for every rated request and some SLA misses. The data is reproducible (fixed
+pseudo-random sequence) and a second run adds nothing.
+
+[`tests/nonfunctional/dashboard-scale.test.js`](../../tests/nonfunctional/dashboard-scale.test.js)
+seeds 10,000 requests, checks the counts and that every timestamp column equals its history
+record (0 mismatches), and times the two dashboard routes through the API: one warm-up call,
+then 5 runs each. Results of the CI run on PR #46 (GitHub-hosted runner, PostgreSQL 16 service
+container, warm, no network between API and database):
+
+| Route, period 2026-07-01 to 2026-09-30 | Median | Slowest | Limit |
+|---|---|---|---|
+| `GET /dashboard/metrics` (10,000 requests, 43,952 history records) | 140 ms | 153 ms | 2,000 ms |
+| `GET /dashboard/staff` | 60 ms | 137 ms | 2,000 ms |
+
+Both are far below the limit. The query plan of the history lookup (the `RequestHistory`
+part of `DashboardService.metrics`, `EXPLAIN ANALYZE` printed in the CI log) shows:
+
+- **Whole period:** 23 ms. PostgreSQL reads `Request` and `RequestHistory` with sequential
+  scans and joins them with a hash join. All 10,000 requests match, so this is the cheapest plan.
+- **One day** (about 100 requests): `Request` is found through its `createdAt` index, but
+  `RequestHistory` is still read in full (2.9 ms). At 44,000 rows (559 pages) a sequential
+  scan is cheaper than probing the index `RequestHistory(requestId, newStatus, createdAt)`.
+
+So at this size the latency limit holds **without** the history index: the table is small
+enough to read in a few milliseconds. The index is for the case it was designed for, a much
+larger history (years of data) with short periods. No schema change follows from the
+measurement (B3). These numbers are from CI, not from the hosted database. Abed's k6 run on
+staging (§6) uses the same data through `SEED_REQUESTS=10000` and measures over the network,
+on a warm instance.
 
 ### 9.3 Guest app
 
@@ -257,6 +322,7 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | Story | Scenario(s) | What it checks | Kind |
 |---|---|---|---|
 | US-AI-01 | 1.1–1.4 | `suggest` returns a category + priority; `parseModelAnswer` rejects bad JSON / an unknown category | unit |
+| US-AI-01 | 1.5 | the keyword safety net raises a model `NORMAL` to `HIGH` when a HIGH keyword is present (D-AI-4) | unit |
 | US-AI-03 | 3.1–3.3 | `suggestAssignee` picks the least-busy active staff in the right department, else null | unit |
 | US-AI-04 | 4.1–4.2 | `classifyByRules` keyword fallback: a match → `RULES`, no match → `NONE` | unit |
 | US-AI-04 | 4.3 | the guest confirmation returns within 5 s even when the AI path runs (D-AI-3) | integration |
@@ -275,13 +341,17 @@ any timeout or error it falls back to the keyword rules, so the guest never wait
 
 **Evaluation.** `/triage/eval` scores a labelled set of 108 samples (half Turkish, half
 English, `triage.eval-data.ts`) and reports category accuracy and HIGH-recall per
-language. The quality thresholds (US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall
-≥ 90%, D-AI-4) need a real, independently-labelled corpus and remain a `test.todo`.
+language. Note that the evaluator scores the **keyword rules** (`classifyByRules`) only,
+not the live model, so its numbers are the rules' floor rather than the model's
+performance; a model-in-the-loop evaluation over a real, independently-labelled corpus
+(US-AI-06 scenario 6.2: category ≥ 85%, HIGH-recall ≥ 90%, D-AI-4) is still needed and
+remains a `test.todo`.
 
-**Provider.** The LLM provider is configured through environment variables, with the
-keyword rules kept as the safety net. The specific provider and model are set by the team
-decision and are documented, together with the Design Report (§6.1), in the provider pull
-request; this section is updated there.
+**Provider.** The LLM provider is configured through environment variables
+(`GROQ_API_KEY` / `GROQ_MODEL`), with the keyword rules kept as the safety net (HIGH if
+the model **or** a rule says HIGH). The provider is **Groq**, model `openai/gpt-oss-20b`
+(team decision 2026-11-22; reason and privacy trade-off in Design Report §6.1). Without a
+key the module uses the rules alone, so the tests need no key.
 
 ---
 

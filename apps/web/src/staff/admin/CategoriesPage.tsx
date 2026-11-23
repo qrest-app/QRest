@@ -10,6 +10,7 @@ import { api } from '../api';
 import { ApiError } from '../errors';
 import { useI18n } from '../i18n';
 import { useDepartments } from '../queue/requests';
+import { describeOpenRequests, openRequestsOf } from './open-requests';
 import { Shell } from '../Shell';
 import type { Category, NewCategory } from '../types';
 import { Alert, Button, Card, Field, Loading, PageTitle, Select, TableScroll, Tag, TextInput, useErrorText } from '../ui';
@@ -71,8 +72,16 @@ export function CategoriesPage() {
       stopEdit();
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 400 && error.code === 'INVALID_TARGET_MINUTES') {
+      // 400 VALIDATION_FAILED names the field (US-ADMIN-03); 409 ALREADY_EXISTS for a used name;
+      // 409 HAS_OPEN_REQUESTS when the department changes while staff hold requests of the
+      // category (CategoriesService.update): name the rooms, as for an account (D-ADMIN-2).
+      const open = openRequestsOf(error);
+      if (open) {
+        setNotice({ tone: 'error', text: t('categories.departmentHeld', { list: describeOpenRequests(open, t) }) });
+      } else if (error instanceof ApiError && error.fieldError('slaTargetMinutes')) {
         setErrors({ target: t('categories.targetError') });
+      } else if (error instanceof ApiError && error.fieldError('departmentId')) {
+        setErrors({ departmentId: t('categories.departmentRequired') });
       } else {
         setNotice({ tone: 'error', text: errorText(error) });
       }

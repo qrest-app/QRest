@@ -61,9 +61,9 @@ requirements in the charter and the reports.
 | B1 | Web app with backend and frontend | ticked | Nehir, Azra, Nisanur | The web app runs against the real API, not only against mocks |
 | B2 | Service-based design, APIs | ticked | Nisanur | API documented (README); routes match components.md |
 | B3 | Database | ticked | Zeynep | Every schema change is a migration; schema matches the diagrams |
-| B4 | Cloud hosting | missing | Güney | Staging and production running (Fly.io, Neon, Cloudflare Pages, R2) |
+| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Cloudflare Pages, Tigris) |
 | B5 | Authentication and authorization | ticked | Nisanur, Abed | Auth and role tests green |
-| B6 | No committed secrets | ticked | everyone | Secrets only in Fly.io and GitHub secrets; gitleaks green |
+| B6 | No committed secrets | ticked | everyone | Secrets only in Render and GitHub secrets; gitleaks green |
 | C1 | Deployment pipeline | partial | Güney | CI plus deploy jobs: staging on merge, production on a tag |
 | C2 | Explicit branching approach | partial, answered | everyone | README rules followed: branch, PR, review, no direct push to main |
 | C3 | Versioning approach | partial, answered | Güney | A tag and release for each delivered milestone |
@@ -76,7 +76,7 @@ requirements in the charter and the reports.
 | D2 | Code coverage | open | Abed | Coverage report in CI, kept as an artifact |
 | D3 | Performance tests | open | Abed | k6 against staging (D-RT-1, D-DASH-4, US-AI-04 limits) |
 | D4 | Security tests | open | Zeynep, Abed | Security and database tests; Semgrep and gitleaks results |
-| D5 | SonarQube | open | Abed, Güney | Analysis on the code, or a documented reason and replacement |
+| D5 | SonarQube | open | Abed, Güney | Decided 2026-11-22: SonarQube Community Edition in the CI `coverage` job (PR #36), report as the `sonarqube-report` artifact; results in REPORT.md section 8 |
 | D6 | Penetration tests | open | Abed | A pentest (for example OWASP ZAP) against staging, findings recorded |
 | D7 | Software Testing Report | open | Abed, everyone | `docs/testing/REPORT.md`; each owner writes the part for their module |
 | D8 | TDD evidence | open | Abed | Tests written before code (PR #2) and the expected-failures history |
@@ -108,17 +108,63 @@ The IDs in brackets are the requirements each task must meet.
 3. Done: Nisanur, real-time (5.4).
 4. **Now**, in parallel:
    - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-   - **Güney:** staging deployment (7.1: Fly.io API, Neon PostgreSQL, Cloudflare Pages web, R2 photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+   - **Güney:** staging deployment (7.1: Render API, Neon PostgreSQL, Cloudflare Pages web, Tigris photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
      Decided 2026-11-22: the staging web app uses the fixed Cloudflare Pages branch alias
      `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
      API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
      domain replaces it later. Per-commit preview URLs are not used for staging.
+     Decided 2026-11-23 (Güney):
+     - Seed passwords: the seed's fixed demo passwords (`pw-admin` and the rest) stay only
+       for local and CI runs. On staging the seed reads the passwords from a secret
+       (`SEED_PASSWORD`); production gets no demo data, only an admin account created from
+       secrets. Zeynep changes the seed (her task 10).
+     - Environments: no GitHub Environments (they need GitHub Pro on a private repository),
+       so GitHub secrets carry the environment in the name (`..._STAGING`, `..._PRODUCTION`).
+       Two Neon projects, `qrest-staging` and `qrest-production`, share no data (US-CICD-05).
+     - CI tools for deployment are approved (section 6): `wrangler` for Cloudflare Pages and a
+       Node base image for the API Dockerfile, each pinned to an exact version at least two
+       weeks old. The Render deploy uses `curl` against Render's API; no new tool.
+     - API host is Render, not Fly.io. New Fly.io accounts have no free tier (about 2 USD per
+       machine per month), which conflicts with D-CICD-6. Render's free web service needs no
+       payment card. Two services, `qrest-api-staging` and `qrest-api-production`, built from
+       the same Dockerfile, region Frankfurt. What the free plan means (render.com/docs/free
+       and /docs/deploys, checked 2026-11-23), and how QRest handles it:
+       - It sleeps after 15 minutes without traffic and needs about a minute to wake. Before a
+         k6 or ZAP run and before the demo, call `/health` until it answers; the report states
+         that latencies are measured on a warm instance.
+       - 750 free instance hours per workspace per month, shared by both services. Sleeping
+         services use none; do not keep both awake all month with a pinger.
+       - No pre-deploy command on the free plan, so migrations do not run in Render: the CI
+         deploy job runs `prisma migrate deploy` against the environment's database first, then
+         starts the deploy. A failed migration stops the job before the new code goes live.
+         Migrations must stay backward compatible with the running version.
+       - Ephemeral disk and one instance only: photos go to the object store (already required in
+         production); Socket.IO runs on one instance, which the design already assumes.
+       - Deploy: Auto-Deploy off on both services. The CI job triggers the deploy through the
+         Render API with the commit it tested (staging on merge to main, production on a `v*`
+         tag), so production gets exactly the tagged commit. Health check path `/health`.
+       - Secrets: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`
+         in GitHub secrets; the API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`,
+         `S3_*`, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`) only in each Render service's environment.
+         The Render API key reaches the whole workspace, so it lives only in GitHub secrets.
+       Code in PR #39 (Güney, branch `feat/deploy-staging`), reviewer Nisanur.
+     - Photo storage is Tigris, not Cloudflare R2. R2 needs a subscription with a payment
+       method on file, which conflicts with D-CICD-6. Tigris is S3-compatible, needs no card,
+       and gives 5 GB, free egress and an EU region (`eur`) every month (tigrisdata.com/pricing,
+       checked 2026-11-23). Names become provider-neutral: `S3StorageService` and the settings
+       `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` replace the `R2_*`
+       names. One private bucket per environment, an access key per bucket. Nisanur changes the
+       code and components.md (her task 9), merged before #39; Güney changes the deployment
+       diagram, charter and README in #39. Code not written yet.
+       Cloudflare keeps the web app: Pages project `qrest`, address `qrest-c5t.pages.dev`,
+       staging `https://staging.qrest-c5t.pages.dev`; GitHub token `qrest-github-pages-deploy`,
+       Pages Edit only, expires 2027-02-21.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
      - **Nisanur:** README sections on the architecture and the API; keep Issue #15 up to date as team contact. [B2, C8, D7, E2]
 5. After the staging deployment (6.1 to 6.4), in parallel:
-   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright, and SonarQube if allowed. [D3, D5, D6, D7]
+   - **Abed:** test runs against staging: k6 performance tests, a penetration test (for example OWASP ZAP), Playwright. SonarQube does not wait for staging: it runs in CI (PR #36); Abed writes its results in REPORT.md section 8. k6 against staging goes over the Groq free plan limits (see the Groq decision below); report which part of a run used the model and which the keyword rules. [D3, D5, D6, D7]
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
 6. Before the submission:
    - **Güney:** clean the repository, final tag, zip on learn.bilgi. [C7, G1]
@@ -165,9 +211,23 @@ merged, the code still calls Gemini. Measured 2026-11-20/22 with real keys, outs
   update Design Report section 6.1 (decision, reason, and the privacy trade-off rewritten
   for Groq's own data terms, checked at the source) and decision 4 of its table, and the
   AI provider row of `components.md`, in the same pull request (section 8).
-- **Key.** The staging and production key is created by Güney and stored only in Fly.io
+- **Key.** The staging and production key is created by Güney and stored only in Render
   secrets. No key in the repository, in CI or in a chat; without a key the API uses the
   keyword rules, so tests and local work need none.
+  Done 2026-11-23: Güney created the Groq account (free plan, no payment card) and
+  two keys, one for staging and one for production, so one can be revoked alone. They are
+  kept outside the repository until the API services exist, then go into Render secrets.
+- **Zero Data Retention is on** (Güney, 2026-11-23, Groq console, Settings > Data Controls).
+  Groq keeps no request or answer after processing it. The guest's description can hold
+  personal data (health, names), and Groq's sources disagree on the default retention, so
+  the setting removes the doubt. Cost: no batch or fine-tuning, which QRest does not use.
+  Design Report 6.1 cites this setting for the privacy trade-off.
+- **Free plan limits** (Groq rate-limits page, checked 2026-11-23): `openai/gpt-oss-20b`,
+  30 requests and 8,000 tokens per minute, 1,000 requests per day, counted per Groq
+  organization (staging and production share them). Normal use and the demo fit. A k6 run
+  (D3) goes over them: the extra requests get 429 and use the keyword rules, so the guest
+  still does not wait, but such a run measures the fallback, not the model; the report says so.
+  The 108-sample eval takes a few minutes because of the per-minute limit.
 
 ## 2. Repository layout and commands
 
@@ -219,6 +279,20 @@ variable is unset (CORS, PR #23).
   instead of the design, and `#15` when it fixes a review item.
 - CI must be green: tests (with the expected-failures list), secret scan, Semgrep.
 - Reviewer: Güney. Feedback is given on the pull request, not in chat.
+- Order of a pull request (decided by Güney, 2026-11-23; C4, C5, A2):
+  1. The author pushes, CI runs, and the author asks for a review.
+  2. The reviewer comments on the pull request. The reviewer never pushes to the
+     author's branch; the author pushes the fixes as new commits, under their own account.
+  3. Merge only after an **Approve** review from someone other than the author, with CI green.
+     A review with comments only is not enough.
+  4. Güney's own pull requests are approved by the owner of the area they touch (for
+     example Abed for test and CI work, Nisanur for the API) or by Nisanur as team contact.
+  5. The author merges, after the Approve and with CI green (merge commit, then delete the
+     branch). GitHub writes the merge commit under the person who merges, so authors keep
+     their own work in their own history (A2). When the order matters, the reviewer writes
+     "merge after #N" in the approval and the author waits. Güney merges his own pull
+     requests after their approval.
+  GitHub cannot enforce this on this private repository without GitHub Pro, so people keep it.
 - Each person edits only their own folders and files. A change in someone else's
   area is made by that person, or by Güney as a commit marked "on behalf of <name>".
 - Delete a branch after it is merged.
@@ -259,7 +333,7 @@ variable is unset (CORS, PR #23).
 
 - No new package without Güney's approval. Pin exact versions (no `^`), each at
   least two weeks old, and list it in the PR description.
-- Never commit a secret. Real values live in Fly.io secrets and GitHub secrets;
+- Never commit a secret. Real values live in Render secrets and GitHub secrets;
   `.env.example` files list the names with empty or test values. CI uses
   test-only values. gitleaks checks every pull request.
 

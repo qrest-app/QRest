@@ -33,8 +33,9 @@ export function useClaimedByText(): (request: StaffRequest) => string {
       : t('queue.claimedBy', { name: request.assignee ?? '—' });
 }
 
-export function useDepartments() {
-  return useQuery({ queryKey: ['departments'], queryFn: api.listDepartments, staleTime: 5 * 60_000, retry: false });
+/** GET /departments: names for the department ids the API sends (any logged-in role). */
+export function useDepartments(enabled = true) {
+  return useQuery({ queryKey: ['departments'], queryFn: api.listDepartments, staleTime: 5 * 60_000, retry: false, enabled });
 }
 
 /** The current time, updated every 30 seconds, for "6 min ago" and "over target". */
