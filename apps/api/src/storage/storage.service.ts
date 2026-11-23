@@ -33,7 +33,8 @@ const KEY_PATTERN = /^photos\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
  *
  * Abstract, and itself the injection token: services inject `StorageService` and
  * do not know where the bytes go. StorageModule picks the implementation:
- * - R2StorageService: the private R2 bucket (S3 API), when the R2 settings exist.
+ * - S3StorageService: the private photo bucket (S3 API; Tigris in the deployment),
+ *   when the S3 settings exist.
  *   Always in production (config.ts).
  * - LocalStorageService: a folder on the local disk, for tests and local work.
  */

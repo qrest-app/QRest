@@ -28,7 +28,7 @@ QRest has three parts that run apart from each other: a single-page application 
 | API (`apps/api`) | The only backend: REST for every action, Socket.IO for the staff screens, SSE for the guest | NestJS 11, Express 5, Prisma 6 |
 | Shared package (`packages/shared`) | Enums, error codes and event names that the web app and the API both import, so neither side redefines them | TypeScript |
 | PostgreSQL | All data; schema in `apps/api/prisma/schema.prisma`, every change is a migration | PostgreSQL (Neon in the deployment) |
-| Photo storage | Private bucket for request photos; a photo reaches a browser only through an API route that checks the login or the room token (D-FORM-2) | Cloudflare R2; the local disk outside production |
+| Photo storage | Private bucket for request photos; a photo reaches a browser only through an API route that checks the login or the room token (D-FORM-2) | Any S3-compatible service (`S3_*` settings), Tigris in the deployment; the local disk outside production |
 | AI provider | Suggests a category and a priority from the description, with a 3-second limit; after it, keyword rules decide (D-AI-3) | `apps/api/src/triage/` |
 
 ### Backend modules

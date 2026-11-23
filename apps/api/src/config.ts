@@ -12,12 +12,12 @@ export const REQUIRED_IN_PRODUCTION = [
   'QR_SECRET',
   'JWT_SECRET',
   'DATABASE_URL',
-  // Photo bucket (components.md 4, "R2 keys"). Production must not fall back to
-  // the local disk: the disk of a Render service is lost on every deployment.
-  'R2_ACCOUNT_ID',
-  'R2_ACCESS_KEY_ID',
-  'R2_SECRET_ACCESS_KEY',
-  'R2_BUCKET',
+  // Photo bucket (components.md 4, "S3 settings"). Production must not fall back
+  // to the local disk: the disk of a hosted container is lost on every deployment.
+  'S3_ENDPOINT',
+  'S3_ACCESS_KEY_ID',
+  'S3_SECRET_ACCESS_KEY',
+  'S3_BUCKET',
   // Address of the guest interface inside every QR code (D-ADMIN-4).
   'PUBLIC_GUEST_BASE_URL',
 ] as const;
@@ -62,28 +62,32 @@ export function qrSecret(env: NodeJS.ProcessEnv = process.env): string {
   return secret('QR_SECRET', env);
 }
 
-export interface R2Settings {
-  accountId: string;
+export interface S3Settings {
+  /** Address of the S3-compatible service, for example https://t3.storage.dev (Tigris). */
+  endpoint: string;
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
 }
 
 /**
- * The R2 bucket settings, or null when none of them is set (local work and tests
+ * The photo bucket settings, or null when none of them is set (local work and tests
  * then store photos on the local disk, see StorageModule). Some but not all of
  * them set is a configuration mistake and stops the start-up.
+ *
+ * Provider-neutral names: any S3-compatible service works with the same code; the
+ * deployment uses Tigris (decision of Güney, 2026-11-23, CLAUDE.md section 1).
  */
-export function r2Settings(env: NodeJS.ProcessEnv = process.env): R2Settings | null {
-  const names = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;
+export function s3Settings(env: NodeJS.ProcessEnv = process.env): S3Settings | null {
+  const names = ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'] as const;
   const missing = names.filter((name) => !env[name]);
   if (missing.length === names.length) return null;
-  if (missing.length > 0) throw new Error(`Incomplete R2 settings, missing: ${missing.join(', ')}`);
+  if (missing.length > 0) throw new Error(`Incomplete S3 settings, missing: ${missing.join(', ')}`);
   return {
-    accountId: env.R2_ACCOUNT_ID!,
-    accessKeyId: env.R2_ACCESS_KEY_ID!,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
-    bucket: env.R2_BUCKET!,
+    endpoint: env.S3_ENDPOINT!,
+    accessKeyId: env.S3_ACCESS_KEY_ID!,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
+    bucket: env.S3_BUCKET!,
   };
 }
 
