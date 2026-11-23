@@ -1,12 +1,17 @@
 import { Logger } from '@nestjs/common';
 import { GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { Readable } from 'stream';
-import type { R2Settings } from '../config';
+import type { S3Settings } from '../config';
 import { PhotoFile, StorageService } from './storage.service';
 
 /**
- * StorageService on the private Cloudflare R2 bucket, through R2's S3-compatible
- * API (components.md section 3, "API -> R2 bucket").
+ * StorageService on a private bucket of an S3-compatible service (components.md
+ * section 3, "API -> Photo bucket"). The deployment uses Tigris; the endpoint comes
+ * from S3_ENDPOINT, so the code names no provider.
+ *
+ * Client options follow Tigris's documentation for the AWS SDK for JavaScript:
+ * endpoint https://t3.storage.dev, region "auto", virtual-hosted addressing (the
+ * SDK's default; path style stays off).
  *
  * The bucket stays private: no public URL and no pre-signed link is ever made
  * (D-FORM-2, components.md 5.3 "Photos pass through the API").
@@ -16,17 +21,17 @@ import { PhotoFile, StorageService } from './storage.service';
  * may take at most 1 s to connect and 3 s in total, with one retry for a short
  * network fault; after that the guest gets HTTP 503 and nothing is saved.
  */
-export class R2StorageService extends StorageService {
-  private readonly logger = new Logger(R2StorageService.name);
+export class S3StorageService extends StorageService {
+  private readonly logger = new Logger(S3StorageService.name);
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor(settings: R2Settings) {
+  constructor(settings: S3Settings) {
     super();
     this.bucket = settings.bucket;
     this.client = new S3Client({
       region: 'auto',
-      endpoint: `https://${settings.accountId}.r2.cloudflarestorage.com`,
+      endpoint: settings.endpoint,
       credentials: { accessKeyId: settings.accessKeyId, secretAccessKey: settings.secretAccessKey },
       maxAttempts: 2,
       requestHandler: { connectionTimeout: 1000, requestTimeout: 3000 },
