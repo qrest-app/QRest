@@ -164,7 +164,7 @@ Two environments of the same shape that share no database, bucket or secret (US-
 | Web app | Cloudflare Pages, alias `https://staging.<project>.pages.dev` | Cloudflare Pages, production branch `main` |
 | API | Render web service `qrest-api-staging` | Render web service `qrest-api-production` |
 | Database | Neon project `qrest-staging` | Neon project `qrest-production` |
-| Photos | private R2 bucket (staging) | private R2 bucket (production) |
+| Photos | private Tigris bucket (staging) | private Tigris bucket (production) |
 | Data | demo data from the seed, passwords from `SEED_PASSWORD` | no demo data, one admin account from secrets |
 
 The live addresses are added here when the services exist.
@@ -177,7 +177,7 @@ The live addresses are added here when the services exist.
 
 **Settings.** None is in the repository (B6):
 
-- The API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`, `R2_*`, `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`, `NODE_ENV=production`) are set in each Render service's environment.
+- The API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`, `S3_*` (Tigris: `S3_ENDPOINT=https://t3.storage.dev`), `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`, `NODE_ENV=production`) are set in each Render service's environment.
 - GitHub secrets, for the pipeline only: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`, `DATABASE_URL_STAGING`, `DATABASE_URL_PRODUCTION` (Neon's direct, not pooled, connection string), `CLOUDFLARE_API_TOKEN` (Pages only), `CLOUDFLARE_ACCOUNT_ID`.
 - GitHub repository variables, not secret: `API_URL_STAGING`, `API_URL_PRODUCTION`, `CLOUDFLARE_PAGES_PROJECT`.
 

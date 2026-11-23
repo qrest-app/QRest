@@ -57,7 +57,8 @@ Hospitality. Possible customers are small and medium-sized hotels where guest re
 * Socket.IO for staff real-time updates, Server-Sent Events (SSE) for guest status updates
 * JWT (access and refresh tokens) + Argon2id password hashing, HMAC-signed QR tokens, NestJS RolesGuard
 * Upstash Redis (pub/sub, only if multiple instances are needed)
-* Cloudflare R2 (issue photo storage)
+* Tigris, S3-compatible object storage (issue photo storage)
+    *Change on 2026-11-23 (decision of Güney Tepeli): photos are stored on Tigris instead of Cloudflare R2, because R2 needs a subscription with a payment method and Tigris's free allowance does not.*
 * Render (backend hosting, free web service), Docker and docker-compose (local development)
     *Change on 2026-11-23 (decision of Güney Tepeli): the backend runs on Render instead of Fly.io, because new Fly.io accounts have no free tier and this charter requires always-free services.*
 * pnpm workspace monorepo (apps/api, apps/web, packages/shared)

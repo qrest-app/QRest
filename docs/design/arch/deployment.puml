@@ -27,14 +27,17 @@ cloud "Cloudflare" {
   node "Cloudflare Pages\nbranch alias staging\nstaging.<project>.pages.dev" as PagesStaging {
     artifact "apps/web static files\nAPI URL = qrest-api-staging" as WebStaging
   }
-  storage "R2 bucket\nproduction, private" as R2Prod
-  storage "R2 bucket\nstaging, private" as R2Staging
+}
+
+cloud "Tigris (S3-compatible, free, region eur)" {
+  storage "Bucket\nproduction, private" as R2Prod
+  storage "Bucket\nstaging, private" as R2Staging
 }
 
 cloud "Render (free web services, Frankfurt)" {
   node "qrest-api-production\nDocker container, 1 instance\nhealth check: GET /health\nsleeps after 15 min idle" as ApiProd {
     artifact "apps/api\nNestJS: REST, Socket.IO, SSE" as Api
-    artifact "Render environment (secrets)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, R2 and Groq keys" as SecProd
+    artifact "Render environment (secrets)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, S3_* and Groq keys" as SecProd
   }
   node "qrest-api-staging\nsame image, same shape\nown Render environment" as ApiStaging
 }
