@@ -8,3 +8,8 @@ dist/
 
 # Coverage reports (generated in CI, kept as an artifact)
 coverage/
+
+# SonarQube scanner work files (CI)
+.sonar/
+.scannerwork/
+sonarqube-report/

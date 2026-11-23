@@ -7,6 +7,8 @@
 #                PostgreSQL service; ci/check-expected-failures.js decides the result
 #   secret-scan  gitleaks over the whole history (US-CICD-05 scenario 5.3)
 #   static-analysis  Semgrep (SAST) on the source; any finding fails the job
+#   coverage     the tests again under c8 (D2), then SonarQube Community Edition on the
+#                source with that coverage (D5); reports only, never fails on results
 #   docker-build builds the API image from the Dockerfile, so a broken image is
 #                found on the pull request and not on Render
 #   deploy-staging     push to main: migrate, deploy the API to Render, publish
@@ -93,6 +95,13 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # Throwaway SonarQube Community Edition server for this run only (D5). Embedded
+      # database; it starts while the tests run and disappears with the job.
+      sonarqube:
+        image: sonarqube:26.10.0.133078-community
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+        ports: ["9000:9000"]
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://qrest:qrest@localhost:5432/qrest_test
@@ -123,6 +132,70 @@ jobs:
           name: coverage-report
           path: coverage/
           if-no-files-found: error
+
+      # SonarQube analysis (D5). The server above is reachable only from this runner.
+      # The job sets a random admin password and creates an analysis token for this run;
+      # neither is stored. The quality gate result is recorded, not enforced.
+      - name: Wait for SonarQube
+        run: |
+          for i in $(seq 1 60); do
+            status=$(curl -s http://localhost:9000/api/system/status | jq -r .status 2>/dev/null || true)
+            echo "SonarQube: ${status:-not answering}"
+            [ "$status" = "UP" ] && exit 0
+            sleep 5
+          done
+          echo "SonarQube did not start"; exit 1
+      - name: SonarQube analysis (D5)
+        run: |
+          sq=http://localhost:9000
+          pass="Qr1!$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          # Credentials go through a netrc file in the runner's temp folder, not the
+          # command line. The first login is the image's documented default admin.
+          netrc="$RUNNER_TEMP/sonarqube.netrc"
+          printf 'machine localhost login %s password %s\n' admin admin > "$netrc"
+          curl -sf --netrc-file "$netrc" -X POST "$sq/api/users/change_password" \
+            --data-urlencode login=admin --data-urlencode previousPassword=admin \
+            --data-urlencode "password=$pass"
+          printf 'machine localhost login %s password %s\n' admin "$pass" > "$netrc"
+          token=$(curl -sf --netrc-file "$netrc" -X POST "$sq/api/user_tokens/generate" \
+            --data-urlencode name=ci | jq -r .token)
+          rm -f "$netrc"
+          echo "::add-mask::$token"
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e SONAR_HOST_URL="$sq" -e SONAR_TOKEN="$token" \
+            -e SONAR_USER_HOME="$PWD/.sonar" -e HOME="$PWD/.sonar" \
+            -v "$PWD:$PWD" -w "$PWD" \
+            sonarsource/sonar-scanner-cli:12.3.1.4302_8.3.1 \
+            -Dsonar.projectBaseDir="$PWD" -Dsonar.working.directory="$PWD/.scannerwork" \
+            -Dsonar.qualitygate.wait=true \
+            || echo "Quality gate not passed or scanner error; see the report."
+          mkdir -p sonarqube-report
+          api() { curl -sf -H "Authorization: Bearer $token" "$sq/api/$1"; }
+          api "qualitygates/project_status?projectKey=qrest" > sonarqube-report/quality-gate.json
+          api "measures/component?component=qrest&metricKeys=ncloc,coverage,duplicated_lines_density,security_hotspots" > sonarqube-report/measures.json
+          api "issues/search?components=qrest&resolved=false&ps=500" > sonarqube-report/issues.json
+          api "hotspots/search?project=qrest&ps=500" > sonarqube-report/hotspots.json
+          {
+            echo "## SonarQube (D5)"
+            echo "Quality gate: $(jq -r .projectStatus.status sonarqube-report/quality-gate.json)"
+            echo
+            echo "| Measure | Value |"
+            echo "|---|---|"
+            jq -r '.component.measures[] | "| \(.metric) | \(.value) |"' sonarqube-report/measures.json
+            echo "| open issues | $(jq -r .total sonarqube-report/issues.json) |"
+            echo
+            echo "| Software quality | Severity | Issues |"
+            echo "|---|---|---|"
+            jq -r '[.issues[].impacts[]? | "\(.softwareQuality) | \(.severity)"] | group_by(.) | .[] | "| \(.[0]) | \(length) |"' sonarqube-report/issues.json
+          } | tee sonarqube-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload SonarQube report (D5)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonarqube-report
+          path: sonarqube-report/
+          if-no-files-found: warn
 
   secret-scan:
     runs-on: ubuntu-latest
