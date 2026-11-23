@@ -103,6 +103,9 @@ Update 2026-11-23 (evening): thank you for the approvals of #36 and #38. Güney 
    - The report says that latencies are measured on a warm instance, and which part of a k6 run used the Groq model and which the keyword rules (the free plan allows 30 requests per minute; CLAUDE.md, Groq section).
    - Staging data: Zeynep's seed tasks 7 and 10. Güney gives you the staging login privately.
    Agent: never put the staging password in the repository, a PR, a test file or a chat; k6 and Playwright read it from an environment variable.
+
+Later the same evening: #36 is merged, so 5d (REPORT.md section 8 from the sonarqube-report artifact of the run on main) can start. #38 got three commits after your approval (Render, Tigris, these updates); please look again and re-approve it.
+Agent: the axe-core check in Azra's #42 (case 8.4) is a new package; ask Güney before adding it.
 ```
 
 ### Zeynep
@@ -180,6 +183,8 @@ Update 2026-11-23 (evening): #26 and the #30 rebase are done, thank you. Order n
 11. Review #39 (Güney's deployment: Dockerfile, deploy jobs, Render, Tigris in the documents). Comment on the PR; Approve if it is right. Merge order: #36, your task 9 PR, then #39. Write "merge after <your PR>" in the approval.
 12. #30: Güney reviews and approves it; then you merge it yourself (CLAUDE.md section 3).
 13. Nehir's #40 and Azra's #41 call your API. If they report a difference from components.md, fix it in your own PR.
+
+Later the same evening: Güney approved #30; merge it now (merge commit, delete the branch). #39 also edits ci/expected-failures.json; if #30 is merged first, Güney rebases #39.
 ```
 
 ### Nehir
@@ -216,6 +221,12 @@ Update 2026-11-23 (evening): #40 is open with green CI; Güney reviews it. Push 
    Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
    The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
    The web app on staging is built with the staging API address (VITE_API_URL), so nothing changes in your code.
+
+Later the same evening: Güney's review is on #40 (comment, not yet approved). Before merging:
+- Run the app against the real API locally and write the result in the PR and in section 9.3 (B1).
+- The timeline reads firstAssignedAt, which the guest answer does not have; drop it or ask Nisanur and Güney to add it to the guest view.
+- When the SSE stream is closed (401), show the invalid-room or "connection lost" state instead of "reconnecting" forever.
+Push the fixes as new commits and ask Güney for a new review.
 ```
 
 ### Azra
@@ -247,6 +258,11 @@ Update 2026-11-23 (evening): #41 (real API) and #43 (report 9.4) are open with g
    Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
    The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
    The staff accounts on staging use the passwords from Zeynep's task 10; Güney gives them to you privately, never in the group chat.
+
+Later the same evening: Güney's reviews are on #41 and #43, and a comment is on #42. Before merging:
+- #41: run the three real-API checklists yourself and tick them (B1); handle 409 HAS_OPEN_REQUESTS on the category page with its own sentence and the rooms from openRequests.
+- #43: fill the "Manual run against the real API" row with your result; axe-core needs Güney's approval or "if approved".
+Push the fixes as new commits and ask Güney for a new review.
 ```
 
 ### Güney (own tasks, for the record)
