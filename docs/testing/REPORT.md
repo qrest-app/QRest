@@ -236,8 +236,70 @@ _To be written by Nisanur._
 
 ### 9.2 Database
 
-_Results of the constraint, idempotency and secret tests (PR #22) and of the consistency
-test: to be written by Zeynep in her next pull request._
+Owner: Zeynep (WBS 5.2: Prisma schema, migrations, seed). The database tests are in
+[`tests/nonfunctional/`](../../tests/nonfunctional), next to Abed's security and reliability
+tests, and use only the shared fixtures; Abed reviews them as the owner of `tests/`. They
+run in CI on every pull request against a PostgreSQL 16 service container, with the database
+reset before each test. The D1 mapping of every case to its story is in issue #48.
+
+| File | Tests | Checks | Stories | Result |
+|---|---|---|---|---|
+| [`database.test.js`](../../tests/nonfunctional/database.test.js) (PR #22) | 13 | unique constraints, idempotent creation, password storage, no secret in any answer | US-ADMIN-01 1.2, US-ADMIN-02 2.2, US-LC-08, US-FORM-04 4.2, US-AUTH-05 5.1 and 5.2, US-QR-04 | 13 / 13 pass |
+| [`consistency.test.js`](../../tests/nonfunctional/consistency.test.js) (PR #47) | 7 | `Request` timestamp copies, status and assignee equal `RequestHistory` | US-LC-05, US-LC-07, US-LC-10, US-AI-02; components.md 5.1 | 7 / 7 pass |
+| [`seed.test.js`](../../tests/nonfunctional/seed.test.js) (PR #45) | 7 | seed modes and passwords | US-AUTH-01, US-AUTH-05, US-ADMIN-02, US-ADMIN-05, US-CICD-05 5.2 | 7 / 7 pass |
+| [`dashboard-scale.test.js`](../../tests/nonfunctional/dashboard-scale.test.js) (PR #46) | 1 | 10,000 seeded requests, dashboard latency | D-DASH-4, US-DASH-01 | pass |
+
+#### Constraints, idempotency and secrets (D4, B3)
+
+Every rule is tested at **two layers**. At the database layer, Prisma writes the second row
+directly and PostgreSQL must refuse it (error P2002), so the rule holds even if the API had a
+bug. At the API layer, the route must answer with the right code and leave exactly one row.
+The existing acceptance tests (US-ADMIN-01 1.2, US-ADMIN-02 2.2) check only the status code;
+these also count the rows.
+
+| Rule (schema) | Database layer | API layer |
+|---|---|---|
+| One username (`User.username @unique`) | second `hkA` refused | 409 `ALREADY_EXISTS`, one `hkA`, password hash unchanged |
+| One room number (`Room.roomNumber @unique`) | second `101` refused | 409 `ALREADY_EXISTS`, one room `101` |
+| One rating per request (`Rating.requestId @unique`) | second rating refused | second rate 409, one rating with the first score |
+| Idempotent creation (`@@unique([roomId, idempotencyKey])`) | same room + key refused; same key in another room and NULL keys allowed | same `clientRequestId` twice: 201 then 200 with the same id; two parallel submits: one row; another room: a new request |
+
+The parallel case does not depend on timing: `RequestsService.create` inserts with
+`ON CONFLICT ("roomId", "idempotencyKey") DO NOTHING` and then reads the existing row, so the
+unique index decides.
+
+Passwords and secrets: an account created through `POST /admin/staff` is stored as an
+Argon2id hash (`$argon2id$…`) that verifies, never as plain text (US-AUTH-05 5.1, a
+`test.todo` until now). Eight answers (login, staff create and list, staff queue, staff read,
+guest create, list and read) contain no seed password, no hash, no QR or JWT secret. The guest
+views also leave out the idempotency key, the photo storage key and `assignedStaffId`
+(US-AUTH-05 5.2, US-QR-04).
+
+**Finding.** `US-AUTH-05` scenario 5.2 in `tests/functional/` is on the expected-failures list.
+It fails because its request body sends `role: 'staff'` and `department`, while the design
+contract uses `STAFF` and `departmentId` (CLAUDE.md section 5). It is not a leak: the test
+above sends the right body and finds none. Reported to Abed in PR #22.
+
+#### Consistency of the time columns (components.md 5.1)
+
+`RequestHistory` is the source of truth for the time metrics. The columns `firstAssignedAt`,
+`startedAt`, `completedAt` and `cancelledAt` on `Request` are copies for single-request reads,
+and components.md 5.1 promises a test that keeps them equal. In `consistency.test.js` every
+request is **driven through the API** (guest create, claim, release, start, complete, rate,
+guest and manager cancel, manager assign and reassign, priority change), so it checks what
+`RequestsService` and `RequestLifecycleService` actually store, not fixture rows. For each
+request:
+
+- `createdAt`, `firstAssignedAt`, `startedAt`, `completedAt` and `cancelledAt` equal the
+  first `CREATED`, `ASSIGNED`, `IN_PROGRESS`, `DONE` and `CANCELLED` records;
+- `status` equals the last status record, and `assignedStaffId` the last assignment record;
+- `Rating.createdAt` equals the `RATED` record;
+- the first record is the guest's `CREATED` record.
+
+A release and a second claim keep the first claim time (US-LC-10 10.2), and a priority change
+writes a history record with no status, which the check skips correctly. One SQL pass over the
+whole table finds **0 mismatches**, here and over the 10,000 generated requests below. The one
+write path, the one transaction and the one clock of components.md 5.1 hold.
 
 #### Seed passwords and modes (B5, B6, D6)
 
