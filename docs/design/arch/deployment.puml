@@ -2,7 +2,9 @@
 ' Source: Project Charter, section 4 (stack); docs/requirements/cicd-deployment.md.
 ' Owner: Güney
 '
-' Planned deployment; the code and the cloud resources are not created yet.
+' Deployment of WBS 7.1 (Render chosen over Fly.io on 2026-11-23, CLAUDE.md
+' section 1): the pipeline and the Dockerfile exist; the cloud resources are
+' created by Güney.
 ' Staging and production have the same shape and share no data, bucket or
 ' secret (US-CICD-05). Production is drawn in full; staging lists the same
 ' resources inside its own node.
@@ -20,21 +22,24 @@ node "Browser <<device>>\n(phone or computer)" as Browser {
 
 cloud "Cloudflare" {
   node "Cloudflare Pages\nproduction" as PagesProd {
-    artifact "apps/web static files\nAPI URL = qrest-api" as WebProd
+    artifact "apps/web static files\nAPI URL = qrest-api-production" as WebProd
   }
-  node "Cloudflare Pages\npreview (staging)" as PagesStaging {
+  node "Cloudflare Pages\nbranch alias staging\nstaging.<project>.pages.dev" as PagesStaging {
     artifact "apps/web static files\nAPI URL = qrest-api-staging" as WebStaging
   }
-  storage "R2 bucket\nproduction, private" as R2Prod
-  storage "R2 bucket\nstaging, private" as R2Staging
 }
 
-cloud "Fly.io" {
-  node "qrest-api (production)\nDocker container, 1 instance\nFly health check: GET /health" as ApiProd {
+cloud "Tigris (S3-compatible, free, region eur)" {
+  storage "Bucket\nproduction, private" as R2Prod
+  storage "Bucket\nstaging, private" as R2Staging
+}
+
+cloud "Render (free web services, Frankfurt)" {
+  node "qrest-api-production\nDocker container, 1 instance\nhealth check: GET /health\nsleeps after 15 min idle" as ApiProd {
     artifact "apps/api\nNestJS: REST, Socket.IO, SSE" as Api
-    artifact "Fly secrets (env)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, R2 and AI keys" as SecProd
+    artifact "Render environment (secrets)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, S3_* and Groq keys" as SecProd
   }
-  node "qrest-api-staging\nsame image, same shape\nown Fly secrets (env)" as ApiStaging
+  node "qrest-api-staging\nsame image, same shape\nown Render environment" as ApiStaging
 }
 
 cloud "Neon" {
@@ -42,7 +47,7 @@ cloud "Neon" {
   database "PostgreSQL\nstaging" as DbStaging
 }
 
-cloud "AI provider\n(Google Gemini, free tier)" as Llm
+cloud "AI provider\n(Groq, openai/gpt-oss-20b,\nfree plan, Zero Data Retention)" as Llm
 
 cloud "Upstash" {
   database "Redis\nprepared, not active" as Redis
@@ -50,8 +55,8 @@ cloud "Upstash" {
 
 cloud "GitHub" {
   node "Repository\nmain, pull requests, tags" as Repo
-  node "GitHub Actions\ntests, Semgrep, secret scan,\nmigrate, deploy" as Actions
-  node "GitHub Secrets\ndeploy tokens and\nper-environment values" as Secrets
+  node "GitHub Actions\ntests, Semgrep, secret scan,\nimage build, migrate, deploy" as Actions
+  node "GitHub Secrets\nRender and Cloudflare tokens,\nDATABASE_URL_STAGING / _PRODUCTION" as Secrets
 }
 
 Guest --> Browser : opens /g/:qrToken
@@ -70,14 +75,17 @@ PagesStaging ..> ApiStaging : SPA calls the staging API
 
 Repo --> Actions : pull request, push to main, tag v*
 Actions --> Secrets : read at deploy time
-Actions --> ApiStaging : push to main: fly secrets set,\nprisma migrate deploy, deploy, then /health
-Actions --> ApiProd : tag v*: fly secrets set,\nprisma migrate deploy, deploy, then /health
-Actions --> PagesStaging : push to main: build and publish
-Actions --> PagesProd : tag v*: build and publish
+Actions --> DbStaging : push to main:\nprisma migrate deploy
+Actions --> ApiStaging : then Render API deploy\nof the tested commit, then /health
+Actions --> DbProd : tag v* on main:\nprisma migrate deploy
+Actions --> ApiProd : then Render API deploy\nof the tagged commit, then /health
+Actions --> PagesStaging : push to main: build,\nwrangler --branch=staging
+Actions --> PagesProd : tag v*: build,\nwrangler --branch=main
 
 legend bottom
   Solid arrow: used in this version. Dashed arrow: prepared, not active (charter, Out-of-Scope), or the staging path.
-  Secrets are set as Fly.io secrets and read by the container at run time as environment variables; none is stored in the repository (US-CICD-05).
+  The API's secrets are set in each Render service's environment and read by the container at run time; none is stored in the repository (US-CICD-05).
+  Render's free plan has no pre-deploy command, so the pipeline migrates the database before it starts the deploy.
   Staging and production share no database, bucket or secret (US-CICD-05, 5.1). The migration runs before /health, because /health checks the database.
 endlegend
 

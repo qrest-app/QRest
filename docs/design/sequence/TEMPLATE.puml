@@ -16,10 +16,10 @@
 '     the guards (JwtAuthGuard, RolesGuard, QrTokenGuard), the controller
 '     and service classes (for example StaffRequestsController,
 '     RequestLifecycleService), RealtimeService, RealtimeGateway,
-'     PostgreSQL, R2 bucket, AI provider. No other names.
+'     PostgreSQL, Photo bucket, AI provider. No other names.
 '   * Participant order, left to right: actor, Web app, guard(s),
 '     controller, service(s), RealtimeService / RealtimeGateway if events
-'     are sent, then PostgreSQL, R2 bucket, AI provider.
+'     are sent, then PostgreSQL, Photo bucket, AI provider.
 '   * PrismaService is not drawn. A service talks to PostgreSQL directly;
 '     write the Prisma call or the SQL meaning as the message, for example
 '     "update Request where id and status = CREATED".

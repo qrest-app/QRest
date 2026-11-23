@@ -1,5 +1,1 @@
-[
-  "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.1: a push to main triggers a deployment to staging",
-  "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.2: the deployment job depends on the test job",
-  "functional/US-CICD-02.test.js | US-CICD-02 Deploy without manual steps Scenario 2.3: a version tag triggers a deployment to production (D-CICD-2)"
-]
+[]

@@ -49,11 +49,11 @@ The deployment diagram shows where each part runs and how a change reaches it. S
 ![Deployment diagram](arch/deployment.png)
 
 * **Two front ends, one static site.** The guest interface and the staff, manager and admin screens are one React single-page application (`apps/web`) served as static files by Cloudflare Pages. The browser downloads it and the application in the browser calls the API; the guest part opens at `/g/:qrToken`, the rest after login. The API address is fixed when the site is built, so the production site always calls the production API and the preview site the staging API.
-* **One backend.** The NestJS application (`apps/api`) runs as one Docker container on Fly.io and serves three interfaces: REST for every action, Socket.IO for the staff screens and Server-Sent Events for the guest status view (backend-realtime.md, section 1).
-* **Data.** PostgreSQL on Neon through Prisma; photos in a private Cloudflare R2 bucket; the AI provider (Groq, section 6.1) is called over HTTPS with a 3-second limit (D-AI-3).
+* **One backend.** The NestJS application (`apps/api`) runs as one Docker container on Render (Fly.io until 2026-11-23, decision 9) and serves three interfaces: REST for every action, Socket.IO for the staff screens and Server-Sent Events for the guest status view (backend-realtime.md, section 1).
+* **Data.** PostgreSQL on Neon through Prisma; photos in a private Tigris bucket (S3-compatible; Cloudflare R2 until 2026-11-23, decision 10); the AI provider (Groq, section 6.1) is called over HTTPS with a 3-second limit (D-AI-3).
 * **Two environments.** Staging and production have the same image and share no database, photo bucket or secret (US-CICD-05). A merge to `main` deploys the staging API and the preview site; a version tag deploys the production API and the production site (D-CICD-2).
-* **Order of a deployment.** The pipeline sets the Fly.io secrets, runs `prisma migrate deploy`, deploys the image and calls `/health`. The migration comes first because `/health` checks the database, and the new indexes (section 5.3) must exist before the new code runs. A deployment counts only after `/health` answers `ok` (D-CICD-3); after that, the Fly.io health check calls the same address and restarts an instance that stops answering.
-* **Secrets at run time.** The keys are Fly.io secrets, read by the container as environment variables when it starts (US-CICD-05 5.2). GitHub Secrets hold only what the pipeline needs to deploy.
+* **Order of a deployment.** The pipeline runs `prisma migrate deploy` against the environment's database, starts the Render deploy of the tested commit through the Render API, waits until Render reports it live and calls `/health` (`ci/deploy-render.sh`). The migration comes first because `/health` checks the database, and the new indexes (section 5.3) must exist before the new code runs; it runs in the pipeline because Render's free plan has no pre-deploy command. A deployment counts only after `/health` answers `ok` (D-CICD-3); otherwise the pipeline fails. Render's zero-downtime deploys are a paid-plan feature, so on the free plan the switch may leave a short gap, and whether a version that fails to start leaves the old one serving is checked on the first real deployment.
+* **Secrets at run time.** The keys are set in each Render service's environment, read by the container as environment variables when it starts (US-CICD-05 5.2). GitHub Secrets hold only what the pipeline needs to deploy.
 * **Redis is prepared, not active.** One backend instance needs no shared pub/sub; the Socket.IO Redis adapter is used only if the backend is scaled out (charter, Out-of-Scope).
 
 ## 3. Class diagrams
@@ -163,7 +163,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | A database leak does not expose passwords (US-AUTH-05) | Passwords stored only as Argon2id hashes; no response contains a password field | Auth module | `US-AUTH-05` test; security test in `tests/nonfunctional/security.test.js` |
 | A guest acts only for the own room (US-QR-01, US-QR-02) | Room token signed with HMAC; the room is read only from the token, never from the request body (D-QR-1, D-QR-2) | QR access guard in front of every `/g/:qrToken` route | `US-QR-*` tests |
 | The next guest cannot read the previous guest's requests (D-QR-3) | Finished requests are hidden from guests after 24 hours, using the status history | Guest read endpoints | `US-QR-02` scenario 2.3 test |
-| Secrets never leave the server (US-QR-04, US-CICD-05) | Keys are environment variables injected from GitHub Secrets and Fly.io secrets; the application refuses to start without them in production | Deployment, application start-up | Secret scan in the pipeline (planned); `US-CICD-05` test |
+| Secrets never leave the server (US-QR-04, US-CICD-05) | Keys are environment variables injected from GitHub Secrets and the Render environment; the application refuses to start without them in production | Deployment, application start-up | Secret scan in the pipeline (planned); `US-CICD-05` test |
 | Known vulnerabilities are found early | Static analysis on every pull request | GitHub Actions | Semgrep (`p/typescript`, `p/nodejs`; replaces the charter's CodeQL, whose terms do not allow it on a private repository without GitHub Advanced Security); SonarQube and penetration tests in the testing phase |
 
 ### 5.2 Privacy
@@ -171,7 +171,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
 | Only the minimum leaves the hotel (US-AI-05) | The AI provider receives the description and the category names only; no room number, photo or person identifier | Triage module | `US-AI-05` test |
-| Photos are private (D-FORM-2) | Photos are stored in a private bucket and served only through an endpoint that checks the staff login or the room token | R2 bucket, photo endpoint | `US-FORM-03` scenario 3.4 test |
+| Photos are private (D-FORM-2) | Photos are stored in a private bucket and served only through an endpoint that checks the staff login or the room token | Object store bucket, photo endpoint | `US-FORM-03` scenario 3.4 test |
 | Logs contain no credentials (D-CICD-5) | Structured JSON logs; paths with a QR token are logged as `/g/:qrToken`; passwords and tokens are never logged | Logging middleware | `US-CICD-04` scenario 4.3 test |
 
 ### 5.3 Performance
@@ -190,15 +190,15 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | Tapping submit twice creates one request (US-FORM-04, 4.2) | Each form carries a key (`clientRequestId`) stored with the constraint `UNIQUE (roomId, idempotencyKey)`. One `INSERT ... ON CONFLICT DO NOTHING RETURNING` decides whether the request is new (201) or a repeat (200 with the first request), so two submissions at the same moment need no lock or rollback. The key is unique per room, so one room can never receive another room's request (D-QR-1). A photo is stored before the request, so a request never exists without the photo the guest attached (components.md, section 5.3) | Requests service, `Request.idempotencyKey` | Reliability test; `US-FORM-04` test |
 | No request is lost when a staff screen reconnects (US-RT-03) | On reconnect the client fetches the missed requests over REST; events only announce changes, they do not carry rules (D-RT-4) | Real-time gateway, staff screen | `US-RT-03` tests (planned, see analysis report) |
 | A request goes through when the AI service is down (US-AI-04) | Keyword rules as a fallback; the request is created with source `RULES` or `NONE` | Triage module | `US-AI-04` tests |
-| An unhealthy version does not replace a healthy one (D-CICD-3) | A deployment counts only after `GET /health` answers `ok` | Pipeline, Fly.io health check | `US-CICD-02`, `US-CICD-03` tests |
+| An unhealthy version does not replace a healthy one (D-CICD-3) | A deployment counts only after `GET /health` answers `ok` | Pipeline, Render health check | `US-CICD-02`, `US-CICD-03` tests |
 
 ### 5.5 Availability and deployment
 
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
-| Every merge is tested and deployed (charter) | A pull request runs the tests; a merge to `main` deploys staging; a version tag deploys production (D-CICD-2) | Pipeline | GitHub Actions, Docker, Fly.io, Cloudflare Pages |
+| Every merge is tested and deployed (charter) | A pull request runs the tests; a merge to `main` deploys staging; a version tag deploys production (D-CICD-2) | Pipeline | GitHub Actions, Docker, Render, Cloudflare Pages |
 | Tests that fail by design do not block, regressions do (D-CICD-1) | The pipeline keeps a committed list of expected failures; a listed test that passes must be removed from it | Pipeline | GitHub Actions (planned) |
-| Always-free services (charter, D-CICD-6) | One backend instance per environment; no step needs a paid feature | Deployment | Free tiers of Fly.io, Neon, Cloudflare, Upstash |
+| Always-free services (charter, D-CICD-6) | One backend instance per environment; no step needs a paid feature | Deployment | Free tiers of Render, Neon, Cloudflare, Upstash |
 
 ### 5.6 Usability and accessibility
 
@@ -214,7 +214,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 | One source of truth for shared types | pnpm monorepo: `apps/api`, `apps/web` and `packages/shared` for types used by both | Repository | pnpm workspaces, TypeScript |
 | Every requirement is traceable to a test | Test files are named after the user story they check | `tests/` | Jest; pull request reviews |
 | A problem can be found from the logs (US-CICD-04) | One JSON log line per request, with a request id returned in `X-Request-Id` | Logging middleware | `US-CICD-04` tests |
-| The system says whether it works (US-CICD-03) | `GET /health` with status, version and database check | Health endpoint | `US-CICD-03` tests; Fly.io health check |
+| The system says whether it works (US-CICD-03) | `GET /health` with status, version and database check | Health endpoint | `US-CICD-03` tests; Render health check |
 
 ### 5.8 Testing-phase tools (Abed)
 
@@ -247,6 +247,8 @@ Everything except the manual penetration test runs in GitHub Actions. The expect
 | 6 | The review showed that the release part of `claim-or-release-request` has two decisions (409 when the request is not `ASSIGNED` or is released twice at the same time, 403 when the caller is not the owner) that the behavioral model of the analysis phase did not draw. | Added to `docs/analysis/behavior/claim-or-release-request.puml` by its owner, Azra (commit `e4fc500`); the rules themselves come from US-LC-09 and backend-request-lifecycle.md. This is the only change to an analysis artifact in this phase. |
 | 7 | `Request.idempotencyKey` is unique per room in `class/entities.puml`, `UNIQUE (roomId, idempotencyKey)`; the ER diagram of the analysis phase marks it unique across the table. | Deliberate change of this phase: a table-wide key would let a guest who sends another room's key receive that room's request (D-QR-1). Decision and reason in `arch/components.md`, section 5.3. The ER diagram is not changed, because analysis artifacts are not changed in this phase. |
 | 8 | Points found in the review and left for the implementation, on purpose. | (a) `publish*` calls are drawn as asynchronous arrows; in code they are in-process calls that return at once, and the delivery to clients is asynchronous. (b) The SLA breach rate loads the matching rows into the API for `SlaService.isBreached`; the k6 test (D-DASH-4) decides whether it needs to move into SQL. (c) Triage writes the suggested priority after the creation commit, without a history record of its own (components.md, section 5.3). (d) The AI provider runs on the free tier, accepted for the demo (section 6.1). (e) The photo route reads the request with the access check of `RequestsService.read` or `readForRoom` before `openPhoto`; the diagrams do not draw this route. |
+| 9 | The charter names Fly.io for the API, but new Fly.io accounts have no free tier (about 2 USD per machine per month), which conflicts with D-CICD-6. | Decided (Güney, 2026-11-23): Render free web services, one per environment, region Frankfurt, built from the root `Dockerfile`. Consequences: an idle service sleeps after 15 minutes and needs about a minute to wake, so performance tests and the demo warm it first; no pre-deploy command, so the pipeline runs the migration; 750 free instance hours per month for both services together. Details in CLAUDE.md section 1 and [arch/deployment.puml](arch/deployment.puml). |
+| 10 | The charter names Cloudflare R2 for photos, but R2 needs a subscription with a payment method on file, which conflicts with D-CICD-6. | Decided (Güney, 2026-11-23): Tigris, S3-compatible, free allowance with no card (5 GB, free egress, EU region). The code uses provider-neutral names (`S3StorageService`, `S3_ENDPOINT` and the other `S3_*` settings), so changing the provider is a change of settings. Code: Nisanur's task 9; components.md updated in her pull request. |
 
 ### 6.1 AI provider (open item 4, Abed)
 
