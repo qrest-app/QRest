@@ -172,7 +172,7 @@ The live addresses are added here when the services exist.
 **How a deployment runs** (`.github/workflows/ci.yml`, jobs `deploy-staging` and `deploy-production`). The job starts only when the tests, the secret scan, Semgrep and the image build are green (D-CICD-2). Then:
 
 1. `prisma migrate deploy` against the environment's database. Render's free plan has no pre-deploy command, so the migration runs here. A failed migration stops the job before any new code goes live, so every migration must also work with the version still running.
-2. [`ci/deploy-render.sh`](ci/deploy-render.sh) asks the Render API to deploy exactly the commit that was tested, waits until Render reports it `live`, then calls `GET /health` until it answers `ok`. Render moves traffic to a new instance only after it starts, so a broken version leaves the previous one serving (D-CICD-3).
+2. [`ci/deploy-render.sh`](ci/deploy-render.sh) asks the Render API to deploy exactly the commit that was tested, waits until Render reports it `live`, then calls `GET /health` until it answers `ok`. If the deploy fails or `/health` does not answer `ok`, the job fails and the run is red (D-CICD-3). Render lists zero-downtime deploys only for its paid plans, so on the free plan a new version may replace the old one with a short gap, and a version that fails to start is not guaranteed to leave the old one serving; this is not yet checked on a real deployment.
 3. The web app is built with `VITE_API_URL` of the environment and published with `wrangler pages deploy`.
 
 **Settings.** None is in the repository (B6):

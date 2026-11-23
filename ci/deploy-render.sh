@@ -13,8 +13,9 @@
 #   API_URL            public address of the service, for the /health check
 #
 # Exit code 0 only when Render reports the deploy "live" and GET /health answers
-# 200 with status "ok". A failed build or start leaves the previous version
-# serving: Render switches traffic only to an instance that has started.
+# 200 with status "ok"; any other end fails the job (D-CICD-3). Render lists
+# zero-downtime deploys only for paid plans, so on the free plan the switch to
+# the new version may leave a short gap.
 set -euo pipefail
 
 : "${RENDER_API_KEY:?}" "${RENDER_SERVICE_ID:?}" "${COMMIT_SHA:?}" "${API_URL:?}"
@@ -52,7 +53,7 @@ while :; do
   case "$status" in
     live) break ;;
     build_failed | update_failed | canceled | deactivated | pre_deploy_failed)
-      echo "Deploy ${deploy_id} ended as ${status}; the previous version keeps serving" >&2
+      echo "Deploy ${deploy_id} ended as ${status}" >&2
       exit 1 ;;
   esac
   if [ "$SECONDS" -ge "$deadline" ]; then
