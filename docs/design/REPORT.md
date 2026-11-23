@@ -196,7 +196,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
-| Every merge is tested and deployed (charter) | A pull request runs the tests; a merge to `main` deploys staging; a version tag deploys production (D-CICD-2) | Pipeline | GitHub Actions, Docker, Fly.io, Cloudflare Pages |
+| Every merge is tested and deployed (charter) | A pull request runs the tests; a merge to `main` deploys staging; a version tag deploys production (D-CICD-2) | Pipeline | GitHub Actions, Docker, Render, Cloudflare Pages |
 | Tests that fail by design do not block, regressions do (D-CICD-1) | The pipeline keeps a committed list of expected failures; a listed test that passes must be removed from it | Pipeline | GitHub Actions (planned) |
 | Always-free services (charter, D-CICD-6) | One backend instance per environment; no step needs a paid feature | Deployment | Free tiers of Render, Neon, Cloudflare, Upstash |
 
