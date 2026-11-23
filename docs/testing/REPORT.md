@@ -245,11 +245,11 @@ and turn the code into a TR or EN sentence.
 |---|---|---|---|
 | Acceptance tests of the API the screens call (`tests/functional/`) | Log in and roles, lifecycle, real-time events, dashboard numbers, administration | US-AUTH-01 to 05, US-LC-02 to 05, US-LC-07, US-LC-11, US-RT-01 to 03, US-RT-05, US-RT-06, US-DASH-01 to 07, US-ADMIN-01 to 05 | See [§9.1](#91-api): they test the API, not the screens |
 | `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value; this includes every `staff.*` key and the sentence of each error code | US-I18N-02 | Passes |
-| Contract check against the API code | Each answer the screens read (`staffRequestJson`, `admin-json.ts`, the dashboard services, `AuthService.login`) compared field by field with `staff/api.ts`, done when the screens moved from the mocks to the real API | B1 | 7 defects found and fixed, listed below |
+| Contract check against the API code | Each answer the screens read (`staffRequestJson`, `admin-json.ts`, the dashboard services, `AuthService.login`) compared field by field with `staff/api.ts`, done when the screens moved from the mocks to the real API | B1 | 8 defects found and fixed, listed below |
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; the production build contains no mock code (CLAUDE.md section 5) | — | Pass |
 | Manual run against the mock (`VITE_USE_MOCKS=true`) in a browser | Log in as STAFF, MANAGER and ADMIN, reload keeps the session, queue, dashboard filter by staff member and category, QR PDF, deactivation blocked by open requests, an existing room number | US-AUTH-01, US-AUTH-02, US-DASH-06, US-ADMIN-01, US-ADMIN-02, US-ADMIN-04 | Pass |
-| Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pending: Nisanur runs it before PR #41 is merged; this row is updated with the result |
-| End-to-end and accessibility on staging (Playwright, axe-core) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+| Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pass (2026-11-23, author's Mac, PR #41 with its review fixes): all three checklists of #41, including the two 409 HAS_OPEN_REQUESTS cases; details in #41 |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
 
 The screens' own test cases, one line each with its US-* story and expected result, are
 listed for Abed in issue #42 (D1). The web app has no
@@ -257,7 +257,7 @@ unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6), so t
 cases are checked by the acceptance tests and by the Playwright run on staging.
 
 **Defects found when the screens moved to the real API.** The screens were first built
-against a mock (PR #11), before the backend existed (PR #13). Comparing the two found:
+against a mock (PR #11), before the backend existed (PR #13). Comparing the two found the first seven; the review of #41 found the eighth:
 
 | # | Defect | Effect before the fix | Fix |
 |---|---|---|---|
@@ -268,6 +268,7 @@ against a mock (PR #11), before the backend existed (PR #13). Comparing the two 
 | 5 | The department was shown by id | The header and the staff queue showed a UUID | The name comes from `GET /departments` |
 | 6 | The suggested staff member is `suggestion.staff`; the screens read `suggestion.assignee` | The suggested assignee never appeared (US-AI-02, US-AI-03) | The API's field is read |
 | 7 | A deactivation blocked by open requests lists `{ id, status, room }`; the screen read `roomNumber` | The admin saw request ids instead of room numbers (D-ADMIN-2) | The API's field is read |
+| 8 | A category's department change refused with `409 HAS_OPEN_REQUESTS` was not handled on the category page (found in the review of #41) | The admin saw the sentence written for accounts, with no rooms | Its own sentence with the rooms from `openRequests` (US-ADMIN-03, D-ADMIN-2) |
 
 None of these was an API defect: in each case the API matched `components.md` and the
 screens did not. The mock was changed to answer exactly like the API, so the screens run
