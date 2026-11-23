@@ -90,6 +90,19 @@ Update 2026-11-23: new order of a pull request (CLAUDE.md section 3): you push t
 5e. Review PR #36 (Güney's SonarQube CI job, D5, your area): comment and, if it is right, Approve. It cannot be merged without your approval.
 5c can start now: the Groq decision is in CLAUDE.md on the ai-usage branch until its PR is merged; the task text is above. No key is needed for the code and the tests (without a key the rules are used).
 5d waits for #36.
+
+Update 2026-11-23 (evening): thank you for the approvals of #36 and #38. Güney merges them. Read CLAUDE.md from the ai-usage branch until #38 is merged: the API host is Render, photos are on Tigris, staging decisions are in section 1.
+5f. #37 (Groq), Güney requested changes. Push the fixes as new commits on your branch, then ask Güney for a new review:
+   - The safety net is missing: classify() returns the model's priority without the keyword rules. The decision is "HIGH if the model or the rules say HIGH". Add a unit test for it (model NORMAL + text with a HIGH keyword = HIGH).
+   - Design Report 6.1: say that Zero Data Retention is on in the Groq console (CLAUDE.md, Groq section).
+5d. Now that #36 is approved: when it is merged, take the sonarqube-report artifact of the run on main and write REPORT.md section 8.
+7. Step 5 gets closer. Prepare now, so the staging run is only a change of address:
+   - k6 scripts and the ZAP scan against your local API (README, "Run it"); the base URL comes from an environment variable.
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
+   - The report says that latencies are measured on a warm instance, and which part of a k6 run used the Groq model and which the keyword rules (the free plan allows 30 requests per minute; CLAUDE.md, Groq section).
+   - Staging data: Zeynep's seed tasks 7 and 10. Güney gives you the staging login privately.
+   Agent: never put the staging password in the repository, a PR, a test file or a chat; k6 and Playwright read it from an environment variable.
 ```
 
 ### Zeynep
@@ -123,6 +136,12 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 Update 2026-11-23:
 10. Seed passwords for staging (B5, B6, D6): the seed writes fixed passwords (pw-admin, pw-mgr, ...) that anyone who reads the repository knows, and staging is on the internet. Keep them for local and CI runs. When SEED_PASSWORD is set, use it for every seeded account instead. Add a production mode with no demo data that creates only one admin account from ADMIN_USERNAME and ADMIN_PASSWORD. Put the variable names (empty) in apps/api/.env.example, and write the change in REPORT.md section 9.2.
    Agent: the tests and CI use the fixed passwords; with SEED_PASSWORD unset nothing may change for them. Never put a real password in the repository or in chat. Güney sets the values in the hosting secrets.
+
+Update 2026-11-23 (evening): staging is being set up (API on Render, database on Neon, photos on Tigris), and the testing artifacts are due 2026-11-29. Tasks 5 to 10 are still open; there is no PR from you since #22. Two of them now block others:
+- Task 10 (SEED_PASSWORD) first: without it the staging database has no demo data, and Abed's tests and the P1 demo have nothing to use.
+- Task 7 (about 10,000 requests) second: Abed's k6 run on staging (D3) needs it.
+  Agent: the seed must run unchanged against the staging database: every value it needs (SEED_PASSWORD, the size option, DATABASE_URL) comes from the environment. Güney runs it on staging; Zeynep never needs the staging address or password.
+Then 5, 6, 8 and 9. Open a PR as soon as one task is done, not one PR for all; small PRs under your own account are also the answer to the instructor's note on commits (A2).
 ```
 
 ### Nisanur
@@ -155,6 +174,12 @@ Update 2026-11-23:
    - Tests: no test reads the R2 names; the whole suite must stay as it is. Add a unit-level check only if Abed agrees.
    - Order: your PR is merged before #39, because the staging service will get only the S3_* settings and refuses to start without the names it expects. Reviewer: Güney.
    Agent: do not add a package; @aws-sdk/client-s3 already speaks to any S3-compatible endpoint. If Tigris needs forcePathStyle or another client option, check it in Tigris's own documentation and say so in the PR.
+
+Update 2026-11-23 (evening): #26 and the #30 rebase are done, thank you. Order now:
+10. Task 9 first; staging waits for it. The staging service already runs on Render and stops at start-up with "Missing required setting(s) in production: R2_ACCOUNT_ID, ..." because it has only the S3_* settings. When your PR is merged, it starts.
+11. Review #39 (Güney's deployment: Dockerfile, deploy jobs, Render, Tigris in the documents). Comment on the PR; Approve if it is right. Merge order: #36, your task 9 PR, then #39. Write "merge after <your PR>" in the approval.
+12. #30: Güney reviews and approves it; then you merge it yourself (CLAUDE.md section 3).
+13. Nehir's #40 and Azra's #41 call your API. If they report a difference from components.md, fix it in your own PR.
 ```
 
 ### Nehir
@@ -181,6 +206,18 @@ Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report par
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 ```
 
+### Azra- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
+
+Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
+
+Update 2026-11-23 (evening): #40 is open with green CI; Güney reviews it. Push the fixes as new commits on your branch after the review; you merge after the Approve (CLAUDE.md section 3).
+8. The D1 issue (task 5) is still missing: open it for Abed, as Azra did in #42.
+9. P1 rehearsal on staging:
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
+   The web app on staging is built with the staging API address (VITE_API_URL), so nothing changes in your code.
+```
+
 ### Azra
 
 ```
@@ -204,6 +241,12 @@ Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report par
 - Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
+
+Update 2026-11-23 (evening): #41 (real API) and #43 (report 9.4) are open with green CI, and the D1 cases are in #42, thank you. Güney reviews both PRs. Push the fixes as new commits after the review; you merge after the Approve, #41 first, then #43 (CLAUDE.md section 3).
+9. P1 rehearsal on staging, with Nehir:
+   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
+   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
+   The staff accounts on staging use the passwords from Zeynep's task 10; Güney gives them to you privately, never in the group chat.
 ```
 
 ### Güney (own tasks, for the record)
@@ -215,4 +258,6 @@ Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
 2. Answer Abed about SonarQube (D5) when he sends the license check.
 3. Step 5, after the deployment: the AI pipeline document (E3) and the milestone tag (C3).
 4. Step 6, before the submission: clean repository, final tag, zip on learn.bilgi (C7, G1); presentation workflow part (P2) and the rehearsal (P5).
+
+Update 2026-11-23 (evening): staging accounts and secrets are set (Cloudflare Pages qrest, Neon qrest-staging, Tigris qrest-photos-staging, Render qrest-api-staging; GitHub secrets and variables). PR #39 holds the deployment. Next: merge #36 and #38; review #30, #40, #41, #43; after Nisanur's task 9 and #39, switch the Render service branch to main, run the staging seed, and give Abed, Nehir and Azra the staging logins privately. Production resources before the first v* tag.
 ```
