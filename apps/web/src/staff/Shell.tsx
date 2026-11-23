@@ -91,7 +91,8 @@ export function Shell({ children, headerExtra }: { children: ReactNode; headerEx
             {headerExtra}
             <LanguageSwitch />
             <p className="text-right leading-tight">
-              <span className="block font-semibold text-gray-900">{user.username}</span>
+              {/* The claims carry no username; if the stored name is gone, show the role (review on #41). */}
+              <span className="block font-semibold text-gray-900">{user.username || t(`roles.${user.role}`)}</span>
               <span className="block text-gray-700">{who}</span>
             </p>
             <Button onClick={() => void logout()}>{t('auth.logout')}</Button>
