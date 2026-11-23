@@ -323,13 +323,25 @@ function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: str
 
   useEffect(() => {
     let active = true;
-    let requestVersion = 0;
+    let requestRefreshInFlight = false;
+    let requestRefreshPending = false;
     let closeStream: (() => void) | undefined;
     const refreshRequest = () => {
-      const version = ++requestVersion;
+      if (requestRefreshInFlight) {
+        requestRefreshPending = true;
+        return;
+      }
+      requestRefreshInFlight = true;
       getGuestRequest(qrToken, requestId)
-        .then((current) => { if (active && version === requestVersion) { setRequest(current); setError(null); } })
-        .catch((cause: unknown) => { if (active && version === requestVersion) setError(apiErrorKey(cause)); });
+        .then((current) => { if (active) { setRequest(current); setError(null); } })
+        .catch((cause: unknown) => { if (active) setError(apiErrorKey(cause)); })
+        .finally(() => {
+          requestRefreshInFlight = false;
+          if (active && requestRefreshPending) {
+            requestRefreshPending = false;
+            refreshRequest();
+          }
+        });
     };
     refreshRequest();
     try {

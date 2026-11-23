@@ -14,10 +14,10 @@ function apiUrl(path: string): string {
     throw new GuestApiError('API_URL_NOT_CONFIGURED', 0, 'API_URL_NOT_CONFIGURED');
   }
   if (typeof window !== 'undefined') {
-    let configuredOrigin: string;
-    try { configuredOrigin = new URL(apiBase).origin; }
+    let configuredUrl: URL;
+    try { configuredUrl = new URL(apiBase, window.location.origin); }
     catch { throw new GuestApiError('API_URL_INVALID', 0, 'API_URL_INVALID'); }
-    if (configuredOrigin === window.location.origin) {
+    if (configuredUrl.origin === window.location.origin && configuredUrl.pathname === '/') {
       throw new GuestApiError('API_URL_MUST_BE_SEPARATE', 0, 'API_URL_MUST_BE_SEPARATE');
     }
   }
