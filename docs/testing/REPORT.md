@@ -232,7 +232,89 @@ US-* stories covered, and the outcome. Fill your subsection in your own pull req
 
 ### 9.1 API
 
-_To be written by Nisanur._
+The API (`apps/api`, WBS 5.3 and 5.4) is tested through HTTP. Each acceptance test calls
+`createApp()` from `src/app.js`, which returns the real NestJS application, and sends
+requests to it with supertest. A local PostgreSQL database is emptied and seeded again
+before every test (`tests/support/setup-db.js`). So every API test is an **integration
+test of one user-story scenario**: routing, guards, validation, the services and the
+database together. The rules that live in plain functions (status transitions, form
+validation, QR tokens, the SLA rule, the dashboard filter, token claims, passwords,
+settings) are listed as **unit cases** with their stories in issue #26, so that they
+can also be tested without a database (§4, D1).
+
+**Results.** Measured on 2026-11-23 on `main` (`dff21a0`) with PR #30, against a local
+PostgreSQL database with the test-only secrets of CI:
+
+| Area | Stories | Pass | Fail | Todo | What the tests check |
+|---|---|---|---|---|---|
+| Log in and roles | US-AUTH-01 to 05 | 11 | 0 | 1 | Tokens and role in the access token; one 401 for a wrong password and an unknown username; refresh, and a refresh token refused after log out; 401 without a token or with an edited one, 403 for the wrong role; no password or hash in any answer that contains a user |
+| Guest access by QR | US-QR-01 to 04 | 12 | 0 | 0 | A valid token resolves to its room; a changed, forged or malformed token, or a removed room, gives 401; the room comes only from the token (D-QR-2); the 24-hour rule (D-QR-3); only an admin makes a token; the signing key never appears in an answer |
+| Request lifecycle | US-LC-01 to 11 | 47 | 0 | 0 | Every row of the transition table (409 for a forbidden change); the department and owner checks (403); release, reassign, cancel by guest and by manager, rating window; one history record per change; SLA breach |
+| Guest form | US-FORM-01 to 04 | 12 | 0 | 2 | Only active categories, chosen by id; description kept exactly as written, 1 to 500 characters; photo type and size, and the form kept after an error; one request for a repeated submission (201, then 200) |
+| Administration | US-ADMIN-01 to 05 | 21 | 0 | 2 | Rooms, staff accounts and categories: deactivated, never deleted (D-ADMIN-1); 409 for a used name, for open requests and for the last admin; QR code as PNG and as PDF; the production link address (D-ADMIN-4); admin only |
+| Dashboard | US-DASH-01 to 07 | 16 | 0 | 0 | Averages computed from the history; hours in the hotel's time zone; "no data" instead of 0; staff results; SLA breach rate; filters by date, category and staff, combined with AND; managers only |
+| Real-time | US-RT-01 to 06 | 1 | 0 | 11 | See "Open points" below |
+| Security, reliability | `nonfunctional/security`, `reliability` | 11 | 0 | 0 | The same 401 for an unknown username; a JWT edited to admin and a missing token give 401; the QR key and password hashes never appear in an answer; the room comes from the token; SQL- and script-like text is stored as text; a tampered QR token creates nothing; one owner for two claims at the same moment (one 200, one 409); one request for a double submission; a create within 5 s even when the AI path runs |
+| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); until #39 (staging deployment) is merged, they are the only entries left on `ci/expected-failures.json`; with #39 they pass and the list is empty |
+
+The triage call on request creation (US-AI-02) is reported in §9.5. The database
+constraints are reported in §9.2.
+
+**What the tests found in the API.** The acceptance tests were written before the code
+(§2), so most of them were red until a feature was built. After the backend was
+considered done, 11 API tests were still red. Güney checked each one against the design:
+
+- **One was an API bug: US-AI-02 2.2** (PR #30). Request creation never called the triage
+  service, so every request was stored without a suggestion. The backend task list had
+  this step (B13), and `create-request.puml` draws it, but the code had left it out.
+- **Ten were the tests' fault**: old field names or a wrong expectation. Nine were
+  corrected in PR #29 and US-AI-02 2.3 in PR #34; the cause of each is recorded there.
+
+One green test was too weak. **US-LC-01 1.2** passed even before PR #30, because it
+checked only that the suggestion fields exist, not their values. The case that closes
+this gap is in #26 (11.2).
+
+**Coverage of the API code.** c8 over the same run (method in §5), lines and branches
+per module of `apps/api/src`:
+
+| Module | Lines | Branches | Note |
+|---|---|---|---|
+| `qr-access`, `prisma` | 100% | 89% / – | |
+| `auth` | 99.5% | 87.5% | |
+| `dashboard` | 98.9% | 85.0% | |
+| `requests` | 96.5% | 80.4% | |
+| `health` | 96.4% | 66.7% | |
+| `admin` | 90.7% | 66.1% | `categories.service.ts` 79%: some error branches of the category update |
+| `common` | 87.5% | 50.0% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
+| `realtime` | 84.9% | 81.3% | `realtime.gateway.ts` 69%: no automated test opens a socket (see below) |
+| `storage` | 73.6% | 62.5% | The S3 storage service (`s3-storage.service.ts`, Tigris in the deployment; measured before #51 renamed it from `r2-storage.service.ts`) 45%: the tests store photos on the local disk; the bucket is used only in the deployment |
+| All of `apps/api` and `src/` | 92.0% | 77.1% | |
+
+**Open points.**
+
+- **Real-time delivery is not tested automatically.** Of the US-RT scenarios, only US-RT-05
+  5.2 is an automated test. The others are `test.todo`, because they need a Socket.IO or
+  EventSource client in the tests, and adding one is a new package that needs Güney's
+  approval. They were checked with a script against a running API when real-time was
+  built (PR #13): the handshake refused with no token, a garbage token, a refresh token
+  and an expired token; own department only, managers see all; a colleague's claim and
+  the guest's status within 2 s; both departments after a category change; one SLA alert
+  per request within 60 s. This is the main gap of the API tests. Abed's Playwright run
+  on staging (step 5) is planned to cover it end to end.
+- **An access token outlives a deactivation by up to 15 minutes.** `JwtAuthGuard` checks
+  only the signature and the expiry, and the socket follows the same rule. The refresh
+  tokens are revoked at once, so a deactivated account loses access when its access
+  token expires. Closing the 15 minutes needs a database read on every request; it is a
+  trade-off of the token lifetimes (D-AUTH-1, backend-auth.md), not a test failure.
+- **CORS** (an open point of PR #13) is closed. PR #23 allows the web app's origin. It was
+  checked with curl and a Socket.IO client against a running API; no Jest test covers it,
+  because the tests do not run in a browser.
+- **Other `test.todo` scenarios of the API stories** need a decoder or the browser:
+  US-ADMIN-04 4.1b and 4.2b (decode the PNG, parse the PDF), US-FORM-03 3.4 (the photo
+  URL without a login), US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
+  PR #22 check at the database level), and US-FORM-04 4.3 (a frontend test).
+- **Performance** of the API (D-RT-1, D-DASH-4, US-AI-04) is measured with k6 against
+  staging in step 5 (§6).
 
 ### 9.2 Database
 
@@ -371,7 +453,65 @@ _To be written by Nehir._
 
 ### 9.4 Staff and admin screens
 
-_To be written by Azra._
+The staff, manager and admin screens (WBS 5.6, `apps/web/src/staff/`) are the React
+client of the staff side of the API: the request queue of a department (STAFF), the live
+queue of every department and the dashboard (MANAGER, ADMIN), and rooms, staff accounts,
+categories and QR codes (ADMIN). They hold no business rule of their own: every status
+change, role check and validation is done by the API, which answers 401, 403, 409 or 400
+with a code from `ApiErrorCode` / `FieldErrorCode`; the screens show what the role may do
+and turn the code into a TR or EN sentence.
+
+**How the module is checked.**
+
+| Check | What it covers | Stories | Result |
+|---|---|---|---|
+| Acceptance tests of the API the screens call (`tests/functional/`) | Log in and roles, lifecycle, real-time events, dashboard numbers, administration | US-AUTH-01 to 05, US-LC-02 to 05, US-LC-07, US-LC-11, US-RT-01 to 03, US-RT-05, US-RT-06, US-DASH-01 to 07, US-ADMIN-01 to 05 | See [§9.1](#91-api): they test the API, not the screens |
+| `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value; this includes every `staff.*` key and the sentence of each error code | US-I18N-02 | Passes |
+| Contract check against the API code | Each answer the screens read (`staffRequestJson`, `admin-json.ts`, the dashboard services, `AuthService.login`) compared field by field with `staff/api.ts`, done when the screens moved from the mocks to the real API | B1 | 8 defects found and fixed, listed below |
+| Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; the production build contains no mock code (CLAUDE.md section 5) | — | Pass |
+| Manual run against the mock (`VITE_USE_MOCKS=true`) in a browser | Log in as STAFF, MANAGER and ADMIN, reload keeps the session, queue, dashboard filter by staff member and category, QR PDF, deactivation blocked by open requests, an existing room number | US-AUTH-01, US-AUTH-02, US-DASH-06, US-ADMIN-01, US-ADMIN-02, US-ADMIN-04 | Pass |
+| Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pass (2026-11-23, author's Mac, PR #41 with its review fixes): all three checklists of #41, including the two 409 HAS_OPEN_REQUESTS cases; details in #41 |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+
+The screens' own test cases, one line each with its US-* story and expected result, are
+listed for Abed in issue #42 (D1). The web app has no
+unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6), so these
+cases are checked by the acceptance tests and by the Playwright run on staging.
+
+**Defects found when the screens moved to the real API.** The screens were first built
+against a mock (PR #11), before the backend existed (PR #13). Comparing the two found the first seven; the review of #41 found the eighth:
+
+| # | Defect | Effect before the fix | Fix |
+|---|---|---|---|
+| 1 | The QR PDF body was `{ rooms }`; the API reads `{ roomNumbers }` | Every PDF request answered 400 | Body `{ roomNumbers }`, strings (US-ADMIN-04) |
+| 2 | The dashboard filter sent `?category=&staff=` with a username | The API ignored the filter, so the numbers were never narrowed | `?categoryId=&staffId=`, ids (US-DASH-06) |
+| 3 | The error codes were guessed (`ROOM_EXISTS`, `DEPARTMENT_REQUIRED`, `OPEN_REQUESTS`, ...) | Most API errors fell back to a generic sentence by HTTP status; a field the API refused (an unknown department, an invalid target time) was not marked at the field | `ApiErrorCode` / `FieldErrorCode` from `@qrest/shared`; the forms read `errors.<field>` of `VALIDATION_FAILED` (D-I18N-3) |
+| 4 | The log-in answer has only the two tokens and the claims have no username | The header showed the user's id instead of the name | The name typed in the form is kept with the session (US-AUTH-01) |
+| 5 | The department was shown by id | The header and the staff queue showed a UUID | The name comes from `GET /departments` |
+| 6 | The suggested staff member is `suggestion.staff`; the screens read `suggestion.assignee` | The suggested assignee never appeared (US-AI-02, US-AI-03) | The API's field is read |
+| 7 | A deactivation blocked by open requests lists `{ id, status, room }`; the screen read `roomNumber` | The admin saw request ids instead of room numbers (D-ADMIN-2) | The API's field is read |
+| 8 | A category's department change refused with `409 HAS_OPEN_REQUESTS` was not handled on the category page (found in the review of #41) | The admin saw the sentence written for accounts, with no rooms | Its own sentence with the rooms from `openRequests` (US-ADMIN-03, D-ADMIN-2) |
+
+None of these was an API defect: in each case the API matched `components.md` and the
+screens did not. The mock was changed to answer exactly like the API, so the screens run
+the same code with and without it.
+
+**Static analysis.** SonarQube (PR #36) reported `Math.random` in the staff mock: a mock
+refresh token and the simulated network delay. The token now uses `crypto.randomUUID()`
+and the delay is fixed, so the module has no open finding of this kind. The mock is never
+part of a production build.
+
+**Known limits.**
+- The backend stores the AI suggestion on a new request since Nisanur's PR #30 (merged
+  2026-11-23). The real-API run above was done before that merge, so the suggestion flows
+  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API is
+  planned in Abed's Playwright run on staging (step 5; case 4.6 of #42).
+- The sound and vibration alert for a new request is only an extra to the visible notice
+  (US-A11Y-03); browsers may block sound before the first tap, which is expected.
+
+_Issue #15: D7 (this section), B1, E2. Written with the help of an AI coding agent
+(Claude Code), which compared the screens with the API code and drafted the text; the
+author checked every row against the code and the runs (E2, E4)._
 
 ### 9.5 AI triage
 

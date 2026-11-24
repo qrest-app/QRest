@@ -1,0 +1,3 @@
+# SPA fallback for Cloudflare Pages: every path, /g/<qrToken> included, serves
+# index.html and React Router picks the screen (deployment.puml).
+/* /index.html 200

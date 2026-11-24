@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { Room } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
@@ -9,7 +9,8 @@ import { isUuid } from '../common/uuid';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageService } from '../storage/storage.service';
-import { parseGuestForm, UploadedPhoto } from './guest-form';
+import { TriageService } from '../triage/triage.service';
+import { ActiveCategory, parseGuestForm, UploadedPhoto } from './guest-form';
 import { REQUEST_INCLUDE, RequestWithRelations } from './request-json';
 import { OPEN_STATUSES } from './transitions';
 
@@ -44,10 +45,13 @@ const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ApiErrorCode.NOT_F
  */
 @Injectable()
 export class RequestsService {
+  private readonly logger = new Logger(RequestsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly realtime: RealtimeService,
+    private readonly triage: TriageService,
   ) {}
 
   /**
@@ -66,7 +70,7 @@ export class RequestsService {
   ): Promise<{ request: RequestWithRelations; created: boolean }> {
     const activeCategories = await this.prisma.category.findMany({
       where: { isActive: true },
-      select: { id: true, departmentId: true, slaTargetMinutes: true },
+      select: { id: true, nameEN: true, departmentId: true, slaTargetMinutes: true },
     });
     const valid = parseGuestForm(form, photo, idempotencyKey, activeCategories);
 
@@ -124,15 +128,62 @@ export class RequestsService {
       return { request: existing, created: false };
     }
 
-    // Triage (suggest-triage.puml) belongs here: TriageService.suggest(description,
-    // categoryId, activeCategories), then one update of the suggestion fields and
-    // the priority. TriageService has no suggest() yet (WBS 5.7, Abed); until it
-    // has, a request keeps the values of "no suggestion" (priority NORMAL,
-    // triageSource NONE), which components.md 5.3 defines as complete and valid.
+    // After the commit, before the event (create-request.puml): the model may take
+    // up to 3 s (D-AI-3), which must not hold the transaction open, and the staff
+    // screens should receive the request with its suggestion.
+    await this.applyTriage(id, valid.description, valid.category.id, activeCategories);
 
     const request = await this.prisma.request.findUniqueOrThrow({ where: { id }, include: REQUEST_INCLUDE });
     this.realtime.publishRequestCreated(request);
     return { request, created: true };
+  }
+
+  /**
+   * Stores the triage suggestion of a new request (suggest-triage.puml): the
+   * suggested category, priority and staff member, their source, and the
+   * suggested priority as the request's priority (D-AI-2). The status stays
+   * CREATED and nobody is assigned (D-3).
+   *
+   * Triage never fails a request: if it throws, the request keeps the values of
+   * "no suggestion" written at the insert (priority NORMAL, triageSource NONE),
+   * which components.md 5.3 defines as complete and valid.
+   */
+  private async applyTriage(
+    requestId: string,
+    description: string,
+    categoryId: string,
+    activeCategories: (ActiveCategory & { nameEN: string })[],
+  ): Promise<void> {
+    try {
+      const suggestion = await this.triage.suggest(
+        description,
+        categoryId,
+        activeCategories.map((c) => c.nameEN),
+      );
+      // TriageService answers with names; the Request stores ids. With source
+      // NONE nothing was suggested, so no suggested category is stored, even
+      // though suggest() then falls back to the guest's own choice.
+      const suggestedCategoryId =
+        suggestion.source === 'NONE'
+          ? null
+          : (activeCategories.find((c) => c.nameEN === suggestion.category)?.id ?? null);
+      const suggestedStaff = suggestion.assignee
+        ? await this.prisma.user.findUnique({ where: { username: suggestion.assignee }, select: { id: true } })
+        : null;
+
+      await this.prisma.request.update({
+        where: { id: requestId },
+        data: {
+          suggestedCategoryId,
+          suggestedStaffId: suggestedStaff?.id ?? null,
+          suggestedPriority: suggestion.priority,
+          priority: suggestion.priority,
+          triageSource: suggestion.source,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Triage failed for request ${requestId}; kept without a suggestion: ${String(err)}`);
+    }
   }
 
   /** GET /g/:qrToken/requests: the room's requests that the guest may see (D-QR-3), newest first. */

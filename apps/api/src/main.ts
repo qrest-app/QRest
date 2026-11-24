@@ -1,6 +1,6 @@
 import { createHttpApp } from './http-app';
 
-/** Starts the API on PORT (Fly.io sets it; 3000 for local development). */
+/** Starts the API on PORT (Render sets it; 3000 for local development). */
 async function main(): Promise<void> {
   // httpServer, not server.listen(): Socket.IO is attached to httpServer (http-app.ts).
   const { httpServer, ready } = createHttpApp();

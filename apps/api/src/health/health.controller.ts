@@ -15,7 +15,7 @@ type CheckResult = 'up' | 'down';
 /**
  * GET /health (US-CICD-03, D-CICD-3, D-CICD-4).
  *
- * The pipeline calls it after a deployment and Fly.io calls it to restart an
+ * The pipeline calls it after a deployment and Render calls it to restart an
  * instance that stops answering. It needs no login and returns only the status,
  * the version and the result of each check, never configuration.
  */
