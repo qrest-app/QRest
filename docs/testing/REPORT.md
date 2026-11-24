@@ -357,10 +357,12 @@ guest create, list and read) contain no seed password, no hash, no QR or JWT sec
 views also leave out the idempotency key, the photo storage key and `assignedStaffId`
 (US-AUTH-05 5.2, US-QR-04).
 
-**Finding.** `US-AUTH-05` scenario 5.2 in `tests/functional/` is on the expected-failures list.
-It fails because its request body sends `role: 'staff'` and `department`, while the design
-contract uses `STAFF` and `departmentId` (CLAUDE.md section 5). It is not a leak: the test
-above sends the right body and finds none. Reported to Abed in PR #22.
+**Finding (fixed).** While PR #22 was written, `US-AUTH-05` scenario 5.2 in `tests/functional/`
+was on the expected-failures list. It failed on the test, not the code: its request body sent
+`role: 'staff'` and `department`, while the design contract uses `STAFF` and `departmentId`
+(CLAUDE.md section 5), and the secret test above, sending the right body, found no leak. Abed
+corrected the body in PR #29, and the scenario left `ci/expected-failures.json` there; it now
+passes on `main`.
 
 #### Consistency of the time columns (components.md 5.1)
 
