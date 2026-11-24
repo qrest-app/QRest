@@ -174,9 +174,10 @@ Two caveats the run must report:
   `SCENARIO=probe` (24 req/min, under the cap, so the model answers) runs **first**, then
   `SCENARIO=burst` (~2,000 requests) exceeds the limits, so the overflow gets HTTP 429 and
   falls back to the keyword rules — that is what proves the guest never waits (US-AI-04),
-  but it measures the fallback, not the model. The guest response carries `triageSource`,
-  so each run prints `model_reached` / `fell_back_to_rules`; this section states how many
-  probe requests actually reached the model.
+  but it measures the fallback, not the model. The guest response does not expose
+  `triageSource` (only the staff view does), so after the probe run the model count is read
+  with a staff/manager token (`GET /staff/requests`, filtered to the probe window); this
+  section states how many probe requests actually reached the model.
 
 **Penetration (D6).** A passive OWASP ZAP baseline scan, [`tests/pentest/zap-baseline.sh`](../../tests/pentest),
 spiders the target and runs ZAP's passive rules, writing HTML/JSON/Markdown reports. It runs

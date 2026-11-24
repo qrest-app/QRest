@@ -36,14 +36,17 @@
  *   k6 run -e SCENARIO=probe -e BASE_URL=... -e QR_TOKEN=... -e CATEGORY_ID=... tests/load/request-create.k6.js
  *   k6 run -e SCENARIO=burst -e BASE_URL=... -e QR_TOKEN=... -e CATEGORY_ID=... tests/load/request-create.k6.js
  *
- * How many probe requests really reached the model: the guest response carries
- * `triageSource` ('LLM' | 'RULES' | 'NONE'), so the run prints the custom counters
- * `model_reached` and `fell_back_to_rules`. The report states the model count.
+ * How many probe requests really reached the model: the GUEST response does not
+ * carry `triageSource` (only the staff view does, request-json.ts). So after the
+ * probe run, count it with a staff/manager token:
+ *   GET /staff/requests  (filter to the probe window) and count triageSource === 'LLM',
+ *   or GET /requests/:id per created request.
+ * The token comes from an environment variable, never from this file. For the
+ * report the count may be done by hand; the number stated must be right.
  */
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { Counter } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 // A valid room QR token and an active category id, injected at run time so no
@@ -51,10 +54,6 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const QR_TOKEN = __ENV.QR_TOKEN || 'REPLACE_WITH_A_VALID_QR_TOKEN';
 const CATEGORY_ID = __ENV.CATEGORY_ID || 'REPLACE_WITH_AN_ACTIVE_CATEGORY_UUID';
 const SCENARIO = (__ENV.SCENARIO || 'probe').toLowerCase();
-
-// How many created requests reached the model vs fell back to the rules.
-const modelReached = new Counter('model_reached');
-const fellBackToRules = new Counter('fell_back_to_rules');
 
 const SCENARIOS = {
   probe: {
@@ -105,13 +104,8 @@ function createRequest() {
     'status is 201': (r) => r.status === 201,
     'responded within 5s': (r) => r.timings.duration < 5000,
   });
-
-  // Count whether this request reached the model or the keyword fallback.
-  if (res.status === 201) {
-    const source = res.json('triageSource');
-    if (source === 'LLM') modelReached.add(1);
-    else fellBackToRules.add(1);
-  }
+  // The model-vs-rules split is counted afterwards with a staff token (see header);
+  // the guest response does not expose triageSource.
   return res;
 }
 
