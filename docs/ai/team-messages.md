@@ -122,6 +122,10 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
    - If k6 does not run on your machine, tell Güney by 14:00: he runs it. If ZAP (Docker) does not run, write the reason in the ZAP section.
 
 Later on 2026-11-25: #44's two review points are fixed in f61036a, and you approved #49, thank you. One more point on #44 before the staging run (Güney's comment on the PR): the k6 counter model_reached reads triageSource from the guest answer, but only the staff answer has it, so it would always be 0. Count the sources afterwards with a manager token through GET /requests/:id or GET /staff/requests (token from the environment, never in the file). For today it may be counted by hand; the number in docs/tests/non-func-tests/README.md must be right.
+
+Later on 2026-11-25 (night): Güney ran k6 and ZAP against staging; the numbers and the raw outputs are in docs/tests/non-func-tests/ on test_work (bb7bdac). Please proof those rows. Two follow-ups for you:
+- realtime-latency.k6.js could not measure anything: it does not speak Socket.IO. Move results/k6/realtime-socketio.k6.js into tests/load/ in #44, replacing it.
+- The probe row is re-run after Güney fixes the staging Groq key (Groq answers 401 now).
 ```
 
 ### Zeynep
@@ -218,6 +222,8 @@ Update 2026-11-25: #50, #51, #53, #54 and #55 are merged, thank you. Staging is 
 
 TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
 17. If you can, read docs/tests/ on test_work before 18:00 and comment on #59 (your section 9.1 is already in).
+
+Later on 2026-11-25 (night): the ZAP scan on staging found missing security headers on the API, all low risk (docs/tests/non-func-tests/README.md on test_work): X-Powered-By: Express, no X-Content-Type-Options, no Strict-Transport-Security. In your own PR, after the test delivery: app.disable('x-powered-by') and the two headers in main.ts, with no new package (helmet would need Güney's approval).
 ```
 
 ### Nehir
