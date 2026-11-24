@@ -78,6 +78,40 @@ _Filled by Abed on 2026-11-25:_
 
 The raw report is kept as an artifact, not in the repository.
 
+## How the staging checks are run
+
+The k6 scripts and the ZAP scan read every address, token and id from environment
+variables, so the run is the same anywhere; the staging password and tokens are never
+written to the repository, a file or this report. (The corrected scripts and the ZAP folder
+are in PR #44; merge it to `main` first, then run from `main`.) Each run starts by waking
+the free Render instance:
+
+```bash
+# 0. Wake the instance (Render free plan sleeps after 15 min).
+until curl -sf https://qrest-api-staging.onrender.com/health; do sleep 5; done
+
+API=https://qrest-api-staging.onrender.com
+# QR_TOKEN and CATEGORY_ID: a seeded room's QR token and an active category id.
+# ACCESS tokens: log in as the seeded accounts (mgr1 / a staff account); password from the env.
+
+# 1. Model probe FIRST (24/min, under Groq's 30/min and 1,000/day limits, so the model answers).
+k6 run -e SCENARIO=probe -e BASE_URL=$API -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/request-create.k6.js
+# 2. Burst AFTER the probe (exceeds the limit → overflow falls back to the keyword rules).
+k6 run -e SCENARIO=burst -e BASE_URL=$API -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/request-create.k6.js
+# 3. Real-time delivery (D-RT-1) and dashboard at scale (D-DASH-4).
+k6 run -e BASE_URL=$API -e WS_URL=wss://qrest-api-staging.onrender.com -e ACCESS_TOKEN=<staff JWT> -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/realtime-latency.k6.js
+k6 run -e BASE_URL=$API -e ACCESS_TOKEN=<mgr1 JWT> tests/load/dashboard.k6.js
+
+# 4. ZAP baseline against the API and the web app (needs Docker).
+TARGET=$API tests/pentest/zap-baseline.sh
+TARGET=https://qrest-web-staging.onrender.com tests/pentest/zap-baseline.sh
+```
+
+**Model-reach count (probe row).** The guest response does not expose `triageSource`, so
+after the probe run, count the model hits with a manager token:
+`GET /staff/requests` (or `GET /requests/:id` per created request) and count
+`triageSource === 'LLM'` in the probe's time window. State that number in the probe row above.
+
 ## How to read these results
 
 - **The automated non-functional tests all pass, and they run on every pull request.** A regression in security, data integrity or reliability blocks the merge, like a functional failure.
