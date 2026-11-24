@@ -6,19 +6,20 @@
 | Project | QRest |
 | Team | Güney Tepeli, Nisanur Kaptan, Nehir Artut, Azra Bilgili, Zeynep Nil Aksoylu, Abed Bikbachi |
 | Repository | https://github.com/Guney-Tepeli/QRest |
-| Branch | `docs/testing-report` |
-| Date | 22.11.2026 |
+| Branch | `test_work` |
+| Date | 25.11.2026 |
 
 This report gathers the software testing artifacts of QRest (Issue #15, items D1–D8).
 It does not repeat the tests; each section summarises one kind of testing and links
 to the files in the repository. It is the shared deliverable for D7: the sections
 in [§9 Results by module](#9-results-by-module) are written by each module's owner.
 
-> **Status: skeleton.** This file sets the structure and fills the parts that do
-> not depend on the staging deployment (test strategy, TDD evidence, the current
-> test inventory). Sections marked _“to be written by <name>”_ are filled by their
-> owner in their own pull request once this skeleton is merged. The performance,
-> penetration and end-to-end sections are filled in step 5, after staging is live.
+> **Status (25.11.2026): submitted for review.** The test artifacts the course asks for are in
+> [`docs/tests/`](../tests): the traceability matrix with requirements and code coverage
+> ([`coverage/`](../tests/coverage)), the non-functional tests and their results
+> ([`non-func-tests/`](../tests/non-func-tests)), and the SonarQube results with the mitigation of
+> each issue ([`quality/`](../tests/quality)). The most important tests and how to read their
+> results are in [§10](#10-important-tests-and-how-to-read-the-results).
 
 ## 1. Introduction
 
@@ -41,16 +42,23 @@ records what is tested, with which tools, and the results per module.
 | Load test scripts (k6) | [`tests/load/`](../../tests/load) | Abed |
 | Fixtures and per-test database isolation | [`tests/support/`](../../tests/support) | Abed |
 | Expected-failures list and its checker | [`ci/`](../../ci) | Güney, Abed |
-| This report | `docs/testing/REPORT.md` | Abed (skeleton); each owner for §9 |
+| Traceability matrix, requirements and code coverage | [`docs/tests/coverage/`](../tests/coverage) (built by [`ci/traceability-matrix.js`](../../ci/traceability-matrix.js)) | Abed, Güney |
+| Non-functional tests and results | [`docs/tests/non-func-tests/`](../tests/non-func-tests) | Abed, Zeynep |
+| SonarQube results and mitigation | [`docs/tests/quality/`](../tests/quality) | Abed, Güney; fixes by module owners |
+| This report | `docs/testing/REPORT.md` | Abed; each owner for §9 |
 
 ### Summary in numbers
 
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Non-functional test files | 2 Jest (`security`, `reliability`) + database tests (PR #22) |
-| Load scripts (k6) | 3 |
-| Tests still failing by design (`ci/expected-failures.json`) | 14, down from 150 at the start of the code phase |
+| Tests in the suite (25.11.2026, `main` at `eea2190`) | 230: **188 passed, 0 failed**, 42 `test.todo` |
+| Acceptance scenarios covered by a passing test | 115 of 154 (74.7%); 0 failing, 0 without a test ([matrix](../tests/coverage/traceability-matrix.md)) |
+| Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
+| Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
+| Load scripts (k6) and penetration scan (ZAP) | 3 k6 scripts, 1 ZAP baseline scan, run against staging |
+| SonarQube | Quality gate passed; 10 open issues, none of high severity |
+| Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 
 ## 2. Test strategy and TDD evidence (D8)
 
@@ -68,30 +76,31 @@ is therefore a running record of TDD progress.
 |---|---|---|
 | PR #2 — acceptance suite before code | 150 | PR #2 (2026-10-08) |
 | After schema, backend core, triage, fixtures, field-name fixes | 14 | PRs #8, #9, #10, #13, #14, #22 |
+| After the test fixes and the triage hook | 3 | PRs #29, #30, #34 |
+| After the deploy jobs (staging deployed by CI) | **0** | PR #39 (2026-11-24) |
 
-The shrink from 150 to 14 is visible in the git history of `ci/expected-failures.json`.
-The remaining 14 are tracked in §2.1 and are being closed under Issue #15 task 5b.
+The shrink from 150 to 0 is visible in the git history of `ci/expected-failures.json`.
 
 ### 2.1 Remaining expected failures
 
-_To be completed as the list is reduced._ Of the 14 remaining entries, several fail
-because the **test** uses an old field name or an outdated expectation rather than
-because the **code** is wrong; these are corrected (the test is brought in line with
-the design contract in [CLAUDE.md §5](../../CLAUDE.md)) and removed from the list, with
-the cause of each change recorded in the pull request. The rest wait on features still
-in progress (e.g. the CI/CD deploy jobs).
+The list is empty since PR #39. Of the last 14 entries, ten failed because the **test**
+used an old field name or an outdated expectation, not because the **code** was wrong; the
+tests were brought in line with the design contract in [CLAUDE.md §5](../../CLAUDE.md)
+(PRs #29 and #34, the cause of each change recorded in the pull request). One was an API
+bug: request creation did not call the triage service (US-AI-02 2.2, fixed in PR #30). The
+last three were the deploy jobs (US-CICD-02, PR #39).
 
 ## 3. Test types and coverage of the requirements
 
 | ID | Test type | Tooling | Status | Section |
 |---|---|---|---|---|
-| D1 | Unit tests tied to user stories | Jest | In progress | [§4](#4-unit-tests-tied-to-user-stories-d1) |
-| D2 | Code coverage | Jest `--coverage`, CI artifact | In progress | [§5](#5-code-coverage-d2) |
-| D3 | Performance tests | k6 against staging | Step 5 | [§6](#6-performance-tests-d3) |
-| D4 | Security and database tests | Jest, Semgrep, gitleaks | In progress | [§7](#7-security-and-database-tests-d4) |
-| D5 | Static analysis | Semgrep (CI); SonarQube/SonarCloud (pending) | In progress | [§8](#8-static-analysis-d5) |
-| D6 | Penetration tests | OWASP ZAP against staging | Step 5 | [§6](#6-performance-tests-d3) |
-| D8 | TDD evidence | expected-failures history | Done | [§2](#2-test-strategy-and-tdd-evidence-d8) |
+| D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 115 of 154 scenarios covered, the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
+| D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.9% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
+| D3 | Performance tests | Jest at scale (CI); k6 against staging | Done in CI; k6 on staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6), [non-functional](../tests/non-func-tests) |
+| D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass | [§7](#7-security-and-database-tests-d4) |
+| D5 | Static analysis | SonarQube CE, Semgrep, gitleaks in CI | Done: gate passed | [§8](#8-static-analysis-d5), [quality](../tests/quality) |
+| D6 | Penetration tests | OWASP ZAP against staging | On staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6) |
+| D8 | TDD evidence | expected-failures history | Done: 150 to 0 | [§2](#2-test-strategy-and-tdd-evidence-d8) |
 
 ## 4. Unit tests tied to user stories (D1)
 
@@ -136,27 +145,33 @@ coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but
 instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
 build — hence c8.
 
-Representative figures (CI run on `feat/ci-coverage`, 2026-11-22):
+Figures of the run on `main` at `eea2190` (2026-11-24, CI run 45273611410):
 
 | Metric | Coverage |
 |---|---|
-| Statements | 91.36% (4369 / 4782) |
-| Branches | 76.55% (467 / 610) |
-| Functions | 84.41% (195 / 231) |
-| Lines | 91.36% (4369 / 4782) |
+| Statements | 91.89% (4523 / 4922) |
+| Branches | 77.32% (498 / 644) |
+| Functions | 85.40% (199 / 233) |
+| Lines | 91.89% (4523 / 4922) |
 
-The per-module breakdown is in the HTML report (`coverage/index.html` in the artifact).
+The per-module table and how to read it are in [`docs/tests/coverage/`](../tests/coverage);
+the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage-summary.json).
 
-> **New dependency:** this adds `c8@10.1.3` (dev-only, exact version), listed here for
-> Güney's approval (§6). If it is not approved, the fallback is the bridge-level Jest V8
-> report or self-hosting coverage another way.
+`c8@10.1.3` (dev-only, exact version) was approved by Güney in PR #31.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
-_To be written by Abed in step 5, after staging is live._ Performance: k6 scripts in
-[`tests/load/`](../../tests/load) run against the staging URL, checking the latency
-limits from the design decisions (D-RT-1, D-DASH-4, US-AI-04). Penetration: an OWASP ZAP
-scan against staging, with the findings recorded here.
+The kinds of non-functional tests, how each is run and the results are in
+[`docs/tests/non-func-tests/`](../tests/non-func-tests). In short:
+
+- **At scale, in CI:** with 10,000 seeded requests, `GET /dashboard/metrics` answers in
+  140 ms (median) and 153 ms (slowest), against the 2 s limit of D-DASH-4 (§9.2).
+- **Load (k6, staging):** request creation (US-AI-04), real-time latency (D-RT-1) and the
+  dashboard (D-DASH-4) under load, on the warm staging instance. The scripts are in
+  [`tests/load/`](../../tests/load); the results are in the non-functional folder.
+- **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
+  ([`tests/pentest/`](../../tests/pentest)); each medium or high alert is fixed or accepted
+  with a reason in the non-functional folder.
 
 ## 7. Security and database tests (D4)
 
@@ -224,6 +239,13 @@ requests, so the figures are read from the artifact of the run on `main`. Covera
 counts the API and the `src/` bridges; `apps/web/src` is excluded from the coverage figure
 because the web app has no unit-test runner. _Results summary: Abed, after the first run
 on `main`._
+
+**Results (run on `main` at `eea2190`, 2026-11-24).** Quality gate passed; 8,824 lines
+analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open issues, all
+major/medium or lower, none of high severity. Each issue, its assessment and its mitigation
+(fix by the module owner, or accept with a reason) are in
+[`docs/tests/quality/`](../tests/quality); the raw artifact files are in
+[`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
 
 ## 9. Results by module
 
@@ -492,6 +514,52 @@ remains a `test.todo`.
 the model **or** a rule says HIGH). The provider is **Groq**, model `openai/gpt-oss-20b`
 (team decision 2026-11-22; reason and privacy trade-off in Design Report §6.1). Without a
 key the module uses the rules alone, so the tests need no key.
+
+
+## 10. Important tests and how to read the results
+
+The suite has 230 tests. The ones below matter most, because each guards a rule that would
+hurt a guest, a hotel or the data if it broke. For each: what it shows, its result on
+`main` (25.11.2026), and how to read it.
+
+| Test | What it shows | Result | How to read it |
+|---|---|---|---|
+| `US-QR-01` 1.2–1.4, `security`: tampered QR token | A changed, forged or malformed room token, or one for a removed room, gives 401, and no request is created | pass | The guest has no log-in: the signed token is the only thing that ties a request to a room. If it failed, anyone could send requests for any room. |
+| `US-QR-02` 2.1, `security`: room from the token | A `room` field in the body is ignored; the room comes only from the token (D-QR-2) | pass | Together with the test above, this is why one guest cannot see or create another room's requests (2.2 checks the list). |
+| `US-AUTH-04` 4.1–4.3: roles | No token 401, the wrong role 403, a token edited to say admin 401 | pass | The interface hides what a role cannot do, but the API checks every call itself (CLAUDE.md section 5). The 403 shows the role check; the 401 on an edited token shows the signature check. |
+| `US-LC-09`: forbidden transitions | Every status change not in the transition table gives 409, one test per forbidden cell | pass | The lifecycle is a state machine. Covering every forbidden cell, not a sample, means no request can skip a step, for example from CREATED straight to DONE. |
+| `reliability`: two claims at the same moment | Two staff claim one request in parallel: one 200, one 409, one owner | pass | This is the race a busy morning creates. It shows the claim is atomic in the database, not only checked in code. |
+| `database` + `US-FORM-04` 4.2: idempotent creation | The same submit twice, or in parallel, gives one request (201, then 200) | pass | A guest on a weak connection may press "Send" twice. The unique index decides, so the result does not depend on timing. |
+| `consistency`: time columns against the history | For every request driven through the API, the time copies on `Request` equal the `RequestHistory` records; 0 mismatches over the whole table and over 10,000 seeded requests | pass | The dashboard's numbers come from the history. A mismatch would make the metrics disagree with what staff saw. |
+| `US-AI-04` 4.3, `reliability`: AI never blocks | The guest's confirmation arrives within 5 s even when the AI path runs; without a model the keyword rules answer (4.1, 4.2) | pass | AI is a suggestion, never a dependency. On Groq's free plan the model can be rate-limited; the guest still gets an answer. |
+| `US-AI-01` 1.5: HIGH safety net | A model answer of NORMAL becomes HIGH when the text has a HIGH keyword (flooding, sparks, smoke) | pass | Missing an emergency costs more than a false alarm (D-AI-4), so the rules can only raise a priority, never lower it. |
+| `dashboard-scale`: 10,000 requests | `/dashboard/metrics` answers in 140 ms median, 153 ms slowest; the limit is 2,000 ms (D-DASH-4) | pass | The index on `RequestHistory` keeps the dashboard fast at a realistic size. This is measured without network; the k6 run on staging adds the network and Render's free plan. |
+| `US-AUTH-05` 5.1, 5.2, `security`: no secret leaks | Passwords are Argon2id hashes; no answer contains a password, a hash, a server secret or the idempotency key | pass | Together with gitleaks over the whole history (0 secrets), this is the evidence for B6. |
+| `ci/expected-failures.json` history | The suite was written before the code (PR #2): 150 tests failed by design; today 0 | 150 to 0 | This is the TDD evidence (D8). The list could only get shorter, so every feature had to turn its own tests green. |
+
+**How to read the results as a whole.**
+
+- **Green means the acceptance criteria hold, not only that the code runs.** Each test is a
+  Given/When/Then scenario from `docs/requirements/`, and the
+  [traceability matrix](../tests/coverage/traceability-matrix.md) shows which scenario each
+  one checks. All 115 automated scenarios pass.
+- **The 39 `test.todo` scenarios are known gaps, not hidden failures.** Each is written down
+  with the reason it is not automated:
+  - it needs a browser: accessibility and languages;
+  - it needs a socket client: real-time;
+  - it needs a CI or deployment event: CI/CD.
+
+  The matrix lists them, and the Playwright run on staging covers the browser ones.
+- **Coverage tells where the tests did not go.** 92% of the API's lines run under the tests.
+  The lower figures, `storage` (73%) and the branch figure (77%), point to code that runs only
+  in the deployment (the S3 client) or only on rare errors. That is where a bug would most
+  likely hide, and why the staging checks matter
+  ([coverage](../tests/coverage/README.md)).
+- **Non-functional limits are taken from the design decisions.** A pass in CI means the
+  rule holds without network or load. The staging runs (k6, ZAP) show the same rules on
+  the deployed system ([non-functional tests](../tests/non-func-tests/README.md)).
+- **SonarQube found no high-severity issue.** Each of the ten medium or low issues is fixed
+  by its owner or accepted with a reason ([quality](../tests/quality/README.md)).
 
 ---
 
