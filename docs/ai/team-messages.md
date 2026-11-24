@@ -106,6 +106,14 @@ Update 2026-11-23 (evening): thank you for the approvals of #36 and #38. Güney 
 
 Later the same evening: #36 is merged, so 5d (REPORT.md section 8 from the sonarqube-report artifact of the run on main) can start. #38 got three commits after your approval (Render, Tigris, these updates); please look again and re-approve it.
 Agent: the axe-core check in Azra's #42 (case 8.4) is a new package; ask Güney before adding it.
+
+Update 2026-11-25: Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first. The seed also wrote 10,000 finished requests (2026-07-01 to 2026-09-30) for the dashboard test. Due 2026-11-29, in this order:
+8. #44: the two review points. The Groq free plan also allows only 1,000 requests a day (CLAUDE.md, Groq section): run the model probe on its own and before the burst, and report how many probe requests reached the model; add tests/pentest/reports/ to .gitignore. The ZAP image is approved (CLAUDE.md section 6). Then ask Güney for a new review.
+9. Review #49 (Zeynep, REPORT.md section 9.2); you are its requested reviewer.
+10. Step 5 on staging (task 7): k6 against the API (the dashboard script needs a mgr1 token and the July to September 2026 period), the ZAP baseline scan against the web app and the API, Playwright on the web app. Results and the fix-or-accept decision for each finding in REPORT.md section 6; the SonarQube results in section 8.
+11. D1: the cases are in #26 (API), #42 (staff screens), #48 (database) and #56 (guest app).
+12. Delete the merged branch feat/triage-groq (C7).
+   Agent: the staging password comes from an environment variable; never put it in the repository, a PR, a test file, a log or a chat. A k6 burst creates thousands of requests on staging: tell Güney before the run, so he can run the seed again after it.
 ```
 
 ### Zeynep
@@ -145,6 +153,10 @@ Update 2026-11-23 (evening): staging is being set up (API on Render, database on
 - Task 7 (about 10,000 requests) second: Abed's k6 run on staging (D3) needs it.
   Agent: the seed must run unchanged against the staging database: every value it needs (SEED_PASSWORD, the size option, DATABASE_URL) comes from the environment. Güney runs it on staging; Zeynep never needs the staging address or password.
 Then 5, 6, 8 and 9. Open a PR as soon as one task is done, not one PR for all; small PRs under your own account are also the answer to the instructor's note on commits (A2).
+
+Update 2026-11-25: #45, #46 and #47 are merged, thank you. Güney ran your seed on staging (SEED_PASSWORD, SEED_REQUESTS=10000) and it worked as written. Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first.
+- #49 waits for Abed's review; push his fixes as new commits, then merge after his Approve.
+- Remaining: task 9 (review the PRs that touch the schema, the seed or the database tests) and your parts of the presentation: P3 with Nisanur (data model), P4 with Abed (database tests).
 ```
 
 ### Nisanur
@@ -185,6 +197,11 @@ Update 2026-11-23 (evening): #26 and the #30 rebase are done, thank you. Order n
 13. Nehir's #40 and Azra's #41 call your API. If they report a difference from components.md, fix it in your own PR.
 
 Later the same evening: Güney approved #30; merge it now (merge commit, delete the branch). #39 also edits ci/expected-failures.json; if #30 is merged first, Güney rebases #39.
+
+Update 2026-11-25: #50, #51, #53, #54 and #55 are merged, thank you. Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first. The move to Render follows your report that pages.dev did not open on your network.
+14. Review #57 (web app on a Render static site: ci.yml, ci/deploy-render.sh, the API's PUBLIC_GUEST_BASE_URL). Approve it if it is right; Güney merges it.
+15. Photo upload on staging (Tigris), with the room 101 link Güney sent you: create a request with a photo, then open it as hkA. If the upload fails with a checksum or signature error, the fix is requestChecksumCalculation: 'WHEN_REQUIRED' in s3-storage.service.ts, in your own PR. Write the result in #51 or in a Bug issue.
+16. As team contact: when #57 is merged and its deploy is green, tick B4 (staging), C1 and C8 in Issue #15 with the evidence Güney posts there.
 ```
 
 ### Nehir
@@ -209,12 +226,6 @@ Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report par
 - Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
 
 Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-```
-
-### Azra- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-
 Update 2026-11-23 (evening): #40 is open with green CI; Güney reviews it. Push the fixes as new commits on your branch after the review; you merge after the Approve (CLAUDE.md section 3).
 8. The D1 issue (task 5) is still missing: open it for Abed, as Azra did in #42.
 9. P1 rehearsal on staging:
@@ -227,6 +238,11 @@ Later the same evening: Güney's review is on #40 (comment, not yet approved). B
 - The timeline reads firstAssignedAt, which the guest answer does not have; drop it or ask Nisanur and Güney to add it to the guest view.
 - When the SSE stream is closed (401), show the invalid-room or "connection lost" state instead of "reconnecting" forever.
 Push the fixes as new commits and ask Güney for a new review.
+
+Update 2026-11-25: Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first. Your D1 issue #56 is open, thank you. #40 was rebased, but the review points are still open and section 9.3 of the report is still empty. Due 2026-11-29:
+10. #40: run the guest app against the real API, locally or on staging with the room QR link Güney sends you, and write the result in the PR and in section 9.3 (B1). Also the two other review points (firstAssignedAt; the SSE stream closed with 401). Push the fixes as new commits and ask Güney for a new review.
+11. P1 rehearsal on staging with Azra.
+   Agent: a QR link is a room's access key; never put it in the repository, a PR or a chat.
 ```
 
 ### Azra
@@ -263,6 +279,10 @@ Later the same evening: Güney's reviews are on #41 and #43, and a comment is on
 - #41: run the three real-API checklists yourself and tick them (B1); handle 409 HAS_OPEN_REQUESTS on the category page with its own sentence and the rooms from openRequests.
 - #43: fill the "Manual run against the real API" row with your result; axe-core needs Güney's approval or "if approved".
 Push the fixes as new commits and ask Güney for a new review.
+
+Update 2026-11-25: #41 and #43 are merged, thank you. Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first.
+9. P1 rehearsal on staging with Nehir: log in as hkA, mgr1 and admin1 and go through your flows on the deployed app. Anything that differs from your local run goes into a Bug issue (the Bug form exists since #52).
+10. Keep #42 current if a staff-screen behaviour changes.
 ```
 
 ### Güney (own tasks, for the record)
@@ -276,4 +296,6 @@ Push the fixes as new commits and ask Güney for a new review.
 4. Step 6, before the submission: clean repository, final tag, zip on learn.bilgi (C7, G1); presentation workflow part (P2) and the rehearsal (P5).
 
 Update 2026-11-23 (evening): staging accounts and secrets are set (Cloudflare Pages qrest, Neon qrest-staging, Tigris qrest-photos-staging, Render qrest-api-staging; GitHub secrets and variables). PR #39 holds the deployment. Next: merge #36 and #38; review #30, #40, #41, #43; after Nisanur's task 9 and #39, switch the Render service branch to main, run the staging seed, and give Abed, Nehir and Azra the staging logins privately. Production resources before the first v* tag.
+
+Update 2026-11-25: #39 is merged; staging is live and seeded (SEED_PASSWORD, SEED_REQUESTS=10000). The web app is a Render static site (decision 11, #57, reviewer Nisanur). Next: merge #57; delete the Cloudflare secrets, token and Pages project; post the evidence for B4, C1 and C8 in Issue #15; open the ai-usage PR; the AI pipeline document (E3); production resources before the first v* tag.
 ```
