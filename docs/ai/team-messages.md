@@ -114,6 +114,12 @@ Update 2026-11-25: Staging is live and seeded: web app https://qrest-web-staging
 11. D1: the cases are in #26 (API), #42 (staff screens), #48 (database) and #56 (guest app).
 12. Delete the merged branch feat/triage-groq (C7).
    Agent: the staging password comes from an environment variable; never put it in the repository, a PR, a test file, a log or a chat. A k6 burst creates thousands of requests on staging: tell Güney before the run, so he can run the seed again after it.
+
+TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
+13. By 18:00, on test_work:
+   - k6 against staging (the model probe first, then the burst), the ZAP baseline scan, and the results in docs/tests/non-func-tests/README.md (the "pending" rows).
+   - Read Güney's drafts in docs/tests/ and REPORT.md (sections 1 to 8 and 10) and correct them; the report is yours.
+   - If k6 does not run on your machine, tell Güney by 14:00: he runs it. If ZAP (Docker) does not run, write the reason in the ZAP section.
 ```
 
 ### Zeynep
@@ -157,6 +163,9 @@ Then 5, 6, 8 and 9. Open a PR as soon as one task is done, not one PR for all; s
 Update 2026-11-25: #45, #46 and #47 are merged, thank you. Güney ran your seed on staging (SEED_PASSWORD, SEED_REQUESTS=10000) and it worked as written. Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first.
 - #49 waits for Abed's review; push his fixes as new commits, then merge after his Approve.
 - Remaining: task 9 (review the PRs that touch the schema, the seed or the database tests) and your parts of the presentation: P3 with Nisanur (data model), P4 with Abed (database tests).
+
+TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
+- Section 9.2: if #49 is not merged by 16:00, push its 9.2 text to test_work yourself.
 ```
 
 ### Nisanur
@@ -202,6 +211,9 @@ Update 2026-11-25: #50, #51, #53, #54 and #55 are merged, thank you. Staging is 
 14. Review #57 (web app on a Render static site: ci.yml, ci/deploy-render.sh, the API's PUBLIC_GUEST_BASE_URL). Approve it if it is right; Güney merges it.
 15. Photo upload on staging (Tigris), with the room 101 link Güney sent you: create a request with a photo, then open it as hkA. If the upload fails with a checksum or signature error, the fix is requestChecksumCalculation: 'WHEN_REQUIRED' in s3-storage.service.ts, in your own PR. Write the result in #51 or in a Bug issue.
 16. As team contact: when #57 is merged and its deploy is green, tick B4 (staging), C1 and C8 in Issue #15 with the evidence Güney posts there.
+
+TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
+17. If you can, read docs/tests/ on test_work before 18:00 and comment on #59 (your section 9.1 is already in).
 ```
 
 ### Nehir
@@ -243,6 +255,9 @@ Update 2026-11-25: Staging is live and seeded: web app https://qrest-web-staging
 10. #40: run the guest app against the real API, locally or on staging with the room QR link Güney sends you, and write the result in the PR and in section 9.3 (B1). Also the two other review points (firstAssignedAt; the SSE stream closed with 401). Push the fixes as new commits and ask Güney for a new review.
 11. P1 rehearsal on staging with Azra.
    Agent: a QR link is a room's access key; never put it in the repository, a PR or a chat.
+
+TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
+12. Section 9.3 (guest app) by 18:00, on test_work: what was checked (the real API, the contract, the manual runs), the US-* stories and the results. It is the only empty module section of the report.
 ```
 
 ### Azra
@@ -281,8 +296,11 @@ Later the same evening: Güney's reviews are on #41 and #43, and a comment is on
 Push the fixes as new commits and ask Güney for a new review.
 
 Update 2026-11-25: #41 and #43 are merged, thank you. Staging is live and seeded: web app https://qrest-web-staging.onrender.com (staff log-in at /staff), API https://qrest-api-staging.onrender.com. The web app moved from Cloudflare Pages to a Render static site (Design Report decision 11), so the pages.dev addresses above no longer work. Demo accounts admin1, mgr1, hkA, hkB, techA share one password; Güney sends it privately. The API sleeps after 15 minutes without traffic: open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} first.
-9. P1 rehearsal on staging with Nehir: log in as hkA, mgr1 and admin1 and go through your flows on the deployed app. Anything that differs from your local run goes into a Bug issue (the Bug form exists since #52).
+- Task 9 (P1 rehearsal with Nehir) can start now on the live staging: log in as hkA, mgr1 and admin1 and go through your flows on the deployed app. Anything that differs from your local run goes into a Bug issue (the Bug form exists since #52).
 10. Keep #42 current if a staff-screen behaviour changes.
+
+TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
+11. Section 9.4 is already in, thank you. If you can, read docs/tests/quality/README.md (SonarQube issues 8 and 9 are in your screens) and comment on #59 before 18:00.
 ```
 
 ### Güney (own tasks, for the record)
