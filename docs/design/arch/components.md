@@ -12,7 +12,7 @@ Written before the code (design phase) and kept in step with it since the code p
 
 | Component | What it is | Technology |
 |---|---|---|
-| **Web app** (`apps/web`) | One single-page application with four parts: **Guest interface** (opened at `/g/:qrToken`, no login), **Staff screens** (request queue), **Manager dashboard** (metrics and SLA alerts) and **Admin screens** (rooms, staff accounts, categories, QR codes). The last three open after login. | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Socket.IO client, EventSource; static files on Cloudflare Pages |
+| **Web app** (`apps/web`) | One single-page application with four parts: **Guest interface** (opened at `/g/:qrToken`, no login), **Staff screens** (request queue), **Manager dashboard** (metrics and SLA alerts) and **Admin screens** (rooms, staff accounts, categories, QR codes). The last three open after login. | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Socket.IO client, EventSource; static files on a Render static site per environment (Cloudflare Pages until 2026-11-25, Design Report decision 11) |
 | **API** (`apps/api`) | The only backend. Holds every rule of the system. Serves REST for every action, Socket.IO for the staff screens and SSE for the guest status view. | Node.js, NestJS, TypeScript, Prisma; one Docker container on Render |
 | **Shared package** (`packages/shared`) | TypeScript types used by both the Web app and the API: enums (`RequestStatus`, `RequestPriority`, `UserRole`, `ActorType`, `TriageSource`), request and response shapes, API error codes (D-I18N-3) and real-time event names. No runtime code with rules. | TypeScript, pnpm workspace |
 | **PostgreSQL** | The database. Tables and fields as in the ER diagram. | PostgreSQL on Neon, accessed only through Prisma |
@@ -119,7 +119,7 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Environment secrets (from deployment.puml) | `QR_SECRET`, `JWT_SECRET`, `DATABASE_URL`, S3 settings of the photo bucket (`S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`; all four or none, required in production) and AI keys |
 | Environment settings (not secret) | `PUBLIC_GUEST_BASE_URL`: the address of the guest interface inside every QR code, `https://` in production (D-ADMIN-4); `HOTEL_TIME_ZONE`: IANA time zone of the hotel for dashboard days and hours, default `Europe/Istanbul` (D-DASH-3) |
 | Request header for logs | `X-Request-Id` |
-| Cross-origin calls (CORS) | The REST routes and the guest SSE stream allow one origin: the origin of `PUBLIC_GUEST_BASE_URL` (`webOrigin()` in `config.ts`), because the guest link and the staff screens are the same SPA on Cloudflare Pages, and `http://localhost:5173` outside production. No credentials (authentication is the `Authorization: Bearer` header). Socket.IO `/staff` sets no CORS: the web app uses the WebSocket transport only, and the handshake is checked by `auth.accessToken`. |
+| Cross-origin calls (CORS) | The REST routes and the guest SSE stream allow one origin: the origin of `PUBLIC_GUEST_BASE_URL` (`webOrigin()` in `config.ts`), because the guest link and the staff screens are the same SPA on its own Render static site, and `http://localhost:5173` outside production. No credentials (authentication is the `Authorization: Bearer` header). Socket.IO `/staff` sets no CORS: the web app uses the WebSocket transport only, and the handshake is checked by `auth.accessToken`. |
 
 ## 5. Design decisions
 

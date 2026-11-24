@@ -1,6 +1,6 @@
 # Requirements: CI/CD and Deployment
 
-Source: Project Charter, section 3, "CI/CD and deployment"; section 4, Backend Stack (GitHub Actions, Render (Fly.io until the charter change of 2026-11-23), Cloudflare Pages, Docker); course syllabus, "Your Code" (deployment pipelines, branching and versioning, pull requests).
+Source: Project Charter, section 3, "CI/CD and deployment"; section 4, Backend Stack (GitHub Actions, Render for the API and the web app (Fly.io and Cloudflare Pages until the charter changes of 2026-11-23 and 2026-11-25), Docker); course syllabus, "Your Code" (deployment pipelines, branching and versioning, pull requests).
 
 ## 1. From a change to a running version
 

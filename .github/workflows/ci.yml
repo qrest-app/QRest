@@ -11,8 +11,8 @@
 #                source with that coverage (D5); reports only, never fails on results
 #   docker-build builds the API image from the Dockerfile, so a broken image is
 #                found on the pull request and not on Render
-#   deploy-staging     push to main: migrate, deploy the API to Render, publish
-#                      the web app to the Cloudflare Pages alias "staging"
+#   deploy-staging     push to main: migrate, deploy the API to Render, then the
+#                      web app to its Render static site
 #   deploy-production  tag v* on a commit of main: the same for production
 #
 # The deploy jobs need the four checks (D-CICD-2, US-CICD-02 scenario 2.2), so a
@@ -272,20 +272,17 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_STAGING }}
           COMMIT_SHA: ${{ github.sha }}
-      # The API address is fixed into the web app at build time (deployment.puml).
-      - name: Build the web app for staging
-        run: pnpm --filter "@qrest/web..." build
+      # The web app is a Render static site (decision 11): Render builds it from the
+      # same commit with VITE_API_URL from the site's own environment, so the API
+      # address is fixed at build time (deployment.puml). Deployed after the API.
+      - name: Deploy the web app to Render (staging)
+        run: ci/deploy-render.sh
         env:
-          VITE_API_URL: ${{ vars.API_URL_STAGING }}
-      # Fixed branch alias https://staging.<project>.pages.dev (decided 2026-11-22).
-      - name: Publish the web app to Cloudflare Pages (staging)
-        run: >-
-          npx --yes wrangler@4.158.0 pages deploy apps/web/dist
-          --project-name="${{ vars.CLOUDFLARE_PAGES_PROJECT }}" --branch=staging
-          --commit-hash="${{ github.sha }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_WEB_STAGING }}
+          COMMIT_SHA: ${{ github.sha }}
+          API_URL: ''
+          SITE_URL: ${{ vars.WEB_URL_STAGING }}
 
   # Production (D-CICD-2): a version tag v*, only on a commit that is on main.
   deploy-production:
@@ -320,16 +317,11 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_PRODUCTION }}
           COMMIT_SHA: ${{ github.sha }}
-      - name: Build the web app for production
-        run: pnpm --filter "@qrest/web..." build
+      - name: Deploy the web app to Render (production)
+        run: ci/deploy-render.sh
         env:
-          VITE_API_URL: ${{ vars.API_URL_PRODUCTION }}
-      # The production branch of the Pages project is main.
-      - name: Publish the web app to Cloudflare Pages (production)
-        run: >-
-          npx --yes wrangler@4.158.0 pages deploy apps/web/dist
-          --project-name="${{ vars.CLOUDFLARE_PAGES_PROJECT }}" --branch=main
-          --commit-hash="${{ github.sha }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_WEB_PRODUCTION }}
+          COMMIT_SHA: ${{ github.sha }}
+          API_URL: ''
+          SITE_URL: ${{ vars.WEB_URL_PRODUCTION }}
