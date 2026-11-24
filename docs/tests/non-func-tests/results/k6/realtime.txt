@@ -1,0 +1,47 @@
+
+
+  █ THRESHOLDS 
+
+    event_delivery_ms
+    ✓ 'p(95)<2000' p(95)=139ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 50      0.618432/s
+    checks_succeeded...: 100.00% 50 out of 50
+    checks_failed......: 0.00%   0 out of 50
+
+    ✓ websocket upgraded (101)
+
+    CUSTOM
+    end_to_end_ms..................: avg=185.16ms min=144ms    med=191.5ms  max=231ms    p(90)=220ms    p(95)=225.5ms 
+    event_delivery_ms..............: avg=111ms    min=73ms     med=121ms    max=146ms    p(90)=135ms    p(95)=139ms   
+    events_received................: 600    7.421189/s
+    namespace_connected............: 50     0.618432/s
+
+    HTTP
+    http_req_duration..............: avg=157.4ms  min=127.05ms med=146.96ms max=205.04ms p(90)=192.23ms p(95)=198.16ms
+      { expected_response:true }...: avg=157.4ms  min=127.05ms med=146.96ms max=205.04ms p(90)=192.23ms p(95)=198.16ms
+    http_req_failed................: 0.00%  0 out of 12
+    http_reqs......................: 12     0.148424/s
+
+    EXECUTION
+    iteration_duration.............: avg=1m20s    min=1m20s    med=1m20s    max=1m20s    p(90)=1m20s    p(95)=1m20s   
+    iterations.....................: 50     0.618432/s
+    vus............................: 50     min=50      max=50
+    vus_max........................: 50     min=50      max=50
+
+    NETWORK
+    data_received..................: 808 kB 10 kB/s
+    data_sent......................: 122 kB 1.5 kB/s
+
+    WEBSOCKET
+    ws_connecting..................: avg=526.31ms min=189.17ms med=548.51ms max=846.97ms p(90)=845.78ms p(95)=845.88ms
+    ws_msgs_received...............: 850    10.51335/s
+    ws_msgs_sent...................: 200    2.47373/s
+    ws_session_duration............: avg=1m20s    min=1m20s    med=1m20s    max=1m20s    p(90)=1m20s    p(95)=1m20s   
+    ws_sessions....................: 50     0.618432/s
+
+
+

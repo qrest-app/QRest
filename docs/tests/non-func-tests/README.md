@@ -14,8 +14,8 @@ Results of the automated tests are from a full local run of `main` at commit `ee
 | Performance at scale | The dashboard with 10,000 requests within 2 s (D-DASH-4) | Jest with the large seed | `dashboard-scale.test.js` | Pass: 140 ms median, 153 ms slowest |
 | Configuration safety | Seed passwords and production mode (B5, B6) | Jest, runs the seed as a process | `seed.test.js` | 7 of 7 pass |
 | Static security analysis | Insecure code patterns, committed secrets | Semgrep, gitleaks, SonarQube in CI | `.github/workflows/ci.yml`, [`../quality/`](../quality) | 0 Semgrep findings, 0 secrets, 0 security hotspots |
-| Load and latency | Request creation, real-time delivery and dashboard under load (D3: D-RT-1, D-DASH-4, US-AI-04) | k6 against staging | `tests/load/*.k6.js` | **Run on 2026-11-25; results below** |
-| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP baseline scan against staging | `tests/pentest/` (PR #44) | **Run on 2026-11-25; results below** |
+| Load and latency | Request creation, real-time delivery and dashboard under load (D3: D-RT-1, D-DASH-4, US-AI-04) | k6 against staging | `tests/load/*.k6.js`, [`results/k6/`](results/k6) | 1,025-request burst p95 1.51 s, 0 errors; real-time p95 139 ms with 50 clients; dashboard p95 770 ms for one user, **6.1 s for ten**; the model was not reached (invalid staging key) |
+| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | 0 high, 2 medium, 3 low: all missing HTTP security headers, each with a fix |
 
 ## Security (10 tests)
 
@@ -60,23 +60,65 @@ Details and the query plan are in REPORT section 9.2. The same data is on stagin
 
 ## Load and latency (k6, staging)
 
-_Filled by Abed on 2026-11-25 from the k6 runs against https://qrest-api-staging.onrender.com, warmed through `/health` first._
+Run on 2026-11-25 between 02:48 and 02:56 (Turkey time) from Güney's computer, against https://qrest-api-staging.onrender.com, with k6 v1.8.2.
+- The instance was woken through `/health` first, so the latencies are on a **warm** instance.
+- Every run used the staging seed: 10,000 finished requests from July to September 2026.
+- The raw output of each run (summary JSON and console text) is in [`results/k6/`](results/k6).
 
-| Script | Limit | Result |
-|---|---|---|
-| `request-create.k6.js`, burst (keyword rules) | p95 < 2 s, p99 < 5 s, under 1% errors (US-AI-04) | _pending_ |
-| `request-create.k6.js`, model probe (24 per minute, under Groq's limit) | p95 < 5 s | _pending_ |
-| `realtime-latency.k6.js` | 2 s from change to delivery (D-RT-1) | _pending_ |
-| `dashboard.k6.js` | 2 s with 10,000 requests (D-DASH-4) | _pending_ |
+| Run | Load | Limit | Result | Verdict |
+|---|---|---|---|---|
+| `request-create.k6.js`, `SCENARIO=burst` | 20 virtual users for 2 min: **1,025 guest requests** | p95 < 2 s, p99 < 5 s, under 1% errors (US-AI-04) | p95 **1.51 s**, p99 1.70 s, median 709 ms; **0 errors** (1,025 of 1,025 answered 201) | pass |
+| `request-create.k6.js`, `SCENARIO=probe` | 24 requests in 1 min | p95 < 5 s | p95 **348 ms**, median 134 ms; 0 errors | pass on time; **the model was not reached**, see below |
+| `dashboard.k6.js`, 1 user | 20 calls of `/dashboard/metrics` over the 10,000-request period | 2 s (D-DASH-4) | p95 **770 ms**, median 418 ms | pass |
+| `dashboard.k6.js`, 10 users | 10 users calling it without a pause for 1 min (153 calls) | 2 s (D-DASH-4) | p95 **6.09 s**, median 4.0 s; 0 errors | **fail under this load**, see below |
+| `realtime-socketio.k6.js` | **50 staff clients** connected to Socket.IO `/staff`; one guest request every 5 s, 12 in all | 2 s from change to delivery (D-RT-1) | **600 of 600 events delivered**; p95 **139 ms**, median 121 ms; end to end (guest submit to staff screen) p95 226 ms | pass |
+
+**How to read it.**
+- **The guest is never kept waiting.** Under a burst of 1,025 requests in two minutes, every request was confirmed, and 95% of them within 1.5 s. Real-time delivery to 50 connected staff clients is 15 times faster than its limit.
+- **The model was not reached on staging; this is a finding, not a pass.** The staging logs show `Groq responded 401; falling back to rules` for every request, so the staging key in Render is not valid. The model-vs-rules count of the probe confirms it: 23 of 23 counted requests have `triageSource = RULES`.
+
+  The fallback did what US-AI-04 asks: the guest still got an answer quickly. But the probe measured the keyword rules, not the model.
+  - Fix: Güney replaces `GROQ_API_KEY` in the Render environment.
+  - Then the probe runs again, and its row is updated with the number of requests that reached the model.
+
+  The burst ran while the key was invalid, so it used none of Groq's daily allowance. It measures the same fallback path a guest gets when the model is rate-limited (HTTP 429).
+- **The dashboard meets D-DASH-4 for one manager, not for ten managers refreshing without a pause.**
+  - One user: 770 ms at p95, against the 2 s limit.
+  - Ten users, each calling the heaviest query (three months, 10,000 requests and 43,952 history records) back to back: requests queue on the single free instance, whose CPU share is small, and p95 rises to 6.1 s. No request failed.
+
+  The CI measurement (153 ms) runs the same query with no network and a full CPU, which shows the query itself is fast; the limit here is the free instance's CPU. A hotel has a few managers, not ten refreshing continuously, so this does not block the demo. Two ways to improve it:
+  - a paid instance;
+  - caching the period metrics for a short time.
+
+  Both are recorded as known limits, not done for this delivery.
+- **Real-time script.** The original `realtime-latency.k6.js` was a skeleton: it did not speak the Socket.IO protocol, so it could not measure anything. The run used [`results/k6/realtime-socketio.k6.js`](results/k6/realtime-socketio.k6.js), which does:
+  - connect to the `/staff` namespace with `auth.accessToken`, as the web app does;
+  - answer the pings;
+  - time `request.created` against the request's `createdAt`.
+
+  Abed moves it into `tests/load/` in #44.
+- **Staging data after the run.** About 1,060 test requests were added to room 101. Güney runs the seed again before the demo.
 
 ## Penetration test (OWASP ZAP, staging)
 
-_Filled by Abed on 2026-11-25:_
-- the ZAP baseline scan against the web app and the API;
-- the number of alerts by risk;
-- for each medium or high alert: fixed, or accepted with a reason.
+An OWASP ZAP **2.16.1 baseline (passive) scan**, the version approved in CLAUDE.md section 6, ran on 2026-11-25 against both the web app and the API on staging. It ran with ZAP's automation framework on Java, because Docker is not available; the plan is [`results/zap/zap-plan.yaml`](results/zap/zap-plan.yaml).
+- **The scan:** a spider plus passive rules, with **no active attack**, the same as `zap-baseline.py`.
+- **What it reached:** the guest and staff routes of the web app, and the API's public routes plus one protected route that answers 401 without a token.
+- **Reports:** [HTML](results/zap/zap-baseline-staging.html), [Markdown](results/zap/zap-baseline-staging.md), [JSON](results/zap/zap-baseline-staging.json).
 
-The raw report is kept as an artifact, not in the repository.
+| Risk | Alerts | Where | Decision |
+|---|---|---|---|
+| High | **0** | — | — |
+| Medium | Content Security Policy header not set | web app | **Fix:** set a `Content-Security-Policy` header on the static site (Render site settings): `default-src 'self'`, `connect-src` limited to the API and its `wss:` address, `frame-ancestors 'none'`. Owner: Güney (deployment) |
+| Medium | Missing anti-clickjacking header | web app | **Fix:** the same CSP `frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, on the static site. Owner: Güney |
+| Low | Strict-Transport-Security not set | web app, API | **Fix:** `Strict-Transport-Security` on both. Render serves HTTPS only, so this hardens what is already true. Owners: Güney (site), Nisanur (API) |
+| Low | `X-Powered-By: Express` | API | **Fix:** `app.disable('x-powered-by')` in `main.ts`; it tells an attacker the framework. Owner: Nisanur |
+| Low | `X-Content-Type-Options` missing | API (`/health`, `/categories`) | **Fix:** `X-Content-Type-Options: nosniff` on API answers. Owner: Nisanur |
+| Informational | Cache-control, "modern web application", a comment in the bundled JavaScript, "retrieved from cache" | web app, API | **Accepted:** these are notes about a single-page app behind a CDN. The bundle comment is from a library, not from QRest |
+
+**How to read it.**
+- **The scan found no vulnerability in the application's own behaviour.** No injection, no exposed secret and no unsafe cookie, consistent with the Semgrep, gitleaks and Jest security results above.
+- **All findings are missing HTTP security headers.** These headers tell the browser to block framing, inline scripts and content sniffing: a second line of defence, not a hole that can be used on its own. They are fixed in the hosting settings and the API's start-up, with no new package. A header package such as `helmet` would need Güney's approval (CLAUDE.md section 6), and it is not needed for four headers.
 
 ## How the staging checks are run
 
