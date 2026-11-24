@@ -120,6 +120,8 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
    - k6 against staging (the model probe first, then the burst), the ZAP baseline scan, and the results in docs/tests/non-func-tests/README.md (the "pending" rows).
    - Read Güney's drafts in docs/tests/ and REPORT.md (sections 1 to 8 and 10) and correct them; the report is yours.
    - If k6 does not run on your machine, tell Güney by 14:00: he runs it. If ZAP (Docker) does not run, write the reason in the ZAP section.
+
+Later on 2026-11-25: #44's two review points are fixed in f61036a, and you approved #49, thank you. One more point on #44 before the staging run (Güney's comment on the PR): the k6 counter model_reached reads triageSource from the guest answer, but only the staff answer has it, so it would always be 0. Count the sources afterwards with a manager token through GET /requests/:id or GET /staff/requests (token from the environment, never in the file). For today it may be counted by hand; the number in docs/tests/non-func-tests/README.md must be right.
 ```
 
 ### Zeynep
@@ -166,6 +168,8 @@ Update 2026-11-25: #45, #46 and #47 are merged, thank you. Güney ran your seed 
 
 TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
 - Section 9.2: if #49 is not merged by 16:00, push its 9.2 text to test_work yourself.
+
+Later on 2026-11-25: Abed approved #49. Merge it now (merge commit, delete the branch); its section 9.2 then reaches main, and Güney brings main into test_work at 20:00.
 ```
 
 ### Nisanur
