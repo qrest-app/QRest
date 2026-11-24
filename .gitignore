@@ -13,3 +13,7 @@ coverage/
 .sonar/
 .scannerwork/
 sonarqube-report/
+
+# OWASP ZAP baseline reports (tests/pentest/zap-baseline.sh); findings go into
+# docs/testing/REPORT.md section 6, the HTML is attached to the PR or kept as an artifact.
+tests/pentest/reports/

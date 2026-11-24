@@ -169,11 +169,14 @@ limits from the design decisions:
 Two caveats the run must report:
 - **Warm instance.** The staging API is on Render's free plan and sleeps after 15 min idle;
   each run wakes it on `/health` first, so the figures are measured on a warm instance.
-- **Model vs rules (Groq free plan, 30 req/min).** A burst load exceeds the per-minute cap,
-  so those requests get HTTP 429 and fall back to the keyword rules — that is what proves
-  the guest never waits (US-AI-04), but it measures the fallback, not the model. The
-  `model_path_probe` scenario in `request-create.k6.js` runs at 24 req/min (under the cap)
-  so the model actually answers; its latency is tagged `path:model` and reported separately.
+- **Model vs rules (Groq free plan: 30 req/min _and_ 1,000 req/day).** `request-create.k6.js`
+  runs as two separate runs so the burst never uses the probe's model budget:
+  `SCENARIO=probe` (24 req/min, under the cap, so the model answers) runs **first**, then
+  `SCENARIO=burst` (~2,000 requests) exceeds the limits, so the overflow gets HTTP 429 and
+  falls back to the keyword rules — that is what proves the guest never waits (US-AI-04),
+  but it measures the fallback, not the model. The guest response carries `triageSource`,
+  so each run prints `model_reached` / `fell_back_to_rules`; this section states how many
+  probe requests actually reached the model.
 
 **Penetration (D6).** A passive OWASP ZAP baseline scan, [`tests/pentest/zap-baseline.sh`](../../tests/pentest),
 spiders the target and runs ZAP's passive rules, writing HTML/JSON/Markdown reports. It runs
