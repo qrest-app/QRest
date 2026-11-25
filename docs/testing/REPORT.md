@@ -387,67 +387,7 @@ on a warm instance.
 
 ### 9.3 Guest app
 
-The guest app is the browser interface opened from a room QR link. Its acceptance
-criteria are the guest-facing scenarios in `US-QR-01/02`, `US-FORM-01/02/03/04`,
-`US-LC-01/06/08`, `US-RT-04/05`, `US-I18N-*` and `US-A11Y-*`. The executable
-acceptance files are in [`tests/functional/`](../../tests/functional) and
-[`tests/frontend/`](../../tests/frontend); they are maintained by Abed.
-
-| Check | Evidence | Result in this worktree |
-|---|---|---|
-| Guest frontend compiles against the shared API types | `tsc -p tsconfig.json --noEmit` and `vite build` in `apps/web` | Pass (local build, 2026-11-25) |
-| API contract alignment | `apps/api/src/qr-access/`, `apps/api/src/requests/`, `apps/api/src/realtime/` compared with `apps/web/src/guest/api.ts` | Source review: routes, payloads and response wrappers align; not an end-to-end run |
-| QR resolution, invalid token, request create (201/retry 200), list/read, photo, cancel, rate and SSE | `US-QR-01/02`, `US-FORM-01/02/03/04`, `US-LC-06/08`, `US-RT-04/05` | Pass against the real API (2026-11-25), see the run below |
-| Stream closed by an HTTP error (US-RT-05 5.2) | Stub API (`/stream` 401 or 500) and the real API (step 10 below) | Pass (2026-11-25): 401 shows the invalid-room screen, real API included; 500 shows "Live updates stopped" with a retry button (stub only) |
-| "Assigned" step on the status screen | `guestRequestJson` in `apps/api/src/requests/request-json.ts` | The guest view has no assignment time, so the step shows no time, in the mocks too |
-| Turkish/English and accessibility acceptance | `tests/frontend/US-I18N-*.test.js`, `US-A11Y-*.test.js` | Existing acceptance files identified; not run here |
-
-The guest API client uses `VITE_USE_MOCKS` to select mocks and `VITE_API_URL` for
-the API origin. The live path uses the API's JSON/multipart routes and the native
-`EventSource` guest stream. The guest screen applies `request.updated` events to
-the request whose id matches the event. Photo links are resolved against the API
-origin and continue through the API's room-authorized photo route; bucket URLs are
-not exposed to the browser.
-
-#### Run against the real API (2026-11-25, B1)
-
-Setup: branch `feat/guest-real-api` at `19c6c50`, local API (`pnpm --filter @qrest/api
-start`) on PostgreSQL 16 with the demo seed, web app with `VITE_API_URL=http://localhost:3000`
-at `http://localhost:5173`, Chrome. Room links from `POST /admin/rooms/:number/qr`.
-The guest steps were done in the guest interface. The staff steps (claim, start,
-complete as `hkA`), room deactivation (`admin1`), the repeated create and the photo
-upload were sent to the API directly from the browser, not through the staff screens.
-The run was done by an AI agent (Claude Code) and watched by Azra and Nehir.
-
-| # | Step | Result |
-|---|---|---|
-| 1 | Open the room 101 link | Pass: no login, "Room 101" |
-| 2 | Create a request (Housekeeping, "Could I get two extra towels?") | Pass: `POST /g/:qrToken/requests` 201, status screen, stream 200, "Live" |
-| 3 | Same body and `clientRequestId` twice | Pass: 201, then 200 with the same `id`; no second request in the list |
-| 4 | List and detail | Pass: both requests listed and open correctly |
-| 5 | Photo (multipart PNG) | Pass: 201, `GET` of `photoUrl` 200 `image/png`, thumbnail on the status screen |
-| 6 | Claim, start, complete as `hkA` | Pass: Assigned, In progress and Done arrive without a reload; Assigned shows no time; the cancel button goes away after start |
-| 7 | Rate 5 with a comment | Pass: `POST .../rate` 200, thank-you screen |
-| 8 | Cancel a CREATED request | Pass: in-page confirmation, `POST .../cancel` 200, "Your request was cancelled" |
-| 9 | Changed token | Pass: `resolve` 401, invalid-room screen |
-| 10 | Room 102 deactivated while its status screen is open, then the API process is stopped and started | Pass: "Connection lost · reconnecting…" while the API is down; on restart `stream` 401, `resolve` 401, invalid-room screen |
-
-Not covered: a photo over 5 MB (413), the TR/EN switch in the guest interface (both
-category lists were read from the API), the staff screens themselves.
-
-Seen during the run, outside the guest app:
-- The English category names are the seed keys (`housekeeping`, `roomService`,
-  `technical`), because the seed sets `nameEN` to them; the guest screen shows them as
-  they are. Raised with Güney and Zeynep.
-- Without a Groq key the water-leak request got NORMAL priority from the keyword rules.
-- Deactivating a room does not end the room's open guest stream; it ends only when the
-  connection drops. Ctrl+C on the API stops listening but keeps open SSE connections, so
-  step 10 needed `pkill -9 -f dist/main.js` to drop them.
-
-The web package has no unit-test runner, so no new frontend test framework was added.
-The staging walkthrough is documented in
-[`docs/presentation/guest-walkthrough.md`](../presentation/guest-walkthrough.md)
-and still needs rehearsal on staging.
+_To be written by Nehir._
 
 ### 9.4 Staff and admin screens
 
