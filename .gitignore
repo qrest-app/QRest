@@ -8,6 +8,8 @@ dist/
 
 # Coverage reports (generated in CI, kept as an artifact)
 coverage/
+# ...but not the coverage folder of the test document (docs/tests/coverage, #59).
+!docs/tests/coverage/
 
 # SonarQube scanner work files (CI)
 .sonar/

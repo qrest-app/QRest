@@ -52,7 +52,7 @@ records what is tested, with which tools, and the results per module.
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Tests in the suite (25.11.2026, `main` at `eea2190`) | 230: **188 passed, 0 failed**, 42 `test.todo` |
+| Tests in the suite (25.11.2026, `main` at `eea2190`) | 230: **188 passed, 0 failed**, 42 `test.todo`. The 42 `test.todo` entries leave 39 scenarios uncovered: two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
 | Acceptance scenarios covered by a passing test | 115 of 154 (74.7%); 0 failing, 0 without a test ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
