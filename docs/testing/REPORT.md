@@ -267,8 +267,10 @@ validation, QR tokens, the SLA rule, the dashboard filter, token claims, passwor
 settings) are listed as **unit cases** with their stories in issue #26, so that they
 can also be tested without a database (§4, D1).
 
-**Results.** Measured on 2026-11-23 on `main` (`dff21a0`) with PR #30, against a local
-PostgreSQL database with the test-only secrets of CI:
+**Results.** Measured on 2026-11-25 on `main` at `eea2190` (after #39), against a local
+PostgreSQL database with the test-only secrets of CI. The whole suite gave 230 tests:
+188 passed, 0 failed, 42 `test.todo`, the same as the traceability matrix
+(`docs/tests/coverage/`). The API's part:
 
 | Area | Stories | Pass | Fail | Todo | What the tests check |
 |---|---|---|---|---|---|
@@ -280,7 +282,7 @@ PostgreSQL database with the test-only secrets of CI:
 | Dashboard | US-DASH-01 to 07 | 16 | 0 | 0 | Averages computed from the history; hours in the hotel's time zone; "no data" instead of 0; staff results; SLA breach rate; filters by date, category and staff, combined with AND; managers only |
 | Real-time | US-RT-01 to 06 | 1 | 0 | 11 | See "Open points" below |
 | Security, reliability | `nonfunctional/security`, `reliability` | 11 | 0 | 0 | The same 401 for an unknown username; a JWT edited to admin and a missing token give 401; the QR key and password hashes never appear in an answer; the room comes from the token; SQL- and script-like text is stored as text; a tampered QR token creates nothing; one owner for two claims at the same moment (one 200, one 409); one request for a double submission; a create within 5 s even when the AI path runs |
-| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); until #39 (staging deployment) is merged, they are the only entries left on `ci/expected-failures.json`; with #39 they pass and the list is empty |
+| Deployment | US-CICD-01 to 05 | 11 | 0 | 6 | The deploy jobs (US-CICD-02 2.1 to 2.3) pass since #39 (staging deployment, Güney), so `ci/expected-failures.json` is empty. The 6 `test.todo` check how the pipeline behaves and are shown by CI runs and the deployment (`docs/tests/coverage/README.md`) |
 
 The triage call on request creation (US-AI-02) is reported in §9.5. The database
 constraints are reported in §9.2.
@@ -299,21 +301,25 @@ One green test was too weak. **US-LC-01 1.2** passed even before PR #30, because
 checked only that the suggestion fields exist, not their values. The case that closes
 this gap is in #26 (11.2).
 
-**Coverage of the API code.** c8 over the same run (method in §5), lines and branches
-per module of `apps/api/src`:
+**Coverage of the API code.** c8 in the CI `coverage` job on the same commit (method in
+§5; run 45273611410, artifact `coverage-report`, also in
+`docs/tests/coverage/coverage-summary.json`), lines and branches per module of
+`apps/api/src`:
 
 | Module | Lines | Branches | Note |
 |---|---|---|---|
-| `qr-access`, `prisma` | 100% | 89% / – | |
-| `auth` | 99.5% | 87.5% | |
+| `qr-access`, `prisma` | 100% | 88.2% / – | |
+| `auth` | 99.5% | 87.7% | |
 | `dashboard` | 98.9% | 85.0% | |
-| `requests` | 96.5% | 80.4% | |
+| `requests` | 97.1% | 80.4% | |
 | `health` | 96.4% | 66.7% | |
-| `admin` | 90.7% | 66.1% | `categories.service.ts` 79%: some error branches of the category update |
-| `common` | 87.5% | 50.0% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
-| `realtime` | 84.9% | 81.3% | `realtime.gateway.ts` 69%: no automated test opens a socket (see below) |
-| `storage` | 73.6% | 62.5% | The S3 storage service (`s3-storage.service.ts`, Tigris in the deployment; measured before #51 renamed it from `r2-storage.service.ts`) 45%: the tests store photos on the local disk; the bucket is used only in the deployment |
-| All of `apps/api` and `src/` | 92.0% | 77.1% | |
+| root files (`main.ts`, `config.ts`, ...) | 95.9% | 72.0% | |
+| `admin` | 90.7% | 67.7% | `categories.service.ts` 79%: some error branches of the category update |
+| `common` | 86.6% | 46.2% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
+| `triage` | 85.5% | 75.3% | The Groq client is not called without a key; §9.5 |
+| `realtime` | 84.9% | 88.9% | `realtime.gateway.ts` 69%: no Jest test opens a socket (see below) |
+| `storage` | 72.9% | 62.5% | `s3-storage.service.ts` 45%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment |
+| All of `apps/api` and `src/` | 91.9% | 77.3% | |
 
 **Open points.**
 
@@ -324,8 +330,12 @@ per module of `apps/api/src`:
   built (PR #13): the handshake refused with no token, a garbage token, a refresh token
   and an expired token; own department only, managers see all; a colleague's claim and
   the guest's status within 2 s; both departments after a category change; one SLA alert
-  per request within 60 s. This is the main gap of the API tests. Abed's Playwright run
-  on staging (step 5) is planned to cover it end to end.
+  per request within 60 s. This is the main gap of the API tests. Since 2026-11-25 the
+  delivery time also has automated evidence outside Jest: the k6 script
+  `realtime-socketio.k6.js` connected 50 staff clients to `/staff` on staging, and all
+  600 `request.created` events arrived, p95 139 ms against the 2 s limit (D-RT-1;
+  `docs/tests/non-func-tests/`). It measures delivery, not the department and token
+  rules above. Abed's Playwright run on staging is planned to cover the screens end to end.
 - **An access token outlives a deactivation by up to 15 minutes.** `JwtAuthGuard` checks
   only the signature and the expiry, and the socket follows the same rule. The refresh
   tokens are revoked at once, so a deactivated account loses access when its access
@@ -338,8 +348,21 @@ per module of `apps/api/src`:
   US-ADMIN-04 4.1b and 4.2b (decode the PNG, parse the PDF), US-FORM-03 3.4 (the photo
   URL without a login), US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
   PR #22 check at the database level), and US-FORM-04 4.3 (a frontend test).
-- **Performance** of the API (D-RT-1, D-DASH-4, US-AI-04) is measured with k6 against
-  staging in step 5 (§6).
+- **Performance** of the API was measured with k6 against staging on 2026-11-25, on a warm
+  instance (§6, `docs/tests/non-func-tests/`):
+  - guest request creation: a burst of 1,025 requests in 2 minutes, p95 1.51 s and no
+    error; with the model in the loop, p95 629 ms (US-AI-04, limit 5 s);
+  - real-time delivery: p95 139 ms with 50 staff clients (D-RT-1, limit 2 s);
+  - dashboard: p95 770 ms for one manager, but **6.09 s for ten managers** calling the
+    heaviest query without a pause (D-DASH-4, limit 2 s). The query itself takes about
+    150 ms in CI, so the limit is the CPU of the single free Render instance. A short
+    cache of the period metrics or a paid instance would fix it; both are recorded as
+    known limits, not done for this delivery.
+- **Missing HTTP security headers on the API** (OWASP ZAP baseline on staging, §6, all
+  low risk): `X-Powered-By: Express` is sent, and `X-Content-Type-Options: nosniff` and
+  `Strict-Transport-Security` are missing. Fix, in Nisanur's own pull request after this
+  delivery: `app.disable('x-powered-by')` and the two headers in `main.ts`, with no new
+  package. The web app's headers (CSP, anti-clickjacking) are set in the hosting (Güney).
 
 ### 9.2 Database
 
