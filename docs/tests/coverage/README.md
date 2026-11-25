@@ -66,7 +66,7 @@ node ci/traceability-matrix.js jest-results.json > docs/tests/coverage/traceabil
     They are shown by CI runs and by the deployment, not by a Jest test. Staging has been deployed by the pipeline since 2026-11-24 (#39); production comes with the first version tag.
   - **AI and the form:**
     - US-AI-06 6.2: model quality on a real, independently labelled set;
-    - US-FORM-03 3.4: a photo URL without log-in;
+    - US-FORM-03 3.4: a photo URL without log-in (checked by hand on staging on 2026-11-25: 401 without a token, REPORT section 9.1);
     - US-FORM-04 4.3: a connection problem in the browser.
 - **No scenario has a failing test, and none has no test at all.** `ci/expected-failures.json`, the list of tests that may fail, is empty. The acceptance suite was written before the code (PR #2, 150 failing by design) and now passes completely.
 
@@ -108,7 +108,7 @@ conditions together, so the two numbers differ slightly.
 - **The lowest modules have known reasons.**
   - `storage` (73%): the tests store photos on the local disk, so the S3 (Tigris) client runs only in the deployment.
   - `realtime` (85%) and `triage` (86%): the socket gateway has no automated client, and the Groq client is not called without a key. The tests use the keyword rules, so the model path is covered by unit tests of the parsing only.
-  - The photo upload on staging (task of 2026-11-25) and Playwright cover these paths end to end.
+  - The S3 path was checked by hand on staging on 2026-11-25, after the fixes in PR #61 and in the storage key settings: upload 201, read back 200 by the guest and by staff (REPORT section 9.1). Playwright covers the remaining paths end to end.
 - **The web app (`apps/web`) is not in the figure.** It has no unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6). Its behaviour is checked by:
   - the acceptance tests of the API it calls;
   - the contract check against the API and the manual runs (REPORT sections 9.3 and 9.4);
