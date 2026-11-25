@@ -164,7 +164,7 @@ limits from the design decisions:
 |---|---|---|
 | `request-create.k6.js` | guest request creation | US-AI-04 4.3: confirmation ≤ 5 s under load |
 | `dashboard.k6.js` | manager dashboard over ~10k requests | D-DASH-4: ≤ 2 s |
-| `realtime-latency.k6.js` | staff Socket.IO event delivery, 50 clients | D-RT-1: ≤ 2 s |
+| `realtime-socketio.k6.js` | staff Socket.IO event delivery, 50 clients | D-RT-1: ≤ 2 s |
 
 Two caveats the run must report:
 - **Warm instance.** The staging API is on Render's free plan and sleeps after 15 min idle;

@@ -178,7 +178,7 @@ The non-functional requirements of QRest are stated as design decisions and scen
 
 | Requirement | Design decision | Where | Tool |
 |---|---|---|---|
-| A status change reaches connected staff within 2 s, with 50 clients (D-RT-1) | Events are sent only to the Socket.IO room of the request's department and to the managers' room, not to every client; guests get one SSE stream per room | Real-time gateway | k6 script `tests/load/realtime-latency.k6.js` |
+| A status change reaches connected staff within 2 s, with 50 clients (D-RT-1) | Events are sent only to the Socket.IO room of the request's department and to the managers' room, not to every client; guests get one SSE stream per room | Real-time gateway | k6 script `tests/load/realtime-socketio.k6.js` |
 | The dashboard answers within 2 s for 10,000 requests (D-DASH-4) | Metrics are computed in PostgreSQL from `RequestHistory`, with a composite index on `(requestId, newStatus, createdAt)` and indexes on the creation time, category and status of `Request`; only the SLA breach rate uses `SlaService.isBreached` in the API (components.md, sections 2 and 5.1) | Dashboard module, Prisma migrations (`class/entities.puml`) | k6 script `tests/load/dashboard.k6.js` |
 | The guest gets a confirmation within 5 s whatever the AI does (US-AI-04, 4.3) | The AI call has a 3-second limit; after it, keyword rules take over (D-AI-3) | Triage module | k6 script `tests/load/request-create.k6.js`; `US-AI-04` test |
 
