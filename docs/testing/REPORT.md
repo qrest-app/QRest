@@ -242,7 +242,10 @@ on `main`._
 
 **Results (run on `main` at `eea2190`, 2026-11-24).** Quality gate passed; 8,824 lines
 analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open issues, all
-major/medium or lower, none of high severity. Each issue, its assessment and its mitigation
+major/medium or lower, none of high severity. (The 89.9% is SonarQube's coverage over its
+full analysed scope, imported from the same c8 `lcov`; the 91.9% in §5 is c8's own line
+coverage of the API and the bridges — the two tools count over slightly different file
+sets, hence the ~2-point gap.) Each issue, its assessment and its mitigation
 (fix by the module owner, or accept with a reason) are in
 [`docs/tests/quality/`](../tests/quality); the raw artifact files are in
 [`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
