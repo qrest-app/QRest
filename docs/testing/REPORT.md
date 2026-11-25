@@ -318,8 +318,36 @@ this gap is in #26 (11.2).
 | `common` | 86.6% | 46.2% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
 | `triage` | 85.5% | 75.3% | The Groq client is not called without a key; §9.5 |
 | `realtime` | 84.9% | 88.9% | `realtime.gateway.ts` 69%: no Jest test opens a socket (see below) |
-| `storage` | 72.9% | 62.5% | `s3-storage.service.ts` 45%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment |
+| `storage` | 72.9% | 62.5% | `s3-storage.service.ts` 45%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment, where it is checked by hand (next paragraph) |
 | All of `apps/api` and `src/` | 91.9% | 77.3% | |
+
+**Photo upload on staging (US-FORM-03, D-FORM-2; B1, B4).** The S3 path runs only in the
+deployment, so it was checked by hand on staging. Until 2026-11-25 afternoon every guest
+request with a photo answered 503 `PHOTO_STORAGE_UNAVAILABLE`, and the request was not
+saved. Three causes were found and fixed one after the other:
+1. The AWS SDK adds CRC32 checksum headers to every upload since version 3.729, which
+   Tigris's documentation does not cover. PR #61 sends them only where an operation
+   requires one (`requestChecksumCalculation: 'WHEN_REQUIRED'`).
+2. The secret key in the staging service's settings did not belong to its access key id.
+3. The new key had no permission on the bucket.
+
+Causes 2 and 3 were settings in Render and Tigris, not code; Güney fixed them. Before PR
+#61 the log line held only the error name, so the three looked alike. PR #61 also logs the
+HTTP status of the storage service, and that told them apart.
+
+Checked on staging after the fixes (`main` at `1706445`):
+
+| Check | Expected | Result |
+|---|---|---|
+| Guest, room 101 link, from the API: request with a PNG photo | 201, request saved | 201 in 1.0 s (15:59) |
+| Guest, the same request's photo through `GET /g/:qrToken/requests/:id/photo` | the same file | 200, `image/png`, byte for byte the uploaded file |
+| Staff photo route `GET /requests/:id/photo` with no token | 401 (US-FORM-03 3.4) | 401 |
+| Guest photo route with a wrong QR token | 401 (US-FORM-03 3.4) | 401 |
+| Staff, `hkA`, opens the request and its photo (Güney) | the photo is shown | 200 |
+| Guest, room 101 link, in a phone browser on a mobile network: request with a photo | the request is confirmed and the photo is stored | "Talebiniz alındı" at 16:09; the photo (JPEG, 1.9 MB) reads back with 200 through the guest route |
+
+The anonymous request to the bucket address itself answers `AccessDenied`. The photo is
+reached only through the API, as D-FORM-2 requires.
 
 **Open points.**
 
@@ -346,7 +374,8 @@ this gap is in #26 (11.2).
   because the tests do not run in a browser.
 - **Other `test.todo` scenarios of the API stories** need a decoder or the browser:
   US-ADMIN-04 4.1b and 4.2b (decode the PNG, parse the PDF), US-FORM-03 3.4 (the photo
-  URL without a login), US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
+  URL without a login; checked by hand on staging, see "Photo upload on staging" above),
+  US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
   PR #22 check at the database level), and US-FORM-04 4.3 (a frontend test).
 - **Performance** of the API was measured with k6 against staging on 2026-11-25, on a warm
   instance (§6, `docs/tests/non-func-tests/`):
