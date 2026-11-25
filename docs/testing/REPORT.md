@@ -435,7 +435,84 @@ on a warm instance.
 
 ### 9.3 Guest app
 
-_To be written by Nehir._
+The guest app (WBS 5.5, `apps/web/src/guest/`) is the page a guest opens from the room's QR
+link, with no app and no login: it shows the room's requests, the new-request form (category,
+description, optional photo), the status screen with live updates, cancellation and rating, in
+Turkish or English. It holds no business rule of its own: the room comes only from the QR
+token, and every check (token, room, 24-hour window, status, photo type and size) is done by
+the API, which answers 401, 403 or 400 with a code from `ApiErrorCode` / `FieldErrorCode`;
+the app turns the code into a TR or EN sentence.
+
+The guest app was first built against a mock (PR #12) and moved to the real API in PR #40
+(branch `feat/guest-real-api`, open at the time of writing). The rows marked "PR #40" below
+were checked on that branch.
+
+**How the module is checked.**
+
+| Check | What it covers | Stories | Result |
+|---|---|---|---|
+| Acceptance tests of the API the guest app calls (`tests/functional/`) | Token resolution, the room's list, form validation, photo, create and repeat, cancel, rate, the guest stream with an invalid token | US-QR-01, US-QR-02, US-FORM-01 to 04, US-LC-01, US-LC-06, US-LC-08, US-RT-05 5.2 | 27 of 31 scenarios covered by a passing test ([matrix](../tests/coverage/traceability-matrix.md)); `test.todo`: US-FORM-03 3.4, US-FORM-04 4.3, US-RT-04 4.1 and 4.2. See [§9.1](#91-api): they test the API, not the page |
+| `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value, including every `guest.*` key and the sentence of each error code | US-I18N-02 | Passes (426 keys on PR #40) |
+| Contract check against the API code | Each route, body and answer the page uses (`qr-access/`, `requests/` with `guest-form.ts` and `guestRequestJson`, the SSE route) compared with `guest/api.ts`; reviewed by Güney on PR #40 | B1 | 4 defects found and fixed, listed below |
+| Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
+| Closed stream against a stub API | Headless Chrome, Vite dev server and a stub whose `/stream` answers 401 or 500 | US-RT-05 5.2 | Pass (2026-11-25): 401 then `resolve` 401 shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button |
+| Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25, Azra's Mac, PR #40 at `19c6c50`): 10 of 10 |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+
+**Manual run against the real API (2026-11-25).** The guest steps were done in the guest
+page. The staff steps (claim, start, complete as `hkA`), the room deactivation (`admin1`),
+the repeated create and the photo upload were sent to the API directly from the browser,
+not through the staff screens. Room links came from `POST /admin/rooms/:number/qr`.
+
+| # | Step | Stories | Result |
+|---|---|---|---|
+| 1 | Open the room 101 link | US-QR-01 1.1 | Pass: no login, "Room 101" |
+| 2 | Create a request (Housekeeping, "Could I get two extra towels?") | US-FORM-01, US-FORM-04 4.1 | Pass: `POST /g/:qrToken/requests` 201, status screen, stream 200 |
+| 3 | Same body and `clientRequestId` twice | US-FORM-04 4.2 | Pass: 201, then 200 with the same `id`; one request in the list |
+| 4 | List and detail | US-QR-02 2.2 | Pass |
+| 5 | Photo (multipart PNG) | US-FORM-03 3.1 | Pass: 201, `GET` of `photoUrl` 200 `image/png`, thumbnail on the status screen |
+| 6 | Claim, start, complete as `hkA` | US-RT-04 4.1, US-LC-06 6.2 | Pass: Assigned, In progress, Done arrive without a reload; the cancel button goes away after start |
+| 7 | Rate 5 with a comment | US-LC-08 8.1 | Pass: `POST .../rate` 200 |
+| 8 | Cancel a CREATED request | US-LC-06 6.1 | Pass: in-page confirmation, `POST .../cancel` 200 |
+| 9 | Changed token | US-QR-01 1.2 | Pass: `resolve` 401, invalid-room screen |
+| 10 | Room 102 deactivated while its status screen is open, then the API process stopped and started | US-RT-05 5.2, US-QR-01 1.4 | Pass: "Connection lost · reconnecting…" while the API is down; on restart `stream` 401, `resolve` 401, invalid-room screen |
+
+Not covered by the run: a photo over 5 MB (413), the TR/EN switch in the page (both category
+lists were read from the API), events of another room (US-RT-04 4.2), the 24-hour window.
+
+The guest app's own test cases, one line each with its US-* story and expected result, are
+listed for Abed in issue #56 (D1). The web app has no unit-test runner; adding one needs
+Güney's approval (CLAUDE.md section 6), so these cases are checked by the acceptance tests
+and by the Playwright run on staging.
+
+**Defects found when the guest app moved to the real API.** Güney's review of PR #40 found
+all four (the last two as optional points); they were fixed in commit `19c6c50`:
+
+| # | Defect | Effect before the fix | Fix |
+|---|---|---|---|
+| 1 | The status screen read `firstAssignedAt`, which the guest answer (`guestRequestJson`) does not carry | The "Assigned" step showed a time in the mock and none with the real API | The step shows no time, in the mock too (components.md section 4) |
+| 2 | A stream closed by an HTTP error (401 for an invalid or deactivated room) was shown as a dropped connection | The guest saw "reconnecting" forever, because the browser does not retry a closed `EventSource` | The token is checked again: invalid-room screen on 401, otherwise "Live updates stopped" with a retry (US-RT-05 5.2) |
+| 3 | A photo refused with 413 was mapped by its code (`VALIDATION_FAILED`) first | A generic form error instead of the photo sentence | 413 is mapped before the code (US-FORM-03 3.3) |
+| 4 | The description was counted in UTF-16 units (`.length`, `maxLength`); the API counts code points | With emoji, the counter and the 500 limit disagreed with the API | Counted in code points, as `guest-form.ts` does (US-FORM-02 2.2) |
+
+None of these was an API defect: in each case the API matched `components.md` and the page
+did not. The mock answers like the API, so the page runs the same code with and without it.
+
+**Known limits and findings.**
+- The English category names are the seed keys (`housekeeping`, `roomService`,
+  `technical`): the seed sets `nameEN` to them and the page shows `name` as the API sends it
+  (US-I18N-02 2.2). Raised with Güney and Zeynep; the seed and its fixtures are not in this
+  module.
+- Without a Groq key the water-leak request got NORMAL priority from the keyword rules
+  (§9.5); the staging key decides what the demo shows.
+- Deactivating a room does not end its open guest stream; the guest page notices only when
+  the connection drops. Ctrl+C on the API stops listening but keeps open SSE connections, so
+  step 10 needed `pkill -9 -f dist/main.js`.
+
+_Issue #15: D7 (this section), B1, E2. Written with the help of an AI coding agent
+(Claude Code), which ran the manual steps in the browser while Azra and Nehir watched, and
+drafted the text; the author checked every row against the code, the run and PR #40 (E2,
+E4)._
 
 ### 9.4 Staff and admin screens
 
