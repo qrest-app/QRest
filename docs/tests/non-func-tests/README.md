@@ -68,20 +68,20 @@ Run on 2026-11-25 between 02:48 and 02:56 (Turkey time) from Güney's computer, 
 | Run | Load | Limit | Result | Verdict |
 |---|---|---|---|---|
 | `request-create.k6.js`, `SCENARIO=burst` | 20 virtual users for 2 min: **1,025 guest requests** | p95 < 2 s, p99 < 5 s, under 1% errors (US-AI-04) | p95 **1.51 s**, p99 1.70 s, median 709 ms; **0 errors** (1,025 of 1,025 answered 201) | pass |
-| `request-create.k6.js`, `SCENARIO=probe` | 24 requests in 1 min | p95 < 5 s | p95 **348 ms**, median 134 ms; 0 errors | pass on time; **the model was not reached**, see below |
+| `request-create.k6.js`, `SCENARIO=probe`, after the key fix (12:04) | 24 requests in 1 min | p95 < 5 s | p95 **629 ms**, median 461 ms, slowest 1.21 s; 0 errors; **24 of 24 reached the model** (`triageSource = LLM`) | pass |
+| `request-create.k6.js`, `SCENARIO=probe`, first run (02:48) | 24 requests in 1 min | p95 < 5 s | p95 348 ms; 0 errors; **0 of 23 counted reached the model**: Groq answered 401, every request used the keyword rules | pass on time; it showed the invalid key, see below |
 | `dashboard.k6.js`, 1 user | 20 calls of `/dashboard/metrics` over the 10,000-request period | 2 s (D-DASH-4) | p95 **770 ms**, median 418 ms | pass |
 | `dashboard.k6.js`, 10 users | 10 users calling it without a pause for 1 min (153 calls) | 2 s (D-DASH-4) | p95 **6.09 s**, median 4.0 s; 0 errors | **fail under this load**, see below |
 | `realtime-socketio.k6.js` | **50 staff clients** connected to Socket.IO `/staff`; one guest request every 5 s, 12 in all | 2 s from change to delivery (D-RT-1) | **600 of 600 events delivered**; p95 **139 ms**, median 121 ms; end to end (guest submit to staff screen) p95 226 ms | pass |
 
 **How to read it.**
 - **The guest is never kept waiting.** Under a burst of 1,025 requests in two minutes, every request was confirmed, and 95% of them within 1.5 s. Real-time delivery to 50 connected staff clients is 15 times faster than its limit.
-- **The model was not reached on staging; this is a finding, not a pass.** The staging logs show `Groq responded 401; falling back to rules` for every request, so the staging key in Render is not valid. The model-vs-rules count of the probe confirms it: 23 of 23 counted requests have `triageSource = RULES`.
-
-  The fallback did what US-AI-04 asks: the guest still got an answer quickly. But the probe measured the keyword rules, not the model.
-  - Fix: Güney replaces `GROQ_API_KEY` in the Render environment.
-  - Then the probe runs again, and its row is updated with the number of requests that reached the model.
-
-  The burst ran while the key was invalid, so it used none of Groq's daily allowance. It measures the same fallback path a guest gets when the model is rate-limited (HTTP 429).
+- **The model answers within the guest's limit.** With the model in the loop, every one of 24 requests was triaged by Groq, and the guest's confirmation came within 629 ms at p95 and 1.21 s at worst, against 5 s (US-AI-04, D-AI-3). That is about 330 ms more than the keyword rules, which is the cost of the model call.
+- **The first probe found a configuration error, and the fallback hid it from the guest.**
+  - At 02:48 the staging logs showed `Groq responded 401; falling back to rules` for every request: the Groq key in Render was not valid. The same was true of the Tigris keys (`putPhoto failed: SignatureDoesNotMatch`, found by Nisanur's photo test).
+  - Güney created new keys and entered them again, and the probe was run again at 12:04 (the row above). The photo upload is re-tested after the same fix.
+  - The guest never noticed, which is what US-AI-04 asks. But it also means a broken key does not show on the screen; it shows only in the logs. A start-up check that calls Groq once, or an alert on the warning, would catch it earlier. Recorded as an improvement.
+  - The burst ran while the key was invalid, so it used none of Groq's daily allowance. It measures the same fallback path a guest gets when the model is rate-limited (HTTP 429).
 - **The dashboard meets D-DASH-4 for one manager, not for ten managers refreshing without a pause.**
   - One user: 770 ms at p95, against the 2 s limit.
   - Ten users, each calling the heaviest query (three months, 10,000 requests and 43,952 history records) back to back: requests queue on the single free instance, whose CPU share is small, and p95 rises to 6.1 s. No request failed.
