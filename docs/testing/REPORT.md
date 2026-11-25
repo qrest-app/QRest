@@ -536,8 +536,9 @@ did not. The mock answers like the API, so the page runs the same code with and 
   priority from the keyword rules (§9.5). On staging the key works since the key fix of
   2026-11-25: the model probe reached the model in 24 of 24 requests, p95 629 ms
   ([non-functional tests](../tests/non-func-tests/README.md)).
-- The photo upload also works on staging: checked by Güney on 2026-11-25 after the photo
-  storage key fix, create 201 and the staff's read of the photo 200.
+- The photo upload also works on staging, checked on 2026-11-25 after the photo storage key
+  fix ([§9.1](#91-api)): create with a photo 201, the guest's and the staff's read of the
+  photo 200.
 - Deactivating a room does not end its open guest stream; the guest page notices only when
   the connection drops. Ctrl+C on the API stops listening but keeps open SSE connections, so
   step 10 needed `pkill -9 -f dist/main.js`.
