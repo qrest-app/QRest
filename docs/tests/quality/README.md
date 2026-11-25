@@ -18,7 +18,7 @@ The figures below are from the run on `main` at commit `eea2190`, 2026-11-24: CI
 | Coverage (from the c8 report) | 89.9% |
 | Duplicated lines | 0.2% |
 | Security hotspots | 0 |
-| Open issues | 10: 0 blocker, 0 critical, 10 major (old scale); 0 high, 9 medium, 1 low (new impact scale) |
+| Open issues | 10: 0 blocker, 0 critical, 10 major (old scale); 0 high, 10 medium by highest impact (new impact scale; `ui.tsx:58` also has a low maintainability impact, so `summary.md` counts 11 impacts) |
 
 SonarQube reported **no issue of high severity** (blocker or critical, or "high" impact). The highest severity found is **major / medium**, so the strategy below covers all ten issues.
 
