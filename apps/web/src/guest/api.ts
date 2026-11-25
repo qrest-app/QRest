@@ -186,7 +186,11 @@ export function openGuestStatusStream(
     onConnectionChange('live');
     onOpen();
   };
-  stream.onerror = () => onConnectionChange('reconnecting');
+  stream.onerror = () => {
+    // EventSource retries by itself only after a network drop. An HTTP error, such
+    // as 401 for an invalid or deactivated room (US-RT-05 5.2), closes it for good.
+    onConnectionChange(stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting');
+  };
   const handler = (event: MessageEvent<string>) => {
     try {
       const update = JSON.parse(event.data) as { id?: string; status?: GuestRequest['status'] };

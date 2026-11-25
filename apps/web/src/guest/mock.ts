@@ -21,7 +21,6 @@ function mockRequest(id: string, categoryId: string, description: string, status
     description,
     status,
     createdAt: new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString(),
-    firstAssignedAt: status === RequestStatus.ASSIGNED || status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.8 * 60 * 60 * 1000).toISOString() : null,
     startedAt: status === RequestStatus.IN_PROGRESS || status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.5 * 60 * 60 * 1000).toISOString() : null,
     completedAt: status === RequestStatus.DONE || status === RequestStatus.RATED ? new Date(Date.now() - hoursAgo * 0.25 * 60 * 60 * 1000).toISOString() : null,
   };
@@ -145,7 +144,7 @@ export function openGuestStatusStream(
 
     const now = new Date().toISOString();
     const updated: GuestRequest = request.status === RequestStatus.CREATED
-      ? { ...request, status: RequestStatus.ASSIGNED, firstAssignedAt: now }
+      ? { ...request, status: RequestStatus.ASSIGNED }
       : request.status === RequestStatus.ASSIGNED
         ? { ...request, status: RequestStatus.IN_PROGRESS, startedAt: now }
         : { ...request, status: RequestStatus.DONE, completedAt: now };

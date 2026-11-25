@@ -382,6 +382,7 @@
   "guest.live": "Canlı · otomatik güncellenir",
   "guest.connecting": "Canlı güncellemelere bağlanıyor…",
   "guest.reconnecting": "Bağlantı koptu · yeniden bağlanıyor…",
+  "guest.connectionLost": "Canlı güncellemeler durdu. Son durumu görmek için tekrar deneyin.",
   "guest.requestReference": "Referans: {id}",
   "guest.statusTimeline": "Talep durumu",
   "guest.startedCannotCancel": "İşlem başladığı için bu talep artık iptal edilemez. Planınız değişirse lütfen resepsiyonu arayın.",

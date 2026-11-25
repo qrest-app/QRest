@@ -382,6 +382,7 @@
   "guest.live": "Live · updates automatically",
   "guest.connecting": "Connecting to live updates…",
   "guest.reconnecting": "Connection lost · reconnecting…",
+  "guest.connectionLost": "Live updates stopped. Try again to see the latest status.",
   "guest.requestReference": "Reference: {id}",
   "guest.statusTimeline": "Request progress",
   "guest.startedCannotCancel": "Work has started, so this request can no longer be cancelled. Please call reception if your plans change.",

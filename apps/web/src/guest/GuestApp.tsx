@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiErrorCode, RequestStatus } from '@qrest/shared';
 import { cancelGuestRequest, createGuestRequest, getGuestCategories, getGuestRequest, getGuestRequests, guestPhotoHref, openGuestStatusStream, rateGuestRequest, resolveGuestRoom } from './api';
 import { guestText, useGuestLanguage } from './i18n';
@@ -18,6 +18,8 @@ function text(language: GuestLanguage, key: TextKey, values: Record<string, stri
 
 function apiErrorKey(error: unknown): TextKey {
   if (!(error instanceof GuestApiError)) return 'guest.errorGeneric';
+  // Before the codes: a photo over the server limit answers 413 with VALIDATION_FAILED.
+  if (error.status === 413) return 'guest.errorPhoto';
   if (error.code === ApiErrorCode.QR_TOKEN_INVALID) return 'guest.errorInvalidRoom';
   if (error.code === ApiErrorCode.INVALID_TRANSITION) return 'guest.errorCannotRate';
   if (error.code === ApiErrorCode.NOT_FOUND) return 'guest.errorRequestNotFound';
@@ -27,13 +29,22 @@ function apiErrorKey(error: unknown): TextKey {
   if (error.code === 'NETWORK_ERROR') return 'guest.errorNetwork';
   if (error.status === 0) return 'guest.errorNetwork';
   if (error.status === 503) return 'guest.errorServer';
-  if (error.status === 413) return 'guest.errorPhoto';
   if (error.status === 401) return 'guest.errorInvalidRoom';
   if (error.status === 403) return 'guest.errorForbidden';
   if (error.status === 404) return 'guest.errorNotFound';
   if (error.status === 409) return 'guest.errorCannotRate';
   if (error.status === 400) return 'guest.errorValidation';
   return 'guest.errorGeneric';
+}
+
+/** The room token is invalid or the room is inactive (resolve answers 401, US-QR-02). */
+function isInvalidTokenError(error: unknown): boolean {
+  return error instanceof GuestApiError && (error.code === ApiErrorCode.QR_TOKEN_INVALID || [401, 403, 404].includes(error.status));
+}
+
+/** Characters as the API counts them (code points, guest-form.ts), so an emoji counts as one. */
+function characterCount(value: string): number {
+  return [...value].length;
 }
 
 function statusTextKey(status: GuestRequest['status']): TextKey {
@@ -234,7 +245,7 @@ function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; 
     event.preventDefault();
     const nextErrors: Record<string, TextKey | undefined> = {};
     if (!categoryId) nextErrors.categoryId = 'guest.errorCategory';
-    const length = description.trim().length;
+    const length = characterCount(description.trim());
     if (length < 1 || length > 500) nextErrors.description = 'guest.errorDescription';
     if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024)) nextErrors.photo = 'guest.errorPhoto';
     setFieldErrors(nextErrors);
@@ -289,10 +300,10 @@ function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; 
         <div>
           <label htmlFor="description" className="mb-2 block text-lg font-bold text-slate-950">{guestText(language, 'guest.description')} <span className="font-normal text-slate-700">{guestText(language, 'guest.required')}</span></label>
           <p id="description-hint" className="mb-2 text-slate-700">{guestText(language, 'guest.descriptionHint')}</p>
-          <textarea id="description" name="description" value={description} onChange={(event) => { resetIdempotencyKeyIfPayloadChanged(categoryId, event.target.value); setDescription(event.target.value); setFieldErrors((current) => ({ ...current, description: undefined })); }} maxLength={500} aria-describedby={`description-hint description-count${fieldErrors.description ? ' description-error' : ''}`} aria-invalid={Boolean(fieldErrors.description)} className="min-h-40 w-full rounded-xl border border-stone-400 bg-white p-4 text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
+          <textarea id="description" name="description" value={description} onChange={(event) => { resetIdempotencyKeyIfPayloadChanged(categoryId, event.target.value); setDescription(event.target.value); setFieldErrors((current) => ({ ...current, description: undefined })); }} aria-describedby={`description-hint description-count${fieldErrors.description ? ' description-error' : ''}`} aria-invalid={Boolean(fieldErrors.description)} className="min-h-40 w-full rounded-xl border border-stone-400 bg-white p-4 text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
           <div className="flex justify-between gap-3">
             {fieldErrors.description ? <p id="description-error" className="text-red-900" role="alert">{guestText(language, fieldErrors.description)}</p> : <span />}
-            <p id="description-count" className="text-slate-700">{text(language, 'guest.characters', { count: description.length })}</p>
+            <p id="description-count" className="text-slate-700">{text(language, 'guest.characters', { count: characterCount(description) })}</p>
           </div>
         </div>
 
@@ -313,13 +324,14 @@ function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; 
   );
 }
 
-function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: string; requestId: string; language: GuestLanguage; navigate: GuestAppProps['onNavigate'] }) {
+function StatusScreen({ qrToken, requestId, language, navigate, onInvalidToken }: { qrToken: string; requestId: string; language: GuestLanguage; navigate: GuestAppProps['onNavigate']; onInvalidToken: () => void }) {
   const [request, setRequest] = useState<GuestRequest | null>(null);
   const [categories, setCategories] = useState<GuestCategory[]>([]);
   const [error, setError] = useState<TextKey | null>(null);
   const [working, setWorking] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [connection, setConnection] = useState<GuestStreamConnection>('connecting');
+  const [streamAttempt, setStreamAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -356,7 +368,17 @@ function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: str
       if (active) setError(apiErrorKey(cause));
     }
     return () => { active = false; closeStream?.(); };
-  }, [qrToken, requestId]);
+  }, [qrToken, requestId, streamAttempt]);
+
+  // A closed stream is not retried by the browser. Check the token again: an invalid
+  // or deactivated room gets the invalid-room screen (US-RT-05 5.2); otherwise the
+  // guest sees a final "live updates stopped" state with a retry button.
+  useEffect(() => {
+    if (connection !== 'closed') return;
+    let active = true;
+    resolveGuestRoom(qrToken).catch((cause: unknown) => { if (active && isInvalidTokenError(cause)) onInvalidToken(); });
+    return () => { active = false; };
+  }, [connection, qrToken, onInvalidToken]);
 
   useEffect(() => {
     let active = true;
@@ -377,7 +399,9 @@ function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: str
 
   const timeline = [
     { status: RequestStatus.CREATED, at: request.createdAt },
-    { status: RequestStatus.ASSIGNED, at: request.firstAssignedAt },
+    // The guest view carries no assignment time (guestRequestJson leaves out who holds
+    // the request and when, components.md 4), so this step shows no time.
+    { status: RequestStatus.ASSIGNED, at: null },
     { status: RequestStatus.IN_PROGRESS, at: request.startedAt },
     { status: RequestStatus.DONE, at: request.completedAt },
   ];
@@ -387,7 +411,9 @@ function StatusScreen({ qrToken, requestId, language, navigate }: { qrToken: str
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-5 py-8">
-      <p className="text-lg font-semibold text-green-900" role="status">{guestText(language, connection === 'live' ? 'guest.live' : connection === 'connecting' ? 'guest.connecting' : 'guest.reconnecting')}</p>
+      {connection === 'closed'
+        ? <p className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-100 p-4 text-lg font-semibold text-amber-950" role="status">{guestText(language, 'guest.connectionLost')}<button type="button" onClick={() => { setConnection('connecting'); setStreamAttempt((attempt) => attempt + 1); }} className="min-h-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{guestText(language, 'guest.retry')}</button></p>
+        : <p className="text-lg font-semibold text-green-900" role="status">{guestText(language, connection === 'live' ? 'guest.live' : connection === 'connecting' ? 'guest.connecting' : 'guest.reconnecting')}</p>}
       <h1 className="text-3xl font-bold text-slate-950" role="status" aria-live="polite" aria-atomic="true">{guestText(language, statusHeadlineKey(request.status))}</h1>
       <section className="rounded-xl border border-stone-300 bg-white p-5">
         <p className="text-lg font-bold">{category}</p>
@@ -489,6 +515,7 @@ export function GuestApp({ qrToken, route, onNavigate }: GuestAppProps) {
   const [resolveError, setResolveError] = useState<TextKey>('guest.errorNetwork');
   const [room, setRoom] = useState<string | null>(null);
   const [resolveAttempt, setResolveAttempt] = useState(0);
+  const markRoomInvalid = useCallback(() => setAccess('invalid'), []);
 
   useEffect(() => {
     let active = true;
@@ -496,10 +523,7 @@ export function GuestApp({ qrToken, route, onNavigate }: GuestAppProps) {
     resolveGuestRoom(qrToken).then((result) => { if (active) { setRoom(result.room); setAccess('valid'); } }).catch((cause: unknown) => {
       if (!active) return;
       setResolveError(apiErrorKey(cause));
-      const invalidToken = cause instanceof GuestApiError && (
-        cause.code === ApiErrorCode.QR_TOKEN_INVALID || [401, 403, 404].includes(cause.status)
-      );
-      setAccess(invalidToken ? 'invalid' : 'error');
+      setAccess(isInvalidTokenError(cause) ? 'invalid' : 'error');
     });
     return () => { active = false; };
   }, [qrToken, resolveAttempt]);
@@ -514,7 +538,7 @@ export function GuestApp({ qrToken, route, onNavigate }: GuestAppProps) {
       <GuestHeader route={route} room={room} language={language} onLanguageChange={setLanguage} navigate={onNavigate} />
       {route.screen === 'home' && <HomeScreen key={qrToken} qrToken={qrToken} room={room} language={language} navigate={onNavigate} />}
       {route.screen === 'new-request' && <RequestForm key={`${qrToken}-${route.screen}`} qrToken={qrToken} room={room} language={language} onCreated={(requestId) => onNavigate({ screen: 'status', requestId })} />}
-      {route.screen === 'status' && <StatusScreen key={`${qrToken}-${route.requestId}`} qrToken={qrToken} requestId={route.requestId} language={language} navigate={onNavigate} />}
+      {route.screen === 'status' && <StatusScreen key={`${qrToken}-${route.requestId}`} qrToken={qrToken} requestId={route.requestId} language={language} navigate={onNavigate} onInvalidToken={markRoomInvalid} />}
       {route.screen === 'rate' && <RatingScreen key={`${qrToken}-${route.requestId}`} qrToken={qrToken} requestId={route.requestId} language={language} navigate={onNavigate} />}
     </div>
   );

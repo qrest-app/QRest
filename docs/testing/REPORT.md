@@ -395,9 +395,11 @@ acceptance files are in [`tests/functional/`](../../tests/functional) and
 
 | Check | Evidence | Result in this worktree |
 |---|---|---|
-| Guest frontend compiles against the shared API types | `tsc -p tsconfig.json --noEmit` and `vite build` in `apps/web` | Pass (local build, 2026-11-23) |
+| Guest frontend compiles against the shared API types | `tsc -p tsconfig.json --noEmit` and `vite build` in `apps/web` | Pass (local build, 2026-11-25) |
 | API contract alignment | `apps/api/src/qr-access/`, `apps/api/src/requests/`, `apps/api/src/realtime/` compared with `apps/web/src/guest/api.ts` | Source review: routes, payloads and response wrappers align; not an end-to-end run |
 | QR resolution, invalid token, request create (201/retry 200), list/read, photo, cancel, rate and SSE | `US-QR-01/02`, `US-FORM-01/02/03/04`, `US-LC-06/08`, `US-RT-04/05` | Not run against a live API in this worktree |
+| Stream closed by an HTTP error (US-RT-05 5.2) | Headless Chrome against the Vite dev server and a stub API whose `/stream` answers 401 or 500 | Pass (2026-11-25): 401, then `resolve` 401, shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button. A stub, not the real API |
+| "Assigned" step on the status screen | `guestRequestJson` in `apps/api/src/requests/request-json.ts` | The guest view has no assignment time, so the step shows no time, in the mocks too |
 | Turkish/English and accessibility acceptance | `tests/frontend/US-I18N-*.test.js`, `US-A11Y-*.test.js` | Existing acceptance files identified; not run here |
 
 The guest API client uses `VITE_USE_MOCKS` to select mocks and `VITE_API_URL` for
