@@ -3,8 +3,9 @@
 ' Owner: Güney
 '
 ' Deployment of WBS 7.1 (Render chosen over Fly.io on 2026-11-23, CLAUDE.md
-' section 1): the pipeline and the Dockerfile exist; the cloud resources are
-' created by Güney.
+' section 1; the web app moved from Cloudflare Pages to Render static sites on
+' 2026-11-25, Design Report decision 11). Staging runs; production is created
+' before the first v* tag.
 ' Staging and production have the same shape and share no data, bucket or
 ' secret (US-CICD-05). Production is drawn in full; staging lists the same
 ' resources inside its own node.
@@ -17,16 +18,7 @@ actor "Guest" as Guest
 actor "Staff, manager, admin" as Staff
 
 node "Browser <<device>>\n(phone or computer)" as Browser {
-  artifact "apps/web SPA\ndownloaded from Pages;\nAPI URL fixed at build time" as Spa
-}
-
-cloud "Cloudflare" {
-  node "Cloudflare Pages\nproduction" as PagesProd {
-    artifact "apps/web static files\nAPI URL = qrest-api-production" as WebProd
-  }
-  node "Cloudflare Pages\nbranch alias staging\nstaging.<project>.pages.dev" as PagesStaging {
-    artifact "apps/web static files\nAPI URL = qrest-api-staging" as WebStaging
-  }
+  artifact "apps/web SPA\ndownloaded from the static site;\nAPI URL fixed at build time" as Spa
 }
 
 cloud "Tigris (S3-compatible, free, region eur)" {
@@ -34,7 +26,13 @@ cloud "Tigris (S3-compatible, free, region eur)" {
   storage "Bucket\nstaging, private" as R2Staging
 }
 
-cloud "Render (free web services, Frankfurt)" {
+cloud "Render (free plan, Frankfurt)" {
+  node "qrest-web-production\nstatic site (CDN, does not sleep)\nrewrite /* -> /index.html" as WebSiteProd {
+    artifact "apps/web static files\nVITE_API_URL = qrest-api-production" as WebProd
+  }
+  node "qrest-web-staging\nstatic site\nqrest-web-staging.onrender.com" as WebSiteStaging {
+    artifact "apps/web static files\nVITE_API_URL = qrest-api-staging" as WebStaging
+  }
   node "qrest-api-production\nDocker container, 1 instance\nhealth check: GET /health\nsleeps after 15 min idle" as ApiProd {
     artifact "apps/api\nNestJS: REST, Socket.IO, SSE" as Api
     artifact "Render environment (secrets)\nQR_SECRET, JWT_SECRET,\nDATABASE_URL, S3_* and Groq keys" as SecProd
@@ -56,12 +54,12 @@ cloud "Upstash" {
 cloud "GitHub" {
   node "Repository\nmain, pull requests, tags" as Repo
   node "GitHub Actions\ntests, Semgrep, secret scan,\nimage build, migrate, deploy" as Actions
-  node "GitHub Secrets\nRender and Cloudflare tokens,\nDATABASE_URL_STAGING / _PRODUCTION" as Secrets
+  node "GitHub Secrets\nRender API key,\nDATABASE_URL_STAGING / _PRODUCTION" as Secrets
 }
 
 Guest --> Browser : opens /g/:qrToken
 Staff --> Browser : logs in
-Browser --> PagesProd : HTTPS, download SPA
+Browser --> WebSiteProd : HTTPS, download SPA
 Spa --> Api : HTTPS REST (/g/:qrToken or JWT)\nWSS Socket.IO, SSE
 
 Api --> DbProd : TLS, Prisma
@@ -71,7 +69,7 @@ Api ..> Redis : Socket.IO adapter\n(only with more than one instance)
 ApiStaging --> DbStaging : TLS, Prisma
 ApiStaging --> R2Staging : S3 API, photos
 ApiStaging --> Llm : HTTPS JSON\n(staging key)
-PagesStaging ..> ApiStaging : SPA calls the staging API
+WebSiteStaging ..> ApiStaging : SPA calls the staging API
 
 Repo --> Actions : pull request, push to main, tag v*
 Actions --> Secrets : read at deploy time
@@ -79,8 +77,8 @@ Actions --> DbStaging : push to main:\nprisma migrate deploy
 Actions --> ApiStaging : then Render API deploy\nof the tested commit, then /health
 Actions --> DbProd : tag v* on main:\nprisma migrate deploy
 Actions --> ApiProd : then Render API deploy\nof the tagged commit, then /health
-Actions --> PagesStaging : push to main: build,\nwrangler --branch=staging
-Actions --> PagesProd : tag v*: build,\nwrangler --branch=main
+Actions --> WebSiteStaging : push to main: Render API deploy\nof the same commit, then GET /
+Actions --> WebSiteProd : tag v*: Render API deploy\nof the tagged commit, then GET /
 
 legend bottom
   Solid arrow: used in this version. Dashed arrow: prepared, not active (charter, Out-of-Scope), or the staging path.
