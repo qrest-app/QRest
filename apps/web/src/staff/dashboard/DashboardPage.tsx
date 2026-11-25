@@ -115,8 +115,8 @@ function CategoryBars({ metrics, categories }: { metrics: DashboardMetrics; cate
                 <th scope="row" className="w-36 py-2 pr-3 text-left font-normal text-gray-900">
                   {label(key)}
                 </th>
-                <td className="py-2" aria-hidden="true">
-                  <div className="h-5 rounded-r bg-blue-600" style={{ width: `${Math.max(2, (value / max) * 100)}%` }} />
+                <td className="py-2">
+                  <div aria-hidden="true" className="h-5 rounded-r bg-blue-600" style={{ width: `${Math.max(2, (value / max) * 100)}%` }} />
                 </td>
                 <td className="w-12 py-2 pl-3 text-right font-semibold tabular-nums">{number(value)}</td>
               </tr>
