@@ -9,6 +9,8 @@ The figures below are from the run on `main` at commit `eea2190`, 2026-11-24: CI
 - `issues.json`;
 - `hotspots.json`.
 
+**Latest run.** On `main` at `1217c8a` (2026-11-25, after #60; CI run [45647847952](https://github.com/Guney-Tepeli/QRest/actions/runs/45647847952)): quality gate passed, **9 open issues**, coverage 89.7%, 8,829 lines of code. Issue 9 below is gone; the other nine are the same.
+
 ## Result
 
 | Measure | Value |
@@ -30,13 +32,14 @@ SonarQube reported **no issue of high severity** (blocker or critical, or "high"
 | 2, 3 | `apps/web/src/guest/GuestApp.tsx:144`, `apps/web/src/guest/routes.tsx:27` | S9383, bug | A promise is not awaited and has no rejection handler | Line 144 uses `Promise.allSettled`, which never rejects; line 27 is `navigate()` of React Router, whose returned promise is not used. No error is lost today, but a later change could hide one | Mark the calls `void ...`, or add `.catch` with the guest error state. Owner: Nehir |
 | 4–7 | `apps/api/src/config.ts:104`, `apps/web/src/staff/config.ts:10`, `apps/web/src/staff/mock/server.ts:89, 617` | S8786, code smell | A regular expression can backtrack | `/\/+$/` and `/=+$/` remove trailing `/` or `=`. The input is a setting from the environment (the base URL) or a short token in the mock, never user input, so slow backtracking cannot be triggered from outside | Accept, with this reason. Optional: replace with a loop or `trimEnd`-style helper. The mock never reaches a production build (CLAUDE.md section 5) |
 | 8 | `apps/web/src/staff/admin/QrCodesPage.tsx:112` | S6853, code smell | A form label must have accessible text | Accessibility (US-A11Y-01). The PNG/PDF choice is a `<label>` around a radio button, and its text comes from the translation function `t()` in nested `<span>` elements. Static analysis cannot see translated text, so this is most likely a false positive | Check it with axe-core in the Playwright run on staging. If axe finds no problem, accept it with that evidence; otherwise add an `aria-label`. Owner: Azra (fix), Abed (axe run) |
-| 9 | `apps/web/src/staff/dashboard/DashboardPage.tsx:118` | S6825, code smell | `aria-hidden` on an element that can take focus | The bar of the chart is decoration; the number is in the cell before it. Screen readers skip it, which is intended; the rule fires on the table cell | Move `aria-hidden` to the inner `<div>` only. Owner: Azra |
+| 9 | `apps/web/src/staff/dashboard/DashboardPage.tsx:118` | S6825, code smell | `aria-hidden` on an element that can take focus | The bar of the chart is decoration; the number is in the cell before it. Screen readers skip it, which is intended; the rule fires on the table cell | **Fixed** in #60 (Azra, merged 2026-11-25): `aria-hidden` moved to the inner `<div>`. The issue is gone in the run on `1217c8a` |
 | 10 | `apps/web/src/staff/ui.tsx:58` | S6845, code smell | `tabIndex` on a non-interactive element | This is on purpose: a scrollable table region must take keyboard focus, so keyboard users can scroll it (WCAG 2.1.1, US-A11Y-02). It has `role="region"` and an accessible name | Accept, with this reason |
 
 **Plan.**
 - **Accepted (4–7, 10):** these issues have a written reason above.
 - **To check (8):** the axe-core run decides whether it is accepted or fixed.
-- **To fix (1–3, 9):** the module owners fix these in their own pull requests: Nehir 1–3, Azra 9. They are small changes.
+- **Fixed (9):** Azra, #60.
+- **To fix (1–3):** Nehir fixes these in her own pull request. They are small changes.
 - **Watching the result:** the quality gate is recorded, not enforced, so a new issue does not block a merge. The `sonarqube-report` artifact of every run on `main` shows whether the count goes down.
 
 ## The other static checks

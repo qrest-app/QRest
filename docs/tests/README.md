@@ -6,7 +6,7 @@ The software test deliverable of QRest (CMPE 331, Issue #15 items D1 to D8). The
 |---|---|---|
 | Traceability matrix; requirements and code coverage | [`coverage/`](coverage) | 62 stories and 154 scenarios. **115 scenarios (74.7%) covered** by a passing test, 0 failing, 0 without a test. API code coverage **91.9% lines**, 77.3% branches |
 | Non-functional tests and their results | [`non-func-tests/`](non-func-tests) | Security, data integrity, reliability, performance at scale, configuration safety: **39 of 39 pass**. Load tests (k6) and penetration scan (OWASP ZAP) against staging |
-| SonarQube results and mitigation | [`quality/`](quality) | Quality gate **passed**; 10 issues, **none of high severity**; each one is fixed by its owner or accepted with a reason |
+| SonarQube results and mitigation | [`quality/`](quality) | Quality gate **passed**; 10 issues, **none of high severity**; each one is fixed by its owner or accepted with a reason. One is already fixed (#60): 9 open on `main` at `1217c8a` |
 | Important tests and how to read the results | [REPORT.md §10](../testing/REPORT.md#10-important-tests-and-how-to-read-the-results) | The twelve tests that matter most, and what their results mean |
 | Results by module | [REPORT.md §9](../testing/REPORT.md#9-results-by-module) | API, database, guest app, staff screens and AI triage, each written by its owner |
 

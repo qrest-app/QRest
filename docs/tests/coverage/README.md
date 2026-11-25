@@ -15,6 +15,13 @@ the CI settings, and the coverage comes from CI run
 [45273611410](https://github.com/Guney-Tepeli/QRest/actions/runs/45273611410), artifact
 `coverage-report`.
 
+**Re-checked on 2026-11-25** on `main` at `1217c8a`, after #57, #61, #60 and #49 (CI run
+[45647847952](https://github.com/Guney-Tepeli/QRest/actions/runs/45647847952)): the same tests, all passing; lines 91.7% (4,532 of 4,940),
+branches 77.1% (494 of 641), functions 85.4% (199 of 233). The only file that changed is
+`storage/s3-storage.service.ts` (PR #61 added the HTTP status to the storage error log, a
+path that runs only against the bucket and was checked by hand on staging, REPORT section 9.1).
+The tables below keep the `eea2190` figures, which the other documents quote.
+
 ## 1. Requirements coverage
 
 The requirements are 62 user stories with 154 acceptance scenarios (Given/When/Then), in

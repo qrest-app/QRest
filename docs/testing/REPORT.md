@@ -145,7 +145,10 @@ coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but
 instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
 build — hence c8.
 
-Figures of the run on `main` at `eea2190` (2026-11-24, CI run 45273611410):
+Figures of the run on `main` at `eea2190` (2026-11-24, CI run 45273611410). Re-checked on
+`main` at `1217c8a` (2026-11-25, CI run 45647847952): 91.7% lines, 77.1% branches, 85.4%
+functions; only `s3-storage.service.ts` changed, with the storage error log of PR #61
+([coverage README](../tests/coverage/README.md)).
 
 | Metric | Coverage |
 |---|---|
@@ -245,7 +248,8 @@ analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open is
 major/medium or lower, none of high severity. (The 89.9% is SonarQube's coverage over its
 full analysed scope, imported from the same c8 `lcov`; the 91.9% in §5 is c8's own line
 coverage of the API and the bridges — the two tools count over slightly different file
-sets, hence the ~2-point gap.) Each issue, its assessment and its mitigation
+sets, hence the ~2-point gap.) On `main` at `1217c8a` (2026-11-25, after #60) the quality gate passes
+with 9 open issues: the `aria-hidden` issue of the dashboard is fixed. Each issue, its assessment and its mitigation
 (fix by the module owner, or accept with a reason) are in
 [`docs/tests/quality/`](../tests/quality); the raw artifact files are in
 [`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
