@@ -40,6 +40,26 @@ flowchart TD
     I -->|"Approve and CI green"| J["Author merges; the branch is deleted"]
 ```
 
+### 2.0 Before the code: requirements, analysis and design
+
+The same rule applied before any code was written; each phase report records it in its own
+"Use of AI" section, with the agent's errors that people caught:
+- **Requirements** ([Requirements Report §7](../requirements/REPORT.md#7-use-of-ai)): each person
+  decided the content of their area (the plan, the user stories, the tests) and the agent drafted
+  the documents, the PERT schedule, the traceability tables and the acceptance test suite (#2),
+  under rules fixed first (one file per story, a test fails on an assertion, never fakes a case).
+- **Analysis** ([Analysis Report §7](../analysis/REPORT.md#7-use-of-ai)): people chose the
+  entities, relations and models to keep; the agent drafted the PlantUML models and checked them
+  against the requirement files. The first draft of that section described only one person's
+  use of AI; the gap was noticed and the section was rewritten from every member's answer.
+- **Design** ([Design Report §7](../design/REPORT.md#7-use-of-ai)): Nisanur fixed the module and
+  class names in `components.md` first; the agents then drafted the sequence and class diagrams
+  from them. A separate agent session, which had written none of the diagrams, compared every
+  call in the sequence diagrams with the class diagram and listed 30 findings; the team lead
+  checked a sample in the files before acting, and the owners fixed their own diagrams. The
+  architecture and real-time choices followed the charter's "propose, compare, choose" rule, and
+  the AI provider of the product was chosen there (Design Report 6.1).
+
 ### 2.1 Instructions before work
 
 Every agent starts from the same two inputs:
@@ -106,8 +126,26 @@ Every change reaches `main` through a pull request (CLAUDE.md section 3):
    approved by the owner of the area they touch.
 4. The author merges, so the work stays in the author's own history (A2).
 
-Agents also help with reviews: the agent reads the diff against the source and drafts the
-comments, and the reviewer reads and edits them before they are posted under their name.
+Agents also help with reviews. For Güney's reviews, his agent reads the diff against the
+source and posts the review comments on the pull request directly, on his instruction; Güney
+reads what was posted afterwards and corrects it in a follow-up comment when needed. An
+**Approve** and a merge are given only on his explicit word. A review comment never replaces
+the author's own fix: the author pushes the fixes under their own account.
+
+### 2.5 One task through the pipeline: the guest app on the real API (#40)
+
+| Stage | What happened (quoted from the repository) |
+|---|---|
+| **Task message** (team-messages.md, Nehir, step 4) | "Switch the guest app from the mocks to the real API (B1) [...] and the live status over the guest SSE stream GET /g/:qrToken/stream" and "Agent: if the API answers differently from components.md, do not work around it in the web app; tell Nehir to contact Nisanur with the route, the request and the answer." |
+| **Agent's output** (#40, commit `3f10566`) | The status screen built its timeline from the request: `{ status: RequestStatus.ASSIGNED, at: request.firstAssignedAt }` (`GuestApp.tsx:380`). The stream handler treated every error as a dropped network: `stream.onerror = () => onConnectionChange('reconnecting');` (`api.ts:189`). Type check and build passed, and the mock showed a time for every step. |
+| **Human review** (Güney, 2026-11-23, on #40) | "`GuestApp.tsx:380` reads `request.firstAssignedAt`, but the guest answer does not have it. `guestRequestJson` (`request-json.ts:73`) returns only the common fields and `photoUrl`." And: "`EventSource` retries only after a network drop. When the stream answers 401 (room deactivated or invalid token, US-RT-05 5.2), `readyState` is `CLOSED` and it never retries. The guest then sees 'reconnecting' forever." |
+| **Follow-up task** (team-messages.md, Nehir) | "The timeline reads firstAssignedAt, which the guest answer does not have; drop it or ask Nisanur and Güney to add it to the guest view." and "When the SSE stream is closed (401), show the invalid-room or 'connection lost' state instead of 'reconnecting' forever." |
+| **Fix** (Nehir with her agent, commit `19c6c50`) | The step shows no time, in the mock too: `{ status: RequestStatus.ASSIGNED, at: null }`, with no API change. The stream reports `closed` when `stream.readyState === EventSource.CLOSED`, the page calls `resolve` again, and shows the invalid-room screen on 401 or "Live updates stopped" with a retry. |
+| **Verification** | A stub API whose `/stream` answers 401 and 500, and a ten-step run against the real API, including a room deactivated while its status screen is open (REPORT §9.3). CI green, then an Approve. Nehir recorded the mistake in the PR under E5. |
+
+The agent's code compiled and looked right against the mock; what it got wrong was the contract
+with the API. The review found it by reading the API's own answer (`guestRequestJson`), which is
+the check the pipeline puts at the review step.
 
 ## 3. Traceability of AI contributions (E4)
 
@@ -115,8 +153,12 @@ comments, and the reviewer reads and edits them before they are posted under the
   #40); CLAUDE.md section 7 allows these lines.
 - **Pull requests:** an "AI usage" section says what the agent did and what the person
   checked, for example #29, #31, #37, #40, #41, #50, #57, #62.
-- **Reports:** each phase report has a "Use of AI" section with the errors caught in that
-  phase: Requirements Report section 7, Analysis Report section 7, Design Report section 7.
+- **Reports:** the Requirements, Analysis and Design Reports each have a "Use of AI" section
+  (section 7) with the errors caught in that phase. The Software Testing Report
+  (`docs/testing/REPORT.md`) has no such section yet: its AI use is recorded in the pull requests
+  that wrote it (for example #50 for §9.1, #40 for §9.3, #62 for `docs/tests/` and §10) and in
+  section 4 below. A "Use of AI" section is added to it after #62, the test delivery, is merged,
+  so that pull request does not change under review.
 - **Instructions:** the agents' instructions are files in the repository (`CLAUDE.md`,
   `team-messages.md`), with their history in git.
 
