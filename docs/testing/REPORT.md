@@ -480,7 +480,7 @@ were checked on that branch.
 
 | Check | What it covers | Stories | Result |
 |---|---|---|---|
-| Acceptance tests of the API the guest app calls (`tests/functional/`) | Token resolution, the room's list, form validation, photo, create and repeat, cancel, rate, the guest stream with an invalid token | US-QR-01, US-QR-02, US-FORM-01 to 04, US-LC-01, US-LC-06, US-LC-08, US-RT-05 5.2 | 27 of 31 scenarios covered by a passing test ([matrix](../tests/coverage/traceability-matrix.md)); `test.todo`: US-FORM-03 3.4, US-FORM-04 4.3, US-RT-04 4.1 and 4.2. See [§9.1](#91-api): they test the API, not the page |
+| Acceptance tests of the API the guest app calls (`tests/functional/`) | Token resolution, the room's list, form validation, photo, create and repeat, cancel, rate, the guest stream with an invalid token | US-QR-01, US-QR-02, US-FORM-01 to 04, US-LC-01, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | 27 of 31 scenarios covered by a passing test ([matrix](../tests/coverage/traceability-matrix.md)); `test.todo`: US-FORM-03 3.4, US-FORM-04 4.3, US-RT-04 4.1 and 4.2. See [§9.1](#91-api): they test the API, not the page |
 | `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value, including every `guest.*` key and the sentence of each error code | US-I18N-02 | Passes (426 keys on PR #40) |
 | Contract check against the API code | Each route, body and answer the page uses (`qr-access/`, `requests/` with `guest-form.ts` and `guestRequestJson`, the SSE route) compared with `guest/api.ts`; reviewed by Güney on PR #40 | B1 | 4 defects found and fixed, listed below |
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
@@ -532,8 +532,12 @@ did not. The mock answers like the API, so the page runs the same code with and 
   `technical`): the seed sets `nameEN` to them and the page shows `name` as the API sends it
   (US-I18N-02 2.2). Raised with Güney and Zeynep; the seed and its fixtures are not in this
   module.
-- Without a Groq key the water-leak request got NORMAL priority from the keyword rules
-  (§9.5); the staging key decides what the demo shows.
+- The local API has no Groq key, so in the local run the water-leak request got NORMAL
+  priority from the keyword rules (§9.5). On staging the key works since the key fix of
+  2026-11-25: the model probe reached the model in 24 of 24 requests, p95 629 ms
+  ([non-functional tests](../tests/non-func-tests/README.md)).
+- The photo upload also works on staging: checked by Güney on 2026-11-25 after the photo
+  storage key fix, create 201 and the staff's read of the photo 200.
 - Deactivating a room does not end its open guest stream; the guest page notices only when
   the connection drops. Ctrl+C on the API stops listening but keeps open SSE connections, so
   step 10 needed `pkill -9 -f dist/main.js`.
