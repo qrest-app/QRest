@@ -126,6 +126,12 @@ Later on 2026-11-25: #44's two review points are fixed in f61036a, and you appro
 Later on 2026-11-25 (night): Güney ran k6 and ZAP against staging; the numbers and the raw outputs are in docs/tests/non-func-tests/ on test_work (bb7bdac). Please proof those rows. Two follow-ups for you:
 - realtime-latency.k6.js could not measure anything: it does not speak Socket.IO. Move results/k6/realtime-socketio.k6.js into tests/load/ in #44, replacing it.
 - The probe row is re-run after Güney fixes the staging Groq key (Groq answers 401 now).
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
+14. #44 waits until #62 is merged; Güney says when.
+15. Review #58 (ai-usage); you are its requested reviewer.
+16. Playwright on staging (step 5): the guest and staff flows on https://qrest-web-staging.onrender.com, in its own PR in tests/. axe-core for US-A11Y is a new package: ask Güney before adding it.
+   Agent: the staging password and QR links come from environment variables; never in the repository, a PR or a chat.
 ```
 
 ### Zeynep
@@ -174,6 +180,9 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
 - Section 9.2: if #49 is not merged by 16:00, push its 9.2 text to test_work yourself.
 
 Later on 2026-11-25: Abed approved #49. Merge it now (merge commit, delete the branch); its section 9.2 then reaches main, and Güney brings main into test_work at 20:00.
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
+11. Seed: the English category names are the seed keys (housekeeping, roomService, technical), because the seed writes the key into nameEN (Nehir's finding, REPORT 9.3). Write the English names into nameEN, in your own PR; check the tests and fixtures that read the category names. Güney seeds staging again after the merge.
 ```
 
 ### Nisanur
@@ -224,6 +233,10 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
 17. If you can, read docs/tests/ on test_work before 18:00 and comment on #59 (your section 9.1 is already in).
 
 Later on 2026-11-25 (night): the ZAP scan on staging found missing security headers on the API, all low risk (docs/tests/non-func-tests/README.md on test_work): X-Powered-By: Express, no X-Content-Type-Options, no Strict-Transport-Security. In your own PR, after the test delivery: app.disable('x-powered-by') and the two headers in main.ts, with no new package (helmet would need Güney's approval).
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
+18. The API security headers (ZAP) can start now, in your own PR: app.disable('x-powered-by'), X-Content-Type-Options: nosniff and Strict-Transport-Security in main.ts, no new package.
+19. Issue #15: #57 and #61 are merged and deploy-staging is green (run 45615793413). Tick B4 and C8 with evidence. Leave C1 open: the production deploy runs only with the first v* tag; say "staging done" in the comment.
 ```
 
 ### Nehir
@@ -268,6 +281,11 @@ Update 2026-11-25: Staging is live and seeded: web app https://qrest-web-staging
 
 TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
 12. Section 9.3 (guest app) by 18:00, on test_work: what was checked (the real API, the contract, the manual runs), the US-* stories and the results. It is the only empty module section of the report.
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
+13. #40: Güney reviews it again (your fixes in 19c6c50). Merge it after the Approve (merge commit, delete the branch); it closes step 4 (B1).
+14. SonarQube issues 1 to 3 in GuestApp.tsx and routes.tsx (docs/tests/quality/README.md): the Math.random fallback and the two promises. In #40 or in a small follow-up PR; only code, not the report.
+15. P1 rehearsal on staging with Azra, after #40 is merged and deployed.
 ```
 
 ### Azra
@@ -311,6 +329,9 @@ Update 2026-11-25: #41 and #43 are merged, thank you. Staging is live and seeded
 
 TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pull request of the branch test_work (#59) is tagged for Yeşim's review tonight. The PDF goes to learn.bilgi after her approval (2026-11-29). Güney drafted docs/tests/ (coverage, non-func-tests, quality) and REPORT.md section 10 in #59. Push your part as your own commits directly to the branch test_work, by 18:00. At 20:00 the content is frozen.
 11. Section 9.4 is already in, thank you. If you can, read docs/tests/quality/README.md (SonarQube issues 8 and 9 are in your screens) and comment on #59 before 18:00.
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
+12. P1 rehearsal on staging with Nehir, after #40 is merged and deployed. Güney seeds staging again before it and sends the new password privately.
 ```
 
 ### Güney (own tasks, for the record)
@@ -327,4 +348,7 @@ Update 2026-11-23 (evening): staging accounts and secrets are set (Cloudflare Pa
 
 Update 2026-11-25: #39 is merged; staging is live and seeded (SEED_PASSWORD, SEED_REQUESTS=10000). The web app is a Render static site (decision 11, #57, reviewer Nisanur). Next: merge #57; delete the Cloudflare secrets, token and Pages project; post the evidence for B4, C1 and C8 in Issue #15; the ai-usage PR is #58 (reviewer Abed); the AI pipeline document (E3); production resources before the first v* tag.
 TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (#59, branch test_work): drafted docs/tests/ and REPORT.md section 10. At 14:00, if Abed cannot run k6, install k6 (approved) and run it; at 20:00 freeze the content, merge main into test_work, build the matrix again; about 23:00 mark #59 ready for review and add Yeşim as reviewer. After her approval: the PDF on learn.bilgi by 2026-11-29, with the images inside the PDF.
+
+Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Merge it after Yeşim's approval; until then, no change to docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict. Then the PDF on learn.bilgi by 2026-11-29, and Nisanur ticks D1, D3, D4, D6 and D7.
+#57, #61, #60 and #49 are merged; the photo upload works on staging (three causes, REPORT 9.1). Next: review #40 again; security headers on the Render static site (CSP with frame-ancestors, X-Frame-Options); delete the old Tigris key qrest-api-staging-2 and the old Groq staging key; delete the Cloudflare secrets, token and Pages project; change the staging password and seed again before the rehearsal (it was pasted into an AI tool by mistake); the AI pipeline document (E3); production resources before the first v* tag (C1, C3).
 ```
