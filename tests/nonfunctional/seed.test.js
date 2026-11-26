@@ -14,6 +14,7 @@
  *   - SEED_MODE=production: no demo data, one admin from ADMIN_USERNAME/ADMIN_PASSWORD,
  *     an existing admin left unchanged on a second run.
  * Decision of Güney, 2026-11-23 (CLAUDE.md section 1, "Seed passwords").
+ * Task 11 (2026-11-25): English category names in nameEN, old keys renamed in place.
  *
  * The values below are test-only strings for the throwaway CI database.
  */
@@ -90,6 +91,40 @@ describe('Seed: demo mode', () => {
     expect(run.code).not.toBe(0);
     expect(run.output).toContain('SEED_PASSWORD is required');
     expect(await prisma.user.count()).toBe(0);
+  });
+});
+
+describe('Seed: category names (task 11)', () => {
+  // Nehir's finding (REPORT 9.3): nameEN held the code keys, and the page showed them.
+  test('US-I18N-02 2.2: the demo categories get English names in nameEN, Turkish names in nameTR', async () => {
+    expect(await runSeed()).toMatchObject({ code: 0 });
+
+    const categories = await prisma.category.findMany({ select: { nameEN: true, nameTR: true }, orderBy: { nameEN: 'asc' } });
+    expect(categories).toEqual([
+      { nameEN: 'Housekeeping', nameTR: 'Kat Hizmetleri' },
+      { nameEN: 'Room service', nameTR: 'Oda Servisi' },
+      { nameEN: 'Technical', nameTR: 'Teknik Servis' },
+    ]);
+  });
+
+  test('US-ADMIN-03: a database seeded with the old keys is renamed in place: same ids, no second category', async () => {
+    // A database as the earlier seed left it (staging): categories named by key, with a request.
+    const dept = await prisma.department.create({ data: { name: 'housekeeping' } });
+    const old = await prisma.category.create({
+      data: { nameTR: 'Kat Hizmetleri', nameEN: 'housekeeping', slaTargetMinutes: 30, departmentId: dept.id },
+    });
+    const room = await prisma.room.create({ data: { roomNumber: '101' } });
+    const req = await prisma.request.create({
+      data: { roomId: room.id, categoryId: old.id, description: 'Towels', status: 'CREATED', priority: 'NORMAL', slaTargetMinutes: 30, triageSource: 'NONE' },
+    });
+
+    expect(await runSeed()).toMatchObject({ code: 0 });
+    expect(await runSeed()).toMatchObject({ code: 0 });
+
+    expect(await prisma.category.count()).toBe(3);
+    const renamed = await prisma.category.findUnique({ where: { id: old.id } });
+    expect(renamed.nameEN).toBe('Housekeeping');
+    expect((await prisma.request.findUnique({ where: { id: req.id } })).categoryId).toBe(old.id);
   });
 });
 
