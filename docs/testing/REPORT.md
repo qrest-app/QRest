@@ -115,9 +115,20 @@ single function in isolation, with no database or network: the AI triage tests
 (`US-AI-01`, `US-AI-03`, `US-AI-04` scenarios 4.1–4.2, `US-AI-05`) call the pure functions
 in `src/triage.js` directly and are named after their stories (see [§9.5](#95-ai-triage)).
 
-_Each module owner provides the list of cases their module must pass, with the US-* story
-of each — including any further unit tests for logic worth testing in isolation. Those are
-collected here and in §9 as the owners fill their sections._
+The project's **unit tests** (one function in isolation, no database or network) are:
+
+| Test file | Unit of code | User stories | Count |
+|---|---|---|---|
+| `tests/functional/US-AI-01/03/04/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `classifyByRules`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-04 (4.1–4.2), US-AI-05 | 12 |
+| `tests/unit/transitions.test.js` (PR #66) | the lifecycle transition table (`cellActors`, `TRANSITIONS`, `OPEN_STATUSES`) | US-LC-02, 03, 04, 06, 07, 08, 09 | 9 |
+| `tests/unit/guest-form.test.js` (PR #66) | `parseGuestForm` validation | US-FORM-01, 02, 03; US-I18N-03 | 10 |
+
+The AI triage cases are detailed in [§9.5](#95-ai-triage); the `tests/unit/` files (PR #66)
+cover the 18 pure-rule cases from issue #26. Every other `US-*` file in `tests/functional/`
+is an **acceptance / integration** test that drives a story end to end through the HTTP API,
+and the database rules (unique constraints, idempotency, history consistency) are integration
+tests in `tests/nonfunctional/` ([§9.2](#92-database)). The traceability matrix marks each
+test as unit or integration.
 
 ## 5. Code coverage (D2)
 
@@ -161,6 +172,15 @@ The per-module table and how to read it are in [`docs/tests/coverage/`](../tests
 the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage-summary.json).
 
 `c8@10.1.3` (dev-only, exact version) was approved by Güney in PR #31.
+
+**The web app is not covered by these figures.** The coverage above is the API only; the
+web app (`apps/web`) has no unit-test runner of its own (adding one needs approval, §8), so
+its own behaviour — accessibility, the two languages, the real-time guest updates — is not
+in any unit or integration coverage. Those gaps are checked by the **Playwright run on
+staging** (§6, the cases in issues #42 and #56). That run depends on the `@playwright/test`
+package being approved and on staging access; **if it is not completed before the
+submission, the web app's accessibility, i18n and real-time behaviour remain verified only
+by manual walkthrough (the P1 rehearsal), not by an automated test.**
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
@@ -240,8 +260,7 @@ the job's run summary). The result is recorded, not enforced: the job does not f
 the quality gate. Community Edition analyses one branch and does not comment on pull
 requests, so the figures are read from the artifact of the run on `main`. Coverage
 counts the API and the `src/` bridges; `apps/web/src` is excluded from the coverage figure
-because the web app has no unit-test runner. _Results summary: Abed, after the first run
-on `main`._
+because the web app has no unit-test runner.
 
 **Results (run on `main` at `eea2190`, 2026-11-24).** Quality gate passed; 8,824 lines
 analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open issues, all
@@ -249,15 +268,24 @@ major/medium or lower, none of high severity. (The 89.9% is SonarQube's coverage
 full analysed scope, imported from the same c8 `lcov`; the 91.9% in §5 is c8's own line
 coverage of the API and the bridges — the two tools count over slightly different file
 sets, hence the ~2-point gap.) On `main` at `1217c8a` (2026-11-25, after #60) the quality gate passes
-with 9 open issues: the `aria-hidden` issue of the dashboard is fixed. Each issue, its assessment and its mitigation
-(fix by the module owner, or accept with a reason) are in
-[`docs/tests/quality/`](../tests/quality); the raw artifact files are in
+with 9 open issues: the dashboard `aria-hidden` issue is fixed. The first three issues (the
+`Math.random` fallback and the two floating promises in the guest app) are fixed in **PR #69**.
+Each issue, its assessment and its mitigation (fix by the module owner, or accept with a
+reason) are in [`docs/tests/quality/`](../tests/quality); the raw artifact files are in
 [`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
+
+**On the quality gate.** The gate reports *passed*, but SonarQube's default gate checks only
+**new code** against a baseline, and the first analysis on a fresh throwaway server has no
+baseline — so "passed" means "no new-code violations were introduced", not "the whole
+codebase is clean". The nine issues above are the whole-of-code findings, and the coverage
+figure (§5) is the whole-of-code measure that matters for D2. A gate with all-code rules
+(for example a minimum 80% coverage condition) would make this explicit; it is noted as a
+possible follow-up.
 
 ## 9. Results by module
 
 Each module owner writes the results for their module: what their tests check, the
-US-* stories covered, and the outcome. Fill your subsection in your own pull request.
+US-* stories covered, and the outcome.
 
 ### 9.1 API
 
@@ -697,11 +725,11 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | US-AI-06 | 6.1 | `/triage/eval` reports category accuracy and HIGH-recall per language over ≥100 samples | integration |
 | US-AI-02 | 2.1–2.4 | the suggestion is applied without taking control (priority order, guest category kept, re-categorise, lower priority) | integration |
 
-All of these pass except US-AI-02 **2.2**, which depends on the backend storing the
-suggestion on a new request (Nisanur's PR #30). US-AI-02 **2.3** was a test bug, not a
-backend gap — it matched a history record by a `type` field that does not exist — and is
-corrected in a separate test PR. Every other test was removed from
-`ci/expected-failures.json` as it turned green (PRs #10, #29).
+All of these pass. US-AI-02 **2.2** (the backend storing the suggestion on a new request)
+was fixed in Nisanur's PR #30, and **2.3** (a test bug — it matched a history record by a
+`type` field that does not exist) in the test PR #34; both are merged. `ci/expected-failures.json`
+is now empty — every acceptance test was removed from it as it turned green
+(PRs #10, #29, #30, #34).
 
 **Fallback and timing.** The module calls the LLM with a **3-second limit** (D-AI-3); on
 any timeout or error it falls back to the keyword rules, so the guest never waits.

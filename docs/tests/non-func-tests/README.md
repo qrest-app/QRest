@@ -141,7 +141,7 @@ k6 run -e SCENARIO=probe -e BASE_URL=$API -e QR_TOKEN=… -e CATEGORY_ID=… tes
 # 2. Burst AFTER the probe (exceeds the limit → overflow falls back to the keyword rules).
 k6 run -e SCENARIO=burst -e BASE_URL=$API -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/request-create.k6.js
 # 3. Real-time delivery (D-RT-1) and dashboard at scale (D-DASH-4).
-k6 run -e BASE_URL=$API -e WS_URL=wss://qrest-api-staging.onrender.com -e ACCESS_TOKEN=<staff JWT> -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/realtime-socketio.k6.js
+k6 run -e BASE_URL=$API -e 'WS_URL=wss://qrest-api-staging.onrender.com/socket.io/?EIO=4&transport=websocket' -e ACCESS_TOKEN=<staff JWT> -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/realtime-socketio.k6.js
 k6 run -e BASE_URL=$API -e ACCESS_TOKEN=<mgr1 JWT> tests/load/dashboard.k6.js
 
 # 4. ZAP baseline against the API and the web app (needs Docker).
