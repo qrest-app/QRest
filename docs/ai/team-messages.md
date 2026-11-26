@@ -138,6 +138,13 @@ Update 2026-11-26 (status check, also on #56): done since the last update: #44's
 18. Playwright on staging (task 16): its own PR in tests/; say on #56 whether it has started.
 19. Delete the merged branch feat/triage-groq (task 12, C7), and review #64 (Zeynep's seed change; it touches tests/nonfunctional/seed.test.js).
 20. The WS_URL in the #62 run recipe (docs/tests/non-func-tests/README.md line 144) lacks /socket.io/?EIO=4&transport=websocket (Güney's comment on #62). #62 is frozen until Yeşim's review: push the one-line fix to test_work only when Güney says so.
+Update 2026-11-26 (night), after Yeşim's review of #62 (changes requested, 2026-11-26 17:46). Order: #66 and #69 merged, then the #62 fixes, then Yeşim's new review; the PDF goes to learn.bilgi by 2026-11-29. Until #62 is merged, push to test_work only for Yeşim's points in your own section, as before.
+Thank you for 7d1b4a0 and 3a264ce: §9.5, §4, §8, §9 header, §5 and the WS_URL are answered. On test_work, for #62:
+21. §7: the note "The database-specific results are written by Zeynep in §9.2; the auth and secret results by Abed." is still there; replace it with the results or a link.
+22. §4 says "The traceability matrix marks each test as unit or integration". The matrix has no such column yet, so the sentence is not true today. Güney adds the column to ci/traceability-matrix.js after #66 is merged; until then write "will mark" or drop the sentence. Note it as an E5 case in your PR comment (the agent stated a result it had not checked).
+23. ZAP run instructions (README lines 147-149): the scan did not use tests/pentest/zap-baseline.sh or Docker. It ran with ZAP 2.16.1's automation framework on Java, with the plan docs/tests/non-func-tests/results/zap/zap-plan.yaml: zap.sh -cmd -autorun <path to zap-plan.yaml>. Rewrite the step that way.
+24. Yeşim's active penetration test (D6), decided by Güney: (a) required: run the same baseline plan again now that the headers are fixed (#63 and the Render headers), and commit the new reports next to the old ones, so the before and after shows; (b) time-boxed to half a day: an active scan of the API on staging logged in as a staff account (token from an environment variable, never in a file). If (b) does not finish, the report says it was not done and why. Tell Güney before (b): it sends many requests to staging, and he seeds again after it.
+25. #66: Güney reviews it; merge it after the Approve, before #62. #44 still waits for #62. Delete feat/triage-groq (task 12).
 ```
 
 ### Zeynep
@@ -191,6 +198,9 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 11. Seed: the English category names are the seed keys (housekeeping, roomService, technical), because the seed writes the key into nameEN (Nehir's finding, REPORT 9.3). Write the English names into nameEN, in your own PR; check the tests and fixtures that read the category names. Güney seeds staging again after the merge.
 
 Update 2026-11-26: #64 (task 11) is open, thank you. It has no reviewer yet and it changes tests/nonfunctional/seed.test.js, which is in Abed's folder: request Abed's review and merge after his Approve, with CI green. Güney seeds staging again after the merge.
+Update 2026-11-26 (night), after Yeşim's review of #62 (changes requested, 2026-11-26 17:46). Order: #66 and #69 merged, then the #62 fixes, then Yeşim's new review; the PDF goes to learn.bilgi by 2026-11-29. Until #62 is merged, push to test_work only for Yeşim's points in your own section, as before.
+12. Güney accepts your text for the §10 dashboard-scale row (your #62 comment, 2026-11-26 20:02). Push it to test_work as one commit that changes only that cell; it answers two of Yeşim's points (the index contradiction and the 6-second result).
+13. Presentation: P3 with Nisanur (data model) and P4 with Abed (database tests).
 ```
 
 ### Nisanur
@@ -247,6 +257,10 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 19. Issue #15: #57 and #61 are merged and deploy-staging is green (run 45615793413). Tick B4 and C8 with evidence. Leave C1 open: the production deploy runs only with the first v* tag; say "staging done" in the comment.
 
 Update 2026-11-26: #63 (task 18) and the B4/C8 comment in Issue #15 (task 19) are done, thank you. #63 waits for Güney's review; nothing else is open for you before the presentation (P3 with Zeynep).
+Update 2026-11-26 (night), after Yeşim's review of #62 (changes requested, 2026-11-26 17:46). Order: #66 and #69 merged, then the #62 fixes, then Yeşim's new review; the PDF goes to learn.bilgi by 2026-11-29. Until #62 is merged, push to test_work only for Yeşim's points in your own section, as before.
+20. When #62, #65 and #66 are merged: tick D1, D3, D4, D6, D7 and E3 in Issue #15 with evidence (PR and commit), one comment. C1 waits for the first v* tag (production).
+21. As team contact, before the submission: check that every PR since step 4 has its "How the AI agent was used" note (E2); list the ones without it in Issue #15, so their authors add it.
+22. Presentation: P3 with Zeynep (modules, real-time, key decisions).
 ```
 
 ### Nehir
@@ -298,6 +312,10 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 15. P1 rehearsal on staging with Azra, after #40 is merged and deployed.
 
 Update 2026-11-26 (also on #40): #40 is approved but not merged yet, and the P1 rehearsal and the staging guest app wait for it. Now, in this order: task 13 (update the two outdated lines of the description, merge, delete the branch, open a room link on staging once after the deploy), then task 14 (SonarQube issues 1 to 3 in a small follow-up PR), then task 15 (P1 rehearsal with Azra). Later the same day: you merged #40 and it is deployed, thank you; an invalid room link on staging now shows "This room link is invalid". The staging password is changed; Güney sends you the new one privately. main is now protected: a pull request needs 1 Approve and green CI, and a new commit after the Approve dismisses it.
+Update 2026-11-26 (night), after Yeşim's review of #62 (changes requested, 2026-11-26 17:46). Order: #66 and #69 merged, then the #62 fixes, then Yeşim's new review; the PDF goes to learn.bilgi by 2026-11-29. Until #62 is merged, push to test_work only for Yeşim's points in your own section, as before.
+16. #62: §9.3 still says #40 is "open at the time of writing" (line 573 on test_work). Change it to merged on 2026-11-26 and deployed to staging, as one commit on test_work.
+17. #69 (SonarQube 1 to 3): Güney reviews it; merge after the Approve, before #62, because #62 links it.
+18. #67 with Azra (P1 walkthrough): Güney reviews it; Azra merges after the Approve. Then the P1 rehearsal on staging with the new password Güney sends you privately.
 ```
 
 ### Azra
@@ -346,6 +364,9 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 12. P1 rehearsal on staging with Nehir, after #40 is merged and deployed. Güney seeds staging again before it and sends the new password privately.
 
 Update 2026-11-26: nothing new; task 12 (P1 rehearsal with Nehir) starts when #40 is merged and deployed. Güney sends the new staging password privately before it. Later the same day: #40 is merged and deployed, and the staging password is changed; Güney sends you the new one privately, so the rehearsal can start.
+Update 2026-11-26 (night), after Yeşim's review of #62 (changes requested, 2026-11-26 17:46). Order: #66 and #69 merged, then the #62 fixes, then Yeşim's new review; the PDF goes to learn.bilgi by 2026-11-29. Until #62 is merged, push to test_work only for Yeşim's points in your own section, as before.
+13. #67 (P1 walkthrough, with Nehir): Güney reviews it; you merge after the Approve.
+14. P1 rehearsal on staging with Nehir. The staging password changed on 2026-11-26; Güney sends you the new one privately. The categories now show their English names (#64, after Güney seeds staging again).
 ```
 
 ### Güney (own tasks, for the record)
@@ -368,4 +389,10 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 
 Update 2026-11-26: status check posted on #40 (Nehir: merge it), #64 (Zeynep: request Abed's review) and #56 (Abed: D1 and Playwright). Next for Güney: give #63 its Approve (review comment posted 2026-11-26, no changes needed); approve #44, which is merged after #62, not before (it changes docs/testing/REPORT.md; correction posted on #44 and #62); decide when Abed may push the WS_URL fix to test_work. The E3 document is now #65 (branch docs/ai-pipeline, reviewer Nisanur). #58 got a commit after Abed's Approve; his review is requested again.
 Later on 2026-11-26: the staging password is changed (the old one was pasted into an AI tool by mistake). The demo seed ran once against qrest-staging with a new SEED_PASSWORD and no SEED_REQUESTS; the seed upserts the five demo accounts, so only their password hashes changed, and the 10,000 requests stay. Güney logged in with the new password. Tokens issued before the change stay valid until they expire. The new password goes to Nehir and Azra privately; after #64 is merged, the seed runs again with the same SEED_PASSWORD. main is protected since the same day (CLAUDE.md section 3).
+Update 2026-11-26 (night), plan after Yeşim's review of #62:
+1. Now: review and approve #66 (Abed) and #69 (Nehir), #67 (Azra and Nehir); approve #44 (merged after #62); merge #58 and #65; seed staging again after #64 (same SEED_PASSWORD, no SEED_REQUESTS).
+2. 2026-11-27, #62, own sections: §1 k6 count (decide whether scripts (3) or runs (4) are counted and say which); the ZAP rows in docs/tests/non-func-tests/README.md marked fixed (2 medium on the web app: CSP and X-Frame-Options on the Render static site, 2026-11-25; 3 low on the API: #63); the #69 link in docs/tests/quality/README.md; after #66, the unit/integration column in ci/traceability-matrix.js and the matrix rebuilt. Zeynep changes the §10 dashboard row (her text accepted); Abed rewrites the ZAP run step and reruns the baseline (decided: rerun required, active scan time-boxed to half a day). Then ask Yeşim for a new review.
+3. After Yeşim's approval: merge #62; the PDF with its images on learn.bilgi by 2026-11-29; Abed merges #44; Nisanur ticks the D items and E3.
+4. 2026-11-28 at the latest: production resources (Render qrest-api-production, Neon qrest-production, Tigris bucket, Groq production key in Render) and the tag v1.0.0 (C1, C3); README live link; delete merged branches and decide on screenshots/staff-screens (C7); zip of the final tag on learn.bilgi by 2026-11-30 (G1).
+5. Presentation: ask for the date; own part P2 (material in #65); set the rehearsal day (P5).
 ```
