@@ -37,8 +37,8 @@ node ci/traceability-matrix.js jest-results.json > docs/tests/coverage/traceabil
 
 | Measure | Value |
 |---|---|
-| Tests run | 230: 188 passed, 0 failed, 42 `test.todo` |
-| Scenarios covered by a passing test | **115 of 154 (74.7%)** |
+| Tests run | 251: 209 passed, 0 failed, 42 `test.todo` (27.11.2026, after #64 and #66) |
+| Scenarios covered by a passing test | **117 of 154 (76.0%)** |
 | Scenarios with a failing test | 0 |
 | Scenarios with no test at all | 0 |
 | Scenarios written as `test.todo` only | 39 |

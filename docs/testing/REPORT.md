@@ -52,8 +52,8 @@ records what is tested, with which tools, and the results per module.
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Tests in the suite (25.11.2026, `main` at `eea2190`) | 230: **188 passed, 0 failed**, 42 `test.todo`. The 42 `test.todo` entries leave 39 scenarios uncovered: two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
-| Acceptance scenarios covered by a passing test | 115 of 154 (74.7%); 0 failing, 0 without a test ([matrix](../tests/coverage/traceability-matrix.md)) |
+| Tests in the suite (27.11.2026, `test_work` with `main` at `f2001b6`, after #64 and #66) | 251: **209 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 21 new tests are the 19 unit tests of #66 and 2 seed tests of #64). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
+| Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 3 both ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
 | Load scripts (k6) and penetration scan (ZAP) | 3 k6 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time), 1 ZAP baseline scan, against staging |
@@ -94,7 +94,7 @@ last three were the deploy jobs (US-CICD-02, PR #39).
 
 | ID | Test type | Tooling | Status | Section |
 |---|---|---|---|---|
-| D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 115 of 154 scenarios covered, the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
+| D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 117 of 154 scenarios covered (28 unit tests), the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
 | D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.9% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
 | D3 | Performance tests | Jest at scale (CI); k6 against staging | Done in CI; k6 on staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6), [non-functional](../tests/non-func-tests) |
 | D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass | [§7](#7-security-and-database-tests-d4) |
@@ -758,7 +758,7 @@ key the module uses the rules alone, so the tests need no key.
 
 ## 10. Important tests and how to read the results
 
-The suite has 230 tests. The ones below matter most, because each guards a rule that would
+The suite has 251 tests. The ones below matter most, because each guards a rule that would
 hurt a guest, a hotel or the data if it broke. For each: what it shows, its result on
 `main` (25.11.2026), and how to read it.
 
