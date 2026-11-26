@@ -16,6 +16,20 @@ function text(language: GuestLanguage, key: TextKey, values: Record<string, stri
   return Object.entries(values).reduce((message, [name, value]) => message.replaceAll(`{${name}}`, String(value)), guestText(language, key));
 }
 
+/**
+ * Idempotency key of one guest submission (US-FORM-04): a UUID v4. randomUUID() exists only in
+ * secure contexts (HTTPS, localhost); getRandomValues() exists in every supported browser, so the
+ * fallback builds the same UUID shape from it instead of Math.random() (SonarQube S2245).
+ */
+function makeClientRequestId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function apiErrorKey(error: unknown): TextKey {
   if (!(error instanceof GuestApiError)) return 'guest.errorGeneric';
   // Before the codes: a photo over the server limit answers 413 with VALIDATION_FAILED.
@@ -166,7 +180,8 @@ function HomeScreen({ qrToken, room, language, navigate }: { qrToken: string; ro
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.allSettled([getGuestRequests(qrToken), getGuestCategories(language)])
+    // allSettled never rejects; void marks the floating promise as intended (SonarQube S9383).
+    void Promise.allSettled([getGuestRequests(qrToken), getGuestCategories(language)])
       .then(([requestResult, categoryResult]) => {
         if (!active) return;
         if (requestResult.status === 'fulfilled') setRequests(requestResult.value);
@@ -208,7 +223,6 @@ function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; 
   const [sending, setSending] = useState(false);
   const categoryInput = useRef<HTMLInputElement | null>(null);
   const photoInput = useRef<HTMLInputElement | null>(null);
-  const makeClientRequestId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `guest-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const clientRequestId = useRef(makeClientRequestId());
   const failedSubmission = useRef<{ categoryId: string; description: string; photo?: File } | null>(null);
 
