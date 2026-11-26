@@ -26,11 +26,18 @@ export const BULK_KEY_PREFIX = 'seed-bulk-';
 const BATCH = 1000;
 const MIN = 60 * 1000;
 
+/** A demo category with the department whose staff handle it (not its display name). */
+export interface BulkCategory {
+  id: string;
+  slaTargetMinutes: number;
+  department: string;
+}
+
 export interface BulkContext {
   roomIds: string[];
-  categories: { id: string; nameEN: string; slaTargetMinutes: number }[];
-  /** STAFF user ids by category nameEN. */
-  staffByCategory: Record<string, string[]>;
+  categories: BulkCategory[];
+  /** STAFF user ids by department name. */
+  staffByDepartment: Record<string, string[]>;
 }
 
 /** mulberry32: small deterministic PRNG, enough for test data. */
@@ -66,7 +73,7 @@ export async function seedBulkRequests(prisma: PrismaClient, count: number, ctx:
     for (let n = offset; n < Math.min(offset + BATCH, count); n++) {
       const id = randomUUID();
       const category = pick(ctx.categories);
-      const staff = pick(ctx.staffByCategory[category.nameEN]);
+      const staff = pick(ctx.staffByDepartment[category.department]);
       const createdAt = new Date(start + Math.floor(random() * span));
       const roll = random();
       // 60 % rated, 30 % done, 10 % cancelled by the guest before anyone claimed it.
@@ -104,7 +111,7 @@ export async function seedBulkRequests(prisma: PrismaClient, count: number, ctx:
         roomId: pick(ctx.roomIds),
         categoryId: category.id,
         assignedStaffId: status === 'CANCELLED' ? null : staff,
-        description: `Generated request ${n + 1} (${category.nameEN})`,
+        description: `Generated request ${n + 1} (${category.department})`,
         status,
         priority,
         slaTargetMinutes: category.slaTargetMinutes,
