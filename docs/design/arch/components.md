@@ -120,6 +120,7 @@ Real-time rooms: a request event goes to `department:<departmentId>` of the requ
 | Environment settings (not secret) | `PUBLIC_GUEST_BASE_URL`: the address of the guest interface inside every QR code, `https://` in production (D-ADMIN-4); `HOTEL_TIME_ZONE`: IANA time zone of the hotel for dashboard days and hours, default `Europe/Istanbul` (D-DASH-3) |
 | Request header for logs | `X-Request-Id` |
 | Cross-origin calls (CORS) | The REST routes and the guest SSE stream allow one origin: the origin of `PUBLIC_GUEST_BASE_URL` (`webOrigin()` in `config.ts`), because the guest link and the staff screens are the same SPA on its own Render static site, and `http://localhost:5173` outside production. No credentials (authentication is the `Authorization: Bearer` header). Socket.IO `/staff` sets no CORS: the web app uses the WebSocket transport only, and the handshake is checked by `auth.accessToken`. |
+| Security headers on API answers | Every answer, including 404s, errors, CORS preflights and the SSE stream, has `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`, and no `X-Powered-By` (`http-app.ts`, both Express apps). From the ZAP baseline scan on staging (D6); set by hand, no package. Browsers ignore HSTS on plain HTTP, so local development is not affected. |
 
 ## 5. Design decisions
 

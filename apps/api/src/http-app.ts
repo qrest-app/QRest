@@ -31,6 +31,10 @@ export function createHttpApp(): { server: Express; httpServer: Server; ready: P
   const httpServer = createServer(server);
 
   const nestServer = express();
+  // Both Express apps answer the same response (the outer one hands every request
+  // to nestServer), and each would add "X-Powered-By: Express", so both turn it off.
+  server.disable('x-powered-by');
+  nestServer.disable('x-powered-by');
   const ready = NestFactory.create(AppModule, new ExpressAdapter(nestServer), {
     logger: process.env.NODE_ENV === 'test' ? false : ['error', 'warn'],
     // CORS for the REST routes and the guest SSE stream: the web app runs on
@@ -52,6 +56,22 @@ export function createHttpApp(): { server: Express; httpServer: Server; ready: P
   // and to every request (next(err) -> 500); this line only stops Node from also
   // reporting it as an unhandled rejection when no request has come in yet.
   ready.catch(() => undefined);
+
+  // Security headers from the ZAP baseline scan on staging (#15 D6), set first on
+  // the outer app so every answer has them: routes, 404s, errors, CORS preflights
+  // and the guest SSE stream.
+  // - nosniff: the browser uses the declared Content-Type and never guesses one,
+  //   so a JSON answer or an uploaded photo is never run as a script or page.
+  // - HSTS: after one HTTPS answer the browser uses only HTTPS for this host for a
+  //   year. Render already serves HTTPS only; this stops a first plain-HTTP request
+  //   later. Browsers ignore the header on plain HTTP (RFC 6797 8.1), so local
+  //   development on http://localhost is not affected. No includeSubDomains: the
+  //   API host has no subdomains of its own.
+  server.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    next();
+  });
 
   // The logging middleware sits on the outer app, in front of Nest, so it also
   // logs requests that Nest answers with 404 or that fail before a controller.
