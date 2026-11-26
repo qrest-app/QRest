@@ -54,6 +54,98 @@
 Do not present the checklist items as verified until the staging rehearsal has
 actually been completed.
 
+## Guest app (Nehir)
+
+**Account:** none; the guest uses the room link Güney shares privately. It is opened directly in the
+guest window; the QR code is shown only on paper, printed from the admin page. The link and the QR
+image go into no file, slide or screenshot.
+**Checked on staging:** pending; filled in after the joint rehearsal.
+
+### Screen layout: the guest window
+
+- **Left, narrow window (Nehir):** the guest app in Safari, or in Chrome's device view, on the same
+  laptop as the staff windows, so the live status change is seen next to Azra's queue.
+- The guest window stays in a different browser from the staff windows: both apps keep the language
+  choice in the same `localStorage` key (`qrest.lang`), so switching the guest to English in the
+  staff browser turns a reloaded staff tab English too.
+- The room link is opened before the demo starts; no tab is reloaded during the demo.
+
+### Steps (numbers as in the timed flow below)
+
+1. **Open the room (0:30).** Open the room link in the left window. No app to install, no sign-in:
+   the room comes from the signed link and cannot be changed by the guest (US-QR-01). The page opens
+   in the browser's language; switch to English with one tap (US-I18N-01).
+2. **Request A (0:40).** Choose Housekeeping, write "Could I get two extra towels?", send. The
+   request appears at once with its status (US-FORM-01, US-LC-01). One sentence, not shown: sending
+   the same unchanged form again does not create a second request.
+3. **Wait (0:30).** Azra shows the card arriving in the staff queue. The guest window stays visible.
+4. **Live status (0:50, with Azra).** While Azra claims, starts and completes the request, the
+   guest status turns "Assigned", then "Done" without a reload (US-RT-04). Point at the
+   "Live · updates automatically" line and wait for the change; this is the moment to show.
+5. **Rating (0:20).** Five stars and a short comment. A guest can rate only a finished request and
+   can cancel only before work starts (US-LC-08).
+6. **Request B (start of 1:00).** Switch to Turkish. Choose Housekeeping on purpose and write
+   "Lavabonun altından su sızıyor"; add a photo if upload works on staging (US-FORM-03). Send, say
+   "the guest can pick the wrong category", and hand over to Azra.
+7. **Wait (0:40).** Azra shows the dashboard and closes the demo.
+
+### Timed flow from the guest side (about 4.5 minutes, 30 seconds spare)
+
+Steps 3 and 7 are Azra's; the guest window waits and stays visible.
+
+| # | Time | Who · screen | What happens | What is said | Story |
+|---|---|---|---|---|---|
+| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in Turkish; switch to English | No app, no account. The link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01 |
+| 2 | 0:40 | Nehir · guest | Request A: Housekeeping, "Could I get two extra towels?", send; the request appears with its status | The guest picks a category, writes in their own words and sees the request at once. Sending the same form again does not create a second request (said, not shown) | US-FORM-01, US-LC-01 |
+| 3 | 0:30 | Azra · `hkA` | (The card arrives in the staff queue) | — | — |
+| 4 | 0:50 | Nehir · guest, with Azra | The status turns "Assigned", then "Done" without a reload; point at "Live · updates automatically" | The guest follows the request without calling reception | US-RT-04 |
+| 5 | 0:20 | Nehir · guest | Five stars and a short comment | Only a finished request can be rated; a request can be cancelled only before work starts | US-LC-08 |
+| 6 | 1:00 | Nehir · guest (TR), then Azra | Switch to Turkish; Housekeeping on purpose, "Lavabonun altından su sızıyor"; a photo if upload works; send | The guest can pick the wrong category; then Azra shows what the manager sees | US-FORM-03, US-AI-01, US-I18N-01 |
+| 7 | 0:40 | Azra · `mgr1` | (Dashboard and closing line) | — | — |
+
+If time runs short: step 5 is only said. Steps 1, 2, 4 and 6 always stay.
+
+### What to stress on the guest side
+
+- Speak as the guest: "I am staying in this room and I have no towels."
+- Three things: no app and no account; two languages; the status changes live on the guest's screen.
+- Not in the demo: SSE, tokens or request ids (those belong to P3). Have both request texts ready
+  to paste.
+
+### Questions the guest side may get
+
+- *Can a guest see another room's requests?* No. The room comes only from the QR link, and the API
+  refuses a request of another room (`REQUEST_NOT_VISIBLE`, 403).
+- *Do old requests stay on the guest's list?* A finished request leaves the list 24 hours later
+  (D-QR-3).
+- *The link is broken or the room was removed?* The invalid-link page opens (`QR_TOKEN_INVALID`,
+  401); the guest scans again.
+- *Sending fails because the connection drops?* Sending again with the same form does not create a
+  second request.
+- *Is the room's QR changed between guests?* Open question; agree on the answer with Güney and
+  Nisanur before the presentation.
+
+### Handoffs with Azra (guest side)
+
+The person speaking clicks in their own window; the other waits.
+
+| Step | Hand-off | Line that passes the turn | Clicks next |
+|---|---|---|---|
+| 2 → 3 | Nehir → Azra | Nehir: "Sent." Azra: "…and it is already in the staff queue." | Azra (`hkA`) |
+| 4 | Azra ↔ Nehir | Azra: "I claim it." Nehir: "The guest sees Assigned." Azra: "Start, complete." Nehir: "…and Done." | Azra, then Nehir |
+| 5 → 6 | Nehir → Azra | Nehir: "Now a Turkish guest, with the wrong category on purpose. Sent." Azra: "As the manager, I see…" | Azra (`mgr1`) |
+
+### Before the demo (guest side)
+
+- [ ] The room link from Güney opens the guest app on staging, against the staging API (no mocks).
+- [ ] A changed link shows the invalid-link page (tried once).
+- [ ] Photo upload, live status, cancel and rating work on staging.
+- [ ] The guest window is in a different browser from the staff windows, language switch tried.
+- [ ] Answer on QR rotation agreed with Güney and Nisanur.
+- [ ] One full joint rehearsal with Azra, timed (target 5 minutes).
+
+Do not present these items as verified until the staging rehearsal has been completed.
+
 ## Staff, manager and admin screens (Azra)
 
 **Accounts:** `hkA` (housekeeping staff, Turkish interface) and `mgr1` (manager, English
