@@ -117,8 +117,10 @@ The IDs in brackets are the requirements each task must meet.
        for local and CI runs. On staging the seed reads the passwords from a secret
        (`SEED_PASSWORD`); production gets no demo data, only an admin account created from
        secrets. Zeynep changes the seed (her task 10).
-     - Environments: no GitHub Environments (they need GitHub Pro on a private repository),
+     - Environments: no GitHub Environments (they needed GitHub Pro on a private repository),
        so GitHub secrets carry the environment in the name (`..._STAGING`, `..._PRODUCTION`).
+       Güney's account has GitHub Pro through GitHub Education since 2026-11-26; the secrets stay
+       as they are until the submission, so the deploy jobs do not change in the last days.
        Two Neon projects, `qrest-staging` and `qrest-production`, share no data (US-CICD-05).
      - CI tools for deployment are approved (section 6): a Node base image for the API
        Dockerfile (and `wrangler` for Cloudflare Pages, unused since PR #57), each pinned to an exact version at least two
@@ -297,7 +299,12 @@ variable is unset (CORS, PR #23).
      their own work in their own history (A2). When the order matters, the reviewer writes
      "merge after #N" in the approval and the author waits. Güney merges his own pull
      requests after their approval.
-  GitHub cannot enforce this on this private repository without GitHub Pro, so people keep it.
+  Since 2026-11-26 GitHub enforces part of this on `main` (Güney's account has GitHub Pro
+  through GitHub Education; branch protection decided by Güney): a pull request is required,
+  with 1 Approve; a new commit dismisses an earlier Approve, so the reviewer approves again;
+  the CI jobs `test`, `secret-scan`, `static-analysis` and `docker-build` must pass (`coverage`
+  does not gate, #31); no force push, no deletion of `main`. Admins (Güney) may bypass it, for
+  an emergency only. Points 4 and 5 (who approves, who merges) are still kept by people.
 - Each person edits only their own folders and files. A change in someone else's
   area is made by that person, or by Güney as a commit marked "on behalf of <name>".
 - Delete a branch after it is merged.
