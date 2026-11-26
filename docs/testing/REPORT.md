@@ -576,7 +576,7 @@ the API, which answers 401, 403 or 400 with a code from `ApiErrorCode` / `FieldE
 the app turns the code into a TR or EN sentence.
 
 The guest app was first built against a mock (PR #12) and moved to the real API in PR #40
-(branch `feat/guest-real-api`, open at the time of writing). The rows marked "PR #40" below
+(branch `feat/guest-real-api`, merged on 2026-11-26 and deployed to staging). The rows marked "PR #40" below
 were checked on that branch.
 
 **How the module is checked.**
@@ -588,7 +588,7 @@ were checked on that branch.
 | Contract check against the API code | Each route, body and answer the page uses (`qr-access/`, `requests/` with `guest-form.ts` and `guestRequestJson`, the SSE route) compared with `guest/api.ts`; reviewed by Güney on PR #40 | B1 | 4 defects found and fixed, listed below |
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
 | Closed stream against a stub API | Headless Chrome, Vite dev server and a stub whose `/stream` answers 401 or 500 | US-RT-05 5.2 | Pass (2026-11-25): 401 then `resolve` 401 shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button |
-| Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25, Azra's Mac, PR #40 at `19c6c50`): 10 of 10 |
+| Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25  PR #40 at `19c6c50`): 10 of 10 |
 | End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
 
 **Manual run against the real API (2026-11-25).** The guest steps were done in the guest
