@@ -144,9 +144,10 @@ k6 run -e SCENARIO=burst -e BASE_URL=$API -e QR_TOKEN=… -e CATEGORY_ID=… tes
 k6 run -e BASE_URL=$API -e 'WS_URL=wss://qrest-api-staging.onrender.com/socket.io/?EIO=4&transport=websocket' -e ACCESS_TOKEN=<staff JWT> -e QR_TOKEN=… -e CATEGORY_ID=… tests/load/realtime-socketio.k6.js
 k6 run -e BASE_URL=$API -e ACCESS_TOKEN=<mgr1 JWT> tests/load/dashboard.k6.js
 
-# 4. ZAP baseline against the API and the web app (needs Docker).
-TARGET=$API tests/pentest/zap-baseline.sh
-TARGET=https://qrest-web-staging.onrender.com tests/pentest/zap-baseline.sh
+# 4. ZAP baseline against the API and the web app, with ZAP 2.16.1's automation
+#    framework on Java (not Docker). The plan carries both contexts (web + api),
+#    the passive rules and the report, so it runs in one command:
+zap.sh -cmd -autorun docs/tests/non-func-tests/results/zap/zap-plan.yaml
 ```
 
 **Model-reach count (probe row).** The guest response does not expose `triageSource`, so
