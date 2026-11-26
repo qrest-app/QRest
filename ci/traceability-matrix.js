@@ -16,6 +16,14 @@
  *   - a scenario is "covered" when at least one test for it passed;
  *   - "todo" means the scenario has only test.todo entries (written, not automated);
  *   - "no test" means no test names the scenario.
+ *
+ * Kind of each test file (column "Kind"), read from what the file loads, so it is
+ * checked, not claimed (Yeşim's review of #62):
+ *   - unit: loads only pure code (src/triage, apps/api/dist/...), no HTTP app and no
+ *     database fixtures;
+ *   - integration: loads the HTTP app (src/app) or the database fixtures (tests/support);
+ *   - unit + integration: loads both (for example US-AI-04: 4.1-4.2 call the pure
+ *     functions, 4.3 drives the API).
  */
 'use strict';
 
@@ -47,15 +55,36 @@ for (const file of fs.readdirSync(reqDir).filter((f) => f.endsWith('.md')).sort(
   }
 }
 
+// Kind of a test file, from its require() calls (see the header).
+const kindCache = new Map();
+function kindOf(file) {
+  if (kindCache.has(file)) return kindCache.get(file);
+  let src = '';
+  try {
+    src = fs.readFileSync(path.join(root, file), 'utf8');
+  } catch {
+    src = '';
+  }
+  const loads = [...src.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  const pure = loads.some((m) => /(^|\/)src\/triage$|apps\/api\/dist\//.test(m));
+  const app = loads.some((m) => /(^|\/)src\/app$|(^|\/)support\//.test(m));
+  const kind = pure && app ? 'unit + integration' : pure ? 'unit' : 'integration';
+  kindCache.set(file, kind);
+  return kind;
+}
+const kindsOf = (files) => [...new Set(files.map(kindOf))].sort().join(', ') || '—';
+
 // 2. Test results, attached to story and scenario.
 const results = JSON.parse(fs.readFileSync(resultsFile, 'utf8'));
 const byStory = new Map(); // id -> [{ file, title, status, scenario }]
 let testsTotal = 0;
 let testsLinked = 0;
+const testsByKind = {}; // automated tests (passed or failed) per kind of file
 for (const suite of results.testResults) {
   const file = path.relative(root, suite.name).replace(/\\/g, '/');
   for (const a of suite.assertionResults) {
     testsTotal += 1;
+    if (a.status === 'passed' || a.status === 'failed') testsByKind[kindOf(file)] = (testsByKind[kindOf(file)] || 0) + 1;
     const text = [...a.ancestorTitles, a.title].join(' > ');
     const ids = [...new Set(text.match(/US-[A-Z0-9]+-\d+/g) || [])];
     if (ids.length === 0) continue;
@@ -103,14 +132,15 @@ for (const story of [...stories.values()].sort((a, b) => a.id.localeCompare(b.id
       coveredHere += 1;
       perArea.get(area).covered += 1;
     }
-    const where = [...new Set(own.map((t) => t.file))].join('<br>') || '—';
-    rows.push(`| ${story.id} | ${num} ${esc(title)} | ${where} | ${status} |`);
+    const ownFiles = [...new Set(own.map((t) => t.file))];
+    const where = ownFiles.join('<br>') || '—';
+    rows.push(`| ${story.id} | ${num} ${esc(title)} | ${where} | ${ownFiles.length ? kindsOf(ownFiles) : '—'} | ${status} |`);
   }
   // Tests that name the story but no scenario number (for example the non-functional suites).
   const general = tests.filter((t) => !t.scenario || !story.scenarios.has(t.scenario));
   if (general.length) {
-    const files = [...new Set(general.map((t) => t.file))].join('<br>');
-    rows.push(`| ${story.id} | (story level) | ${files} | ${statusOf(general)} |`);
+    const generalFiles = [...new Set(general.map((t) => t.file))];
+    rows.push(`| ${story.id} | (story level) | ${generalFiles.join('<br>')} | ${kindsOf(generalFiles)} | ${statusOf(general)} |`);
   }
   const n = story.scenarios.size;
   if (n > 0 && coveredHere === n) storyCount.full += 1;
@@ -140,6 +170,9 @@ out.push(`| Scenarios covered by a passing test | ${scenCount.covered} (${pct(sc
 out.push(`| Scenarios with a failing test | ${scenCount.failing} |`);
 out.push(`| Scenarios written as \`test.todo\` only | ${scenCount.todo} |`);
 out.push(`| Scenarios with no test | ${scenCount['no test']} |`);
+for (const kind of ['unit', 'unit + integration', 'integration']) {
+  out.push(`| Automated tests in files of kind "${kind}" | ${testsByKind[kind] || 0} |`);
+}
 out.push(`| Tests that name a user story | ${testsLinked} of ${testsTotal} |`);
 out.push('');
 out.push('Coverage per area (scenarios covered by a passing test):');
@@ -154,8 +187,10 @@ out.push('Status: **covered** = at least one passing test; **todo** = only `test
 out.push('');
 out.push('## Matrix');
 out.push('');
-out.push('| Story | Scenario | Test file | Status |');
-out.push('|---|---|---|---|');
+out.push('**Kind** = what the test file loads (read from its `require` calls): **unit** = only pure code, no HTTP app and no database; **integration** = the HTTP app or the database fixtures; **unit + integration** = both.');
+out.push('');
+out.push('| Story | Scenario | Test file | Kind | Status |');
+out.push('|---|---|---|---|---|');
 out.push(...rows);
 out.push('');
 process.stdout.write(out.join('\n'));
