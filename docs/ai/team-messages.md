@@ -297,7 +297,7 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 14. SonarQube issues 1 to 3 in GuestApp.tsx and routes.tsx (docs/tests/quality/README.md): the Math.random fallback and the two promises. In #40 or in a small follow-up PR; only code, not the report.
 15. P1 rehearsal on staging with Azra, after #40 is merged and deployed.
 
-Update 2026-11-26 (also on #40): #40 is approved but not merged yet, and the P1 rehearsal and the staging guest app wait for it. Now, in this order: task 13 (update the two outdated lines of the description, merge, delete the branch, open a room link on staging once after the deploy), then task 14 (SonarQube issues 1 to 3 in a small follow-up PR), then task 15 (P1 rehearsal with Azra).
+Update 2026-11-26 (also on #40): #40 is approved but not merged yet, and the P1 rehearsal and the staging guest app wait for it. Now, in this order: task 13 (update the two outdated lines of the description, merge, delete the branch, open a room link on staging once after the deploy), then task 14 (SonarQube issues 1 to 3 in a small follow-up PR), then task 15 (P1 rehearsal with Azra). Later the same day: you merged #40 and it is deployed, thank you; an invalid room link on staging now shows "This room link is invalid". The staging password is changed; Güney sends you the new one privately. main is now protected: a pull request needs 1 Approve and green CI, and a new commit after the Approve dismisses it.
 ```
 
 ### Azra
@@ -345,7 +345,7 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
 Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
 12. P1 rehearsal on staging with Nehir, after #40 is merged and deployed. Güney seeds staging again before it and sends the new password privately.
 
-Update 2026-11-26: nothing new; task 12 (P1 rehearsal with Nehir) starts when #40 is merged and deployed. Güney sends the new staging password privately before it.
+Update 2026-11-26: nothing new; task 12 (P1 rehearsal with Nehir) starts when #40 is merged and deployed. Güney sends the new staging password privately before it. Later the same day: #40 is merged and deployed, and the staging password is changed; Güney sends you the new one privately, so the rehearsal can start.
 ```
 
 ### Güney (own tasks, for the record)
@@ -367,4 +367,5 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 #57, #61, #60 and #49 are merged; the photo upload works on staging (three causes, REPORT 9.1). Done the same evening: #40 approved; Content-Security-Policy and X-Frame-Options: DENY on the Render static site; the old Tigris key qrest-api-staging-2 and the unused Groq key qrest-staging deleted; the Cloudflare secrets and variable deleted from GitHub; the AI pipeline document (E3) drafted on the branch docs/ai-pipeline. Later (not urgent): the Cloudflare Pages project and token, the Tigris key qrest-api-staging-3; change the staging password and seed again before the rehearsal (it was pasted into an AI tool by mistake); the E3 pull request; production resources before the first v* tag (C1, C3).
 
 Update 2026-11-26: status check posted on #40 (Nehir: merge it), #64 (Zeynep: request Abed's review) and #56 (Abed: D1 and Playwright). Next for Güney: give #63 its Approve (review comment posted 2026-11-26, no changes needed); approve #44, which is merged after #62, not before (it changes docs/testing/REPORT.md; correction posted on #44 and #62); decide when Abed may push the WS_URL fix to test_work. The E3 document is now #65 (branch docs/ai-pipeline, reviewer Nisanur). #58 got a commit after Abed's Approve; his review is requested again.
+Later on 2026-11-26: the staging password is changed (the old one was pasted into an AI tool by mistake). The demo seed ran once against qrest-staging with a new SEED_PASSWORD and no SEED_REQUESTS; the seed upserts the five demo accounts, so only their password hashes changed, and the 10,000 requests stay. Güney logged in with the new password. Tokens issued before the change stay valid until they expire. The new password goes to Nehir and Azra privately; after #64 is merged, the seed runs again with the same SEED_PASSWORD. main is protected since the same day (CLAUDE.md section 3).
 ```
