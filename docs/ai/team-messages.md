@@ -132,6 +132,12 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 15. Review #58 (ai-usage); you are its requested reviewer.
 16. Playwright on staging (step 5): the guest and staff flows on https://qrest-web-staging.onrender.com, in its own PR in tests/. axe-core for US-A11Y is a new package: ask Güney before adding it.
    Agent: the staging password and QR links come from environment variables; never in the repository, a PR or a chat.
+
+Update 2026-11-26 (status check, also on #56): done since the last update: #44's triageSource fix (42c33ce), the Socket.IO k6 script moved into tests/load (14eb397), the run recipe (6e54a92, 2532d33), the §8 coverage note (8d57e1d), and the approval of #58, thank you. Open, due 2026-11-29:
+17. D1 (task 11): the cases are in #26, #42, #48 and #56; there is no D1 test commit since 2026-11-23. Answer on #56 which cases are written and when the PR opens; if it will not be ready by 2026-11-28, tell Güney that day.
+18. Playwright on staging (task 16): its own PR in tests/; say on #56 whether it has started.
+19. Delete the merged branch feat/triage-groq (task 12, C7), and review #64 (Zeynep's seed change; it touches tests/nonfunctional/seed.test.js).
+20. The WS_URL in the #62 run recipe (docs/tests/non-func-tests/README.md line 144) lacks /socket.io/?EIO=4&transport=websocket (Güney's comment on #62). #62 is frozen until Yeşim's review: push the one-line fix to test_work only when Güney says so.
 ```
 
 ### Zeynep
@@ -183,6 +189,8 @@ Later on 2026-11-25: Abed approved #49. Merge it now (merge commit, delete the b
 
 Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
 11. Seed: the English category names are the seed keys (housekeeping, roomService, technical), because the seed writes the key into nameEN (Nehir's finding, REPORT 9.3). Write the English names into nameEN, in your own PR; check the tests and fixtures that read the category names. Güney seeds staging again after the merge.
+
+Update 2026-11-26: #64 (task 11) is open, thank you. It has no reviewer yet and it changes tests/nonfunctional/seed.test.js, which is in Abed's folder: request Abed's review and merge after his Approve, with CI green. Güney seeds staging again after the merge.
 ```
 
 ### Nisanur
@@ -237,6 +245,8 @@ Later on 2026-11-25 (night): the ZAP scan on staging found missing security head
 Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
 18. The API security headers (ZAP) can start now, in your own PR: app.disable('x-powered-by'), X-Content-Type-Options: nosniff and Strict-Transport-Security in main.ts, no new package.
 19. Issue #15: #57 and #61 are merged and deploy-staging is green (run 45615793413). Tick B4 and C8 with evidence. Leave C1 open: the production deploy runs only with the first v* tag; say "staging done" in the comment.
+
+Update 2026-11-26: #63 (task 18) and the B4/C8 comment in Issue #15 (task 19) are done, thank you. #63 waits for Güney's review; nothing else is open for you before the presentation (P3 with Zeynep).
 ```
 
 ### Nehir
@@ -286,6 +296,8 @@ Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_
 13. #40 is approved (Güney, 2026-11-25 evening). Merge it now (merge commit, delete the branch); it closes step 4 (B1). Two small points from the review: update the two outdated lines of the PR description ("remain unverified", and #59 for 9.3, now #62). After the deploy, open a room link on staging once.
 14. SonarQube issues 1 to 3 in GuestApp.tsx and routes.tsx (docs/tests/quality/README.md): the Math.random fallback and the two promises. In #40 or in a small follow-up PR; only code, not the report.
 15. P1 rehearsal on staging with Azra, after #40 is merged and deployed.
+
+Update 2026-11-26 (also on #40): #40 is approved but not merged yet, and the P1 rehearsal and the staging guest app wait for it. Now, in this order: task 13 (update the two outdated lines of the description, merge, delete the branch, open a room link on staging once after the deploy), then task 14 (SonarQube issues 1 to 3 in a small follow-up PR), then task 15 (P1 rehearsal with Azra).
 ```
 
 ### Azra
@@ -332,6 +344,8 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (course message from Tolga): the pu
 
 Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Until #62 is merged, push to test_work only to answer Yeşim's comments on your own section, and do not change docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict.
 12. P1 rehearsal on staging with Nehir, after #40 is merged and deployed. Güney seeds staging again before it and sends the new password privately.
+
+Update 2026-11-26: nothing new; task 12 (P1 rehearsal with Nehir) starts when #40 is merged and deployed. Güney sends the new staging password privately before it.
 ```
 
 ### Güney (own tasks, for the record)
@@ -351,4 +365,6 @@ TEST DOCUMENT DUE TODAY, 2026-11-25 at 23:59 (#59, branch test_work): drafted do
 
 Update 2026-11-25 (evening): the test document is delivered as #62 (branch test_work, reviewer Yeşim); #59 is closed. Merge it after Yeşim's approval; until then, no change to docs/testing/REPORT.md or docs/tests/ in any other PR, so #62 does not get a conflict. Then the PDF on learn.bilgi by 2026-11-29, and Nisanur ticks D1, D3, D4, D6 and D7.
 #57, #61, #60 and #49 are merged; the photo upload works on staging (three causes, REPORT 9.1). Done the same evening: #40 approved; Content-Security-Policy and X-Frame-Options: DENY on the Render static site; the old Tigris key qrest-api-staging-2 and the unused Groq key qrest-staging deleted; the Cloudflare secrets and variable deleted from GitHub; the AI pipeline document (E3) drafted on the branch docs/ai-pipeline. Later (not urgent): the Cloudflare Pages project and token, the Tigris key qrest-api-staging-3; change the staging password and seed again before the rehearsal (it was pasted into an AI tool by mistake); the E3 pull request; production resources before the first v* tag (C1, C3).
+
+Update 2026-11-26: status check posted on #40 (Nehir: merge it), #64 (Zeynep: request Abed's review) and #56 (Abed: D1 and Playwright). Next for Güney: review #63 (Nisanur's security headers); approve #44 and merge it before #62; decide when Abed may push the WS_URL fix to test_work.
 ```
