@@ -24,7 +24,8 @@ function GuestPage() {
       route={route}
       onNavigate={(nextRoute) => {
         const suffix = toPath(nextRoute);
-        navigate(`/g/${encodeURIComponent(qrToken)}${suffix ? `/${suffix}` : ''}`);
+        // The promise navigate() may return is not used (SonarQube S9383).
+        void navigate(`/g/${encodeURIComponent(qrToken)}${suffix ? `/${suffix}` : ''}`);
       }}
     />
   );
