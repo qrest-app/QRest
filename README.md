@@ -137,7 +137,7 @@ Every code, with the case it stands for, is in `ApiErrorCode` and `FieldErrorCod
 
 ## Branches and pull requests
 
-- `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. (GitHub enforces branch protection on a private repository only with GitHub Pro, so for now the rule is kept by the team and checked in review.)
+- `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. Since 2026-11-26 GitHub enforces this on `main` (branch protection, available through GitHub Pro for Education): a pull request with one approval, which a later commit dismisses, and the CI jobs `test`, `secret-scan`, `static-analysis` and `docker-build` green; no force push. Who approves and who merges is still kept by the team (CLAUDE.md section 3).
 - Work happens on short-lived branches named `feat/<topic>`, `fix/<topic>`, `test/<topic>` or `docs/<topic>`, created from `main`.
 - A pull request describes what changed, which tests turned green, every new package, and links the review issue it fixes (`#15`).
 - After the merge the branch is deleted.
@@ -182,7 +182,7 @@ Live staging: web app https://qrest-web-staging.onrender.com, API https://qrest-
 - GitHub repository variables, not secret: `API_URL_STAGING`, `API_URL_PRODUCTION`, `WEB_URL_STAGING`, `WEB_URL_PRODUCTION`.
 - The web app's only setting, `VITE_API_URL` (not secret), is set in each static site's environment, together with `NODE_VERSION`.
 
-The environment is in the secret's name because GitHub Environments need GitHub Pro on a private repository.
+The environment is in the secret's name because GitHub Environments needed GitHub Pro on a private repository when the pipeline was built; the account has it since 2026-11-26, and the secrets stay as they are until the submission.
 
 **Free plan limits** (D-CICD-6). A Render free web service (the API) sleeps after 15 minutes without traffic and needs about a minute to wake; a static site (the web app) does not sleep. Before a demo, a k6 run or a ZAP scan, call `/health` until it answers. The two API services share 750 free instance hours a month, so nothing keeps them awake on a timer.
 
