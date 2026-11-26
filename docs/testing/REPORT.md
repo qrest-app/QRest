@@ -127,8 +127,8 @@ The AI triage cases are detailed in [§9.5](#95-ai-triage); the `tests/unit/` fi
 cover the 18 pure-rule cases from issue #26. Every other `US-*` file in `tests/functional/`
 is an **acceptance / integration** test that drives a story end to end through the HTTP API,
 and the database rules (unique constraints, idempotency, history consistency) are integration
-tests in `tests/nonfunctional/` ([§9.2](#92-database)). The traceability matrix will mark
-each test as unit or integration once that column is added (after #66 merges).
+tests in `tests/nonfunctional/` ([§9.2](#92-database)). The traceability matrix marks
+each test as unit or integration.
 
 ## 5. Code coverage (D2)
 
@@ -210,9 +210,10 @@ The database-specific results are in [§9.2](#92-database). The **auth and secre
 the login and role tests pass (B5); passwords are stored as Argon2id hashes; and a sweep
 over eight API answers (login, staff create and list, the staff queue, a read, and the
 guest create, list and read) found no password, hash, QR or JWT secret in any body, with
-the guest views also omitting the idempotency key, the photo key and `assignedStaffId`
-(`security.test.js`, and the database-layer checks in §9.2). gitleaks and Semgrep are green
-on every pull request.
+the guest views also omitting the idempotency key, the photo key and `assignedStaffId`.
+That eight-answer sweep is in `tests/nonfunctional/database.test.js` (Zeynep, PR #22); the
+database-layer checks are in [§9.2](#92-database). gitleaks and Semgrep are green on every
+pull request.
 
 ## 8. Static analysis (D5)
 
