@@ -174,8 +174,9 @@ the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage
 `c8@10.1.3` (dev-only, exact version) was approved by Güney in PR #31.
 
 **The web app is not covered by these figures.** The coverage above is the API only; the
-web app (`apps/web`) has no unit-test runner of its own (adding one needs approval, §8), so
-its own behaviour — accessibility, the two languages, the real-time guest updates — is not
+web app (`apps/web`) has no unit-test runner of its own (adding one is a new package, which
+needs the team's approval), so its own behaviour — accessibility, the two languages, the
+real-time guest updates — is not
 in any unit or integration coverage. Those gaps are checked by the **Playwright run on
 staging** (§6, the cases in issues #42 and #56). That run depends on the `@playwright/test`
 package being approved and on staging access; **if it is not completed before the
