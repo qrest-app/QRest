@@ -56,7 +56,7 @@ records what is tested, with which tools, and the results per module.
 | Acceptance scenarios covered by a passing test | 115 of 154 (74.7%); 0 failing, 0 without a test ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
-| Load scripts (k6) and penetration scan (ZAP) | 3 k6 scripts, 1 ZAP baseline scan, run against staging |
+| Load scripts (k6) and penetration scan (ZAP) | 3 k6 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time), 1 ZAP baseline scan, against staging |
 | SonarQube | Quality gate passed; 10 open issues, none of high severity |
 | Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 

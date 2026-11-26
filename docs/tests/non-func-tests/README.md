@@ -106,14 +106,20 @@ An OWASP ZAP **2.16.1 baseline (passive) scan**, the version approved in CLAUDE.
 - **What it reached:** the guest and staff routes of the web app, and the API's public routes plus one protected route that answers 401 without a token.
 - **Reports:** [HTML](results/zap/zap-baseline-staging.html), [Markdown](results/zap/zap-baseline-staging.md), [JSON](results/zap/zap-baseline-staging.json).
 
+**Status on 2026-11-27: all five header alerts are fixed on staging** (2 medium, 3 low), checked with `curl -I`:
+the web app sends `Content-Security-Policy` (with `frame-ancestors 'none'`) and `X-Frame-Options: DENY` since 2026-11-25
+(Render static site settings, Güney); the API sends `Strict-Transport-Security` and `X-Content-Type-Options: nosniff` and no
+`X-Powered-By` since #63 (Nisanur, merged 2026-11-26). The table below is the scan **before** the fixes; the same plan is run
+again after them, and both reports are kept, so the change shows.
+
 | Risk | Alerts | Where | Decision |
 |---|---|---|---|
 | High | **0** | — | — |
-| Medium | Content Security Policy header not set | web app | **Fix:** set a `Content-Security-Policy` header on the static site (Render site settings): `default-src 'self'`, `connect-src` limited to the API and its `wss:` address, `frame-ancestors 'none'`. Owner: Güney (deployment) |
-| Medium | Missing anti-clickjacking header | web app | **Fix:** the same CSP `frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, on the static site. Owner: Güney |
-| Low | Strict-Transport-Security not set | API (10 URLs); web app (1 URL, `/robots.txt`) | **API, fix:** `Strict-Transport-Security` on API answers; Render serves HTTPS only, so this hardens what is already true. Owner: Nisanur. **Web app, no change:** Render's static site already sends `Strict-Transport-Security: max-age=315360000; includeSubdomains; preload` on every page (checked with `curl -I` on 2026-11-25, `/` and `/staff/login`). The one alert is Render's own 404 answer for `/robots.txt`, which the site does not have. Found by Nisanur in the review of #59 |
-| Low | `X-Powered-By: Express` | API | **Fix:** `app.disable('x-powered-by')` in `main.ts`; it tells an attacker the framework. Owner: Nisanur |
-| Low | `X-Content-Type-Options` missing | API (`/health`, `/categories`) | **Fix:** `X-Content-Type-Options: nosniff` on API answers. Owner: Nisanur |
+| Medium | Content Security Policy header not set | web app | **Fixed 2026-11-25.** Was: set a `Content-Security-Policy` header on the static site (Render site settings): `default-src 'self'`, `connect-src` limited to the API and its `wss:` address, `frame-ancestors 'none'`. Owner: Güney (deployment) |
+| Medium | Missing anti-clickjacking header | web app | **Fixed 2026-11-25.** Was: the same CSP `frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, on the static site. Owner: Güney |
+| Low | Strict-Transport-Security not set | API (10 URLs); web app (1 URL, `/robots.txt`) | **API: fixed in #63.** Was: `Strict-Transport-Security` on API answers; Render serves HTTPS only, so this hardens what is already true. Owner: Nisanur. **Web app, no change:** Render's static site already sends `Strict-Transport-Security: max-age=315360000; includeSubdomains; preload` on every page (checked with `curl -I` on 2026-11-25, `/` and `/staff/login`). The one alert is Render's own 404 answer for `/robots.txt`, which the site does not have. Found by Nisanur in the review of #59 |
+| Low | `X-Powered-By: Express` | API | **Fixed in #63** (`disable('x-powered-by')` on both Express apps in `http-app.ts`, not `main.ts`). Was: it tells an attacker the framework. Owner: Nisanur |
+| Low | `X-Content-Type-Options` missing | API (`/health`, `/categories`) | **Fixed in #63.** Was: `X-Content-Type-Options: nosniff` on API answers. Owner: Nisanur |
 | Informational | Cache-control, "modern web application", a comment in the bundled JavaScript, "retrieved from cache" | web app, API | **Accepted:** these are notes about a single-page app behind a CDN. The bundle comment is from a library, not from QRest |
 
 **How to read it.**
