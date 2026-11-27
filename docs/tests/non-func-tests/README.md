@@ -140,7 +140,7 @@ again after them on 2026-11-27 (Zeynep), and both reports are kept, so the chang
 | Before the fixes, 2026-11-25 | 0 | 2 | 3 | 4 |
 | After the fixes, 2026-11-27 | 0 | 1 | 1 | 4 |
 
-The authenticated active scan was not run within the delivery time; every finding of the passive scan was a missing header, and no flaw in the application's own behaviour was found.
+The authenticated active scan was not run within the delivery time; every passive-scan finding was an HTTP security-header issue (four headers not set and `X-Powered-By` leaked), and no flaw in the application's own behaviour was found.
 
 **How to read it.**
 - **The scan found no vulnerability in the application's own behaviour.** No injection, no exposed secret and no unsafe cookie, consistent with the Semgrep, gitleaks and Jest security results above.

@@ -177,11 +177,11 @@ the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage
 web app (`apps/web`) has no unit-test runner of its own (adding one is a new package, which
 needs the team's approval), so its own behaviour — accessibility, the two languages, the
 real-time guest updates — is not
-in any unit or integration coverage. Those gaps are checked by the **Playwright run on
-staging** (§6, the cases in issues #42 and #56). That run depends on the `@playwright/test`
-package being approved and on staging access; **if it is not completed before the
-submission, the web app's accessibility, i18n and real-time behaviour remain verified only
-by manual walkthrough (the P1 rehearsal), not by an automated test.**
+in any unit or integration coverage. **The planned Playwright run on staging (the cases in
+issues #42 and #56) was not carried out and will not be before the submission: it needs the
+`@playwright/test` package approved (CLAUDE.md section 6), which was not requested.** So the
+web app's accessibility, i18n and real-time behaviour are a **known gap**, verified only by
+manual walkthrough (the P1 rehearsal), not by an automated test.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
@@ -195,7 +195,9 @@ The kinds of non-functional tests, how each is run and the results are in
   [`tests/load/`](../../tests/load); the results are in the non-functional folder.
 - **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
   ([`tests/pentest/`](../../tests/pentest)); each medium or high alert is fixed or accepted
-  with a reason in the non-functional folder.
+  with a reason in the non-functional folder. The authenticated **active** scan was not run
+  within the delivery time, so these findings are the passive baseline only; the reason and
+  the before/after alert tables are in the non-functional folder.
 
 ## 7. Security and database tests (D4)
 
@@ -409,7 +411,8 @@ reached only through the API, as D-FORM-2 requires.
   `realtime-socketio.k6.js` connected 50 staff clients to `/staff` on staging, and all
   600 `request.created` events arrived, p95 139 ms against the 2 s limit (D-RT-1;
   `docs/tests/non-func-tests/`). It measures delivery, not the department and token
-  rules above. Abed's Playwright run on staging is planned to cover the screens end to end.
+  rules above. An end-to-end Playwright run on staging would cover the screens, but it was
+  not carried out before the submission (§5, known gap).
 - **An access token outlives a deactivation by up to 15 minutes.** `JwtAuthGuard` checks
   only the signature and the expiry, and the socket follows the same rule. The refresh
   tokens are revoked at once, so a deactivated account loses access when its access
@@ -605,7 +608,7 @@ were checked on that branch.
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
 | Closed stream against a stub API | Headless Chrome, Vite dev server and a stub whose `/stream` answers 401 or 500 | US-RT-05 5.2 | Pass (2026-11-25): 401 then `resolve` 401 shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button |
 | Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25  PR #40 at `19c6c50`): 10 of 10 |
-| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | **Not run before the submission (§5); known gap** |
 
 **Manual run against the real API (2026-11-25).** The guest steps were done in the guest
 page. The staff steps (claim, start, complete as `hkA`), the room deactivation (`admin1`),
@@ -631,7 +634,8 @@ lists were read from the API), events of another room (US-RT-04 4.2), the 24-hou
 The guest app's own test cases, one line each with its US-* story and expected result, are
 listed for Abed in issue #56 (D1). The web app has no unit-test runner; adding one needs
 Güney's approval (CLAUDE.md section 6), so these cases are checked by the acceptance tests
-and by the Playwright run on staging.
+and the manual walkthrough; the planned Playwright run on staging was not carried out before
+the submission (§5, known gap).
 
 **Defects found when the guest app moved to the real API.** Güney's review of PR #40 found
 all four (the last two as optional points); they were fixed in commit `19c6c50`:
@@ -687,12 +691,13 @@ and turn the code into a TR or EN sentence.
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; the production build contains no mock code (CLAUDE.md section 5) | — | Pass |
 | Manual run against the mock (`VITE_USE_MOCKS=true`) in a browser | Log in as STAFF, MANAGER and ADMIN, reload keeps the session, queue, dashboard filter by staff member and category, QR PDF, deactivation blocked by open requests, an existing room number | US-AUTH-01, US-AUTH-02, US-DASH-06, US-ADMIN-01, US-ADMIN-02, US-ADMIN-04 | Pass |
 | Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pass (2026-11-23, author's Mac, PR #41 with its review fixes): all three checklists of #41, including the two 409 HAS_OPEN_REQUESTS cases; details in #41 |
-| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | **Not run before the submission (§5); known gap** |
 
 The screens' own test cases, one line each with its US-* story and expected result, are
 listed for Abed in issue #42 (D1). The web app has no
 unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6), so these
-cases are checked by the acceptance tests and by the Playwright run on staging.
+cases are checked by the acceptance tests and the manual walkthrough; the planned Playwright
+run on staging was not carried out before the submission (§5, known gap).
 
 **Defects found when the screens moved to the real API.** The screens were first built
 against a mock (PR #11), before the backend existed (PR #13). Comparing the two found the first seven; the review of #41 found the eighth:
@@ -720,8 +725,9 @@ part of a production build.
 **Known limits.**
 - The backend stores the AI suggestion on a new request since Nisanur's PR #30 (merged
   2026-11-23). The real-API run above was done before that merge, so the suggestion flows
-  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API is
-  planned in Abed's Playwright run on staging (step 5; case 4.6 of #42).
+  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API was to be
+  a Playwright run on staging (case 4.6 of #42) that was not carried out before the submission
+  (§5), so it remains a known gap.
 - The sound and vibration alert for a new request is only an extra to the visible notice
   (US-A11Y-03); browsers may block sound before the first tap, which is expected.
 
@@ -805,7 +811,8 @@ hurt a guest, a hotel or the data if it broke. For each: what it shows, its resu
   - it needs a socket client: real-time;
   - it needs a CI or deployment event: CI/CD.
 
-  The matrix lists them, and the Playwright run on staging covers the browser ones.
+  The matrix lists them; the browser ones were to be covered by a Playwright run on staging
+  that was not carried out before the submission (§5, known gap).
 - **Coverage tells where the tests did not go.** 92% of the API's lines run under the tests.
   The lower figures, `storage` (73%) and the branch figure (77%), point to code that runs only
   in the deployment (the S3 client) or only on rare errors. That is where a bug would most
