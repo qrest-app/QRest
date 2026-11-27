@@ -6,54 +6,6 @@
 **Status:** script prepared for both sides. Staff, manager and admin screens checked on staging on
 2026-11-25; the joint rehearsal on staging is pending.
 
-## Walkthrough
-
-1. **Open a room QR link.** Scan or open the staging QR link for the demo room.
-   Point out that the guest does not install an app or sign in. The QR token
-   identifies the room. Show the room number returned by the resolve endpoint.
-2. **Choose a language and make a request.** Switch between Turkish and English,
-   choose a category, enter a short description and optionally attach a photo.
-   Submit once and show the confirmation/status page. Explain that retries of
-   the same unchanged form reuse its client request id. The screen does not
-   expose a duplicate-submit demonstration after success; if evidence is needed,
-   show the repeated identical API request and its 200 response using the
-   approved test evidence or browser network tools.
-3. **Show the staff handoff.** Azra opens the staff screen for the same department
-   and shows the new request arriving. The guest stays on the status page while
-   Nehir explains that the page listens to the room's server-sent event stream.
-4. **Update and follow status.** Azra advances the request using the staff flow.
-   Show the guest status changing live, without refreshing. Return to the guest's
-   request list and open the request again.
-5. **Finish with rating.** After Azra marks the request done, rate it from the
-   guest page. Mention that the guest can cancel only before work starts and can
-   rate only a completed request.
-
-## Rehearsal checklist
-
-- Güney has deployed staging and supplied its URL; confirm the guest web app and
-  API use the same staging environment.
-- Prepare one valid room QR link and one invalid token for the error-page fallback.
-- Seed or prepare a demo room with active categories and a staff account in its
-  department.
-- Verify photo upload, guest SSE updates, cancellation and rating on staging.
-- If staging is unavailable, the local mock stream can simulate status changes
-  for a UI-only walkthrough; state clearly that this does not verify the API.
-- Confirm the staging build has `VITE_API_URL` set to the API origin and
-  `VITE_USE_MOCKS` disabled; confirm the API is served from a separate origin.
-- Confirm the invalid-token resolve request's actual status and error code, and
-  that the app displays the invalid-link page for it.
-- Confirm SSE updates arrive without proxy buffering and that reconnecting
-  refreshes the request details and timeline timestamps.
-- Check that all guest locale keys exist in both English and Turkish.
-- Rehearse the language switch and keyboard navigation; capture the four guest
-  screens in Turkish and English if screenshots are needed for the presentation.
-- Agree with Azra on the staff account, request category and exact handoff timing.
-- Ask Güney/Nisanur whether room QR tokens are rotated between guest stays, and
-  agree on the answer before the presentation.
-
-Do not present the checklist items as verified until the staging rehearsal has
-actually been completed.
-
 ## Guest app (Nehir)
 
 **Account:** none; the guest uses the room link Güney shares privately. It is opened directly in the
@@ -89,21 +41,7 @@ image go into no file, slide or screenshot.
    "the guest can pick the wrong category", and hand over to Azra.
 7. **Wait (0:40).** Azra shows the dashboard and closes the demo.
 
-### Timed flow from the guest side (about 4.5 minutes, 30 seconds spare)
-
-Steps 3 and 7 are Azra's; the guest window waits and stays visible.
-
-| # | Time | Who · screen | What happens | What is said | Story |
-|---|---|---|---|---|---|
-| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in Turkish; switch to English | No app, no account. The link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01 |
-| 2 | 0:40 | Nehir · guest | Request A: Housekeeping, "Could I get two extra towels?", send; the request appears with its status | The guest picks a category, writes in their own words and sees the request at once. Sending the same form again does not create a second request (said, not shown) | US-FORM-01, US-LC-01 |
-| 3 | 0:30 | Azra · `hkA` | (The card arrives in the staff queue) | — | — |
-| 4 | 0:50 | Nehir · guest, with Azra | The status turns "Assigned", then "Done" without a reload; point at "Live · updates automatically" | The guest follows the request without calling reception | US-RT-04 |
-| 5 | 0:20 | Nehir · guest | Five stars and a short comment | Only a finished request can be rated; a request can be cancelled only before work starts | US-LC-08 |
-| 6 | 1:00 | Nehir · guest (TR), then Azra | Switch to Turkish; Housekeeping on purpose, "Lavabonun altından su sızıyor"; a photo if upload works; send | The guest can pick the wrong category; then Azra shows what the manager sees | US-FORM-03, US-AI-01, US-I18N-01 |
-| 7 | 0:40 | Azra · `mgr1` | (Dashboard and closing line) | — | — |
-
-If time runs short: step 5 is only said. Steps 1, 2, 4 and 6 always stay.
+The timed script and the handoffs are in the joint table in the staff section ("Joint timed flow").
 
 ### What to stress on the guest side
 
@@ -122,18 +60,9 @@ If time runs short: step 5 is only said. Steps 1, 2, 4 and 6 always stay.
   401); the guest scans again.
 - *Sending fails because the connection drops?* Sending again with the same form does not create a
   second request.
-- *Is the room's QR changed between guests?* Open question; agree on the answer with Güney and
-  Nisanur before the presentation.
-
-### Handoffs with Azra (guest side)
-
-The person speaking clicks in their own window; the other waits.
-
-| Step | Hand-off | Line that passes the turn | Clicks next |
-|---|---|---|---|
-| 2 → 3 | Nehir → Azra | Nehir: "Sent." Azra: "…and it is already in the staff queue." | Azra (`hkA`) |
-| 4 | Azra ↔ Nehir | Azra: "I claim it." Nehir: "The guest sees Assigned." Azra: "Start, complete." Nehir: "…and Done." | Azra, then Nehir |
-| 5 → 6 | Nehir → Azra | Nehir: "Now a Turkish guest, with the wrong category on purpose. Sent." Azra: "As the manager, I see…" | Azra (`mgr1`) |
+- *Is the room's QR changed between guests?* The link is fixed per room; a former guest cannot see
+  a new guest's finished requests after 24 hours, and an admin can deactivate a room's link.
+  Rotating the code per stay is future work.
 
 ### Before the demo (guest side)
 
@@ -170,14 +99,14 @@ happens.
   `localStorage` key (`qrest.lang`), so switching the guest to English in the same browser turns a
   reloaded staff tab English too. No tab is reloaded during the demo.
 
-### Timed flow (about 4.5 minutes, 30 seconds spare)
+### Joint timed flow (about 4.5 minutes, 30 seconds spare)
 
-The guest steps follow the walkthrough above. The admin screen and the role check are not shown
-live; each gets one sentence.
+This is the one timed script for both sides; the rehearsal runs from it. The admin screen and the
+role check are not shown live; each gets one sentence.
 
 | # | Time | Who · screen | What happens | What is said | Story |
 |---|---|---|---|---|---|
-| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in Turkish; the guest switches to English | No app, no account. Admins print the QR codes; the link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01, US-ADMIN-04 |
+| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in the browser's language (Turkish on the demo laptop); the guest switches to English | No app, no account. Admins print the QR codes; the link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01, US-ADMIN-04 |
 | 2 | 0:40 | Nehir · guest | Request A: Housekeeping, "Could I get two extra towels?", send | The guest picks a category, writes in their own words and sees the request at once | US-FORM-01, US-LC-01 |
 | 3 | 0:30 | Azra · `hkA` (TR) | The card arrives without a reload; the English text stays as written, the labels around it are Turkish | Staff see only their own department; the staff screens are bilingual too | US-RT-01, US-I18N-03 (3.1) |
 | 4 | 0:50 | Azra · `hkA`, Nehir · guest | Claim, Start, Complete; the guest status turns "Assigned", then "Done" | The guest follows the request without calling reception; every change is recorded and the times come from that record | US-LC-02, US-LC-03, US-RT-04 |
@@ -214,8 +143,6 @@ Steps 1 to 4 and 6 always stay.
 - *The target time of a category changes?* Only new requests use it; existing requests keep the
   target they were created with.
 - *The connection drops?* The top bar shows it, and the queue reloads when the connection is back.
-- *Why are English category names lowercase?* The sample data has keys as English names
-  (`housekeeping`, `technical`, `roomService`); an admin can rename them on the Categories page.
 
 ### Handoffs between Nehir and Azra
 
