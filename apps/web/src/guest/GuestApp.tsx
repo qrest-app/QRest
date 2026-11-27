@@ -325,8 +325,8 @@ function RequestForm({ qrToken, room, language, onCreated }: { qrToken: string; 
           <p className="mb-2 text-lg font-bold text-slate-950">{guestText(language, 'guest.photo')} <span className="font-normal text-slate-700">{guestText(language, 'guest.optional')}</span></p>
           <p id="photo-hint" className="mb-2 text-slate-700">{guestText(language, 'guest.photoHint')}</p>
           <label htmlFor="photo" className="flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-stone-500 bg-white p-4 text-slate-950 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
-            <span>{photo?.name ?? guestText(language, 'guest.choosePhoto')}</span>
-            <input ref={photoInput} id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={`photo-hint${fieldErrors.photo ? ' photo-error' : ''}`} aria-invalid={Boolean(fieldErrors.photo)} onChange={(event) => choosePhoto(event.target.files?.[0])} />
+            <span className="inline-flex items-center rounded-lg border border-stone-400 bg-stone-100 px-3 py-2 font-medium text-slate-900 hover:bg-stone-200">{photo?.name ?? guestText(language, 'guest.choosePhoto')}</span>
+            <input ref={photoInput} id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-describedby={`photo-hint${fieldErrors.photo ? ' photo-error' : ''}`} aria-invalid={Boolean(fieldErrors.photo)} onChange={(event) => choosePhoto(event.target.files?.[0])} />
           </label>
           {photo && <button type="button" onClick={() => choosePhoto(undefined)} className="mt-2 min-h-11 underline">{guestText(language, 'guest.removePhoto')}</button>}
           {fieldErrors.photo && <p id="photo-error" className="mt-2 text-red-900" role="alert">{guestText(language, fieldErrors.photo)}</p>}
