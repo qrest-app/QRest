@@ -60,9 +60,19 @@ The timed script and the handoffs are in the joint table in the staff section ("
   401); the guest scans again.
 - *Sending fails because the connection drops?* Sending again with the same form does not create a
   second request.
-- *Is the room's QR changed between guests?* The link is fixed per room; a former guest cannot see
-  a new guest's finished requests after 24 hours, and an admin can deactivate a room's link.
-  Rotating the code per stay is future work.
+- *How is a room's QR code rotated or replaced?* In this version a single room's code cannot be
+  rotated, by design (charter, Out-of-Scope; `backend-qr-access.md` §4). The token is
+  `HMAC-SHA256(QR_SECRET, roomNumber)`: it is not stored and does not expire, so the guest needs no
+  app and no login. Regenerating a room's code gives the same code. What protects the system
+  instead:
+  - A changed or forged link is refused with 401 (US-QR-01 1.2, 1.3).
+  - A lost or photographed code shows only open requests and those finished in the last 24 hours
+    (D-QR-3), so the next guest never sees the previous guest's requests or photos.
+  - An admin deactivates a room and its code is refused at once (US-QR-01 1.4).
+  - In an emergency, changing `QR_SECRET` invalidates every code at once; the admin prints new
+    ones from the QR page as one PDF.
+  - A production version would rotate per room by adding a version number to the token (for
+    example `Room.qrVersion`), or would issue a short-lived guest session after the scan.
 
 ### Before the demo (guest side)
 
