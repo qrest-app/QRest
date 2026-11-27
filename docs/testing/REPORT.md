@@ -56,7 +56,7 @@ records what is tested, with which tools, and the results per module.
 | Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 3 both ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
-| Load scripts (k6) and penetration scan (ZAP) | 3 k6 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time), 1 ZAP baseline scan, against staging |
+| Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time); the fourth script in `tests/load/`, `realtime-latency.k6.js`, was a skeleton and was not run (non-functional folder). 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
 | SonarQube | Quality gate passed; 10 open issues, none of high severity |
 | Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 
@@ -191,10 +191,13 @@ The kinds of non-functional tests, how each is run and the results are in
 - **At scale, in CI:** with 10,000 seeded requests, `GET /dashboard/metrics` answers in
   140 ms (median) and 153 ms (slowest), against the 2 s limit of D-DASH-4 (§9.2).
 - **Load (k6, staging):** request creation (US-AI-04), real-time latency (D-RT-1) and the
-  dashboard (D-DASH-4) under load, on the warm staging instance. The scripts are in
-  [`tests/load/`](../../tests/load); the results are in the non-functional folder.
+  dashboard (D-DASH-4) under load, on the warm staging instance. The request and dashboard
+  scripts are in [`tests/load/`](../../tests/load); the real-time script that was run is
+  [`results/k6/realtime-socketio.k6.js`](../tests/non-func-tests/results/k6/realtime-socketio.k6.js)
+  (it moves to `tests/load/` with #44); the results are in the non-functional folder.
 - **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
-  ([`tests/pentest/`](../../tests/pentest)); each medium or high alert is fixed or accepted
+  (ZAP's automation framework with
+  [`results/zap/zap-plan.yaml`](../tests/non-func-tests/results/zap/zap-plan.yaml)); each medium or high alert is fixed or accepted
   with a reason in the non-functional folder. The authenticated **active** scan was not run
   within the delivery time, so these findings are the passive baseline only; the reason and
   the before/after alert tables are in the non-functional folder.
