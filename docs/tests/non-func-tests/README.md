@@ -15,7 +15,7 @@ Results of the automated tests are from a full local run of `main` at commit `ee
 | Configuration safety | Seed passwords and production mode (B5, B6) | Jest, runs the seed as a process | `seed.test.js` | 7 of 7 pass |
 | Static security analysis | Insecure code patterns, committed secrets | Semgrep, gitleaks, SonarQube in CI | `.github/workflows/ci.yml`, [`../quality/`](../quality) | 0 Semgrep findings, 0 secrets, 0 security hotspots |
 | Load and latency | Request creation, real-time delivery and dashboard under load (D3: D-RT-1, D-DASH-4, US-AI-04) | k6 against staging | `tests/load/*.k6.js`, [`results/k6/`](results/k6) | 1,025-request burst p95 1.51 s, 0 errors; real-time p95 139 ms with 50 clients; dashboard p95 770 ms for one user, **6.1 s for ten**; model probe 24 of 24 reached the model, p95 629 ms |
-| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | 0 high, 2 medium, 3 low: all missing HTTP security headers, each with a fix |
+| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | Before the fixes (2026-11-25): 0 high, 2 medium, 3 low, all missing HTTP security headers. After (2026-11-27): 0 high, 1 medium, 1 low |
 
 ## Security (10 tests)
 
@@ -104,13 +104,14 @@ Run on 2026-11-25 between 02:48 and 02:56 (Turkey time) from Güney's computer, 
 An OWASP ZAP **2.16.1 baseline (passive) scan**, the version approved in CLAUDE.md section 6, ran on 2026-11-25 against both the web app and the API on staging. It ran with ZAP's automation framework on Java, because Docker is not available; the plan is [`results/zap/zap-plan.yaml`](results/zap/zap-plan.yaml).
 - **The scan:** a spider plus passive rules, with **no active attack**, the same as `zap-baseline.py`.
 - **What it reached:** the guest and staff routes of the web app, and the API's public routes plus one protected route that answers 401 without a token.
-- **Reports:** [HTML](results/zap/zap-baseline-staging.html), [Markdown](results/zap/zap-baseline-staging.md), [JSON](results/zap/zap-baseline-staging.json).
+- **Reports before the fixes (2026-11-25):** [HTML](results/zap/zap-baseline-staging.html), [Markdown](results/zap/zap-baseline-staging.md), [JSON](results/zap/zap-baseline-staging.json).
+- **Reports after the fixes (2026-11-27, same plan, unchanged):** [HTML](results/zap/zap-baseline-staging-after.html), [Markdown](results/zap/zap-baseline-staging-after.md), [JSON](results/zap/zap-baseline-staging-after.json).
 
 **Status on 2026-11-27: all five header alerts are fixed on staging** (2 medium, 3 low), checked with `curl -I`:
 the web app sends `Content-Security-Policy` (with `frame-ancestors 'none'`) and `X-Frame-Options: DENY` since 2026-11-25
 (Render static site settings, Güney); the API sends `Strict-Transport-Security` and `X-Content-Type-Options: nosniff` and no
-`X-Powered-By` since #63 (Nisanur, merged 2026-11-26). The table below is the scan **before** the fixes; the same plan is run
-again after them, and both reports are kept, so the change shows.
+`X-Powered-By` since #63 (Nisanur, merged 2026-11-26). The table below is the scan **before** the fixes; the same plan ran
+again after them on 2026-11-27 (Zeynep), and both reports are kept, so the change shows ("Before and after" below).
 
 | Risk | Alerts | Where | Decision |
 |---|---|---|---|
@@ -121,6 +122,25 @@ again after them, and both reports are kept, so the change shows.
 | Low | `X-Powered-By: Express` | API | **Fixed in #63** (`disable('x-powered-by')` on both Express apps in `http-app.ts`, not `main.ts`). Was: it tells an attacker the framework. Owner: Nisanur |
 | Low | `X-Content-Type-Options` missing | API (`/health`, `/categories`) | **Fixed in #63.** Was: `X-Content-Type-Options: nosniff` on API answers. Owner: Nisanur |
 | Informational | Cache-control, "modern web application", a comment in the bundled JavaScript, "retrieved from cache" | web app, API | **Accepted:** these are notes about a single-page app behind a CDN. The bundle comment is from a library, not from QRest |
+
+**Before and after.** The same plan (`zap-plan.yaml`, unchanged) against the same staging addresses, on 2026-11-25 and on 2026-11-27, with ZAP 2.16.1. Numbers are instances; "—" means the alert was not raised.
+
+| Alert | Risk | Before (2026-11-25) | After (2026-11-27) | What changed |
+|---|---|---|---|---|
+| Content Security Policy (CSP) header not set | Medium | 5 | — | Fixed: the web app sends a `Content-Security-Policy` header |
+| Missing anti-clickjacking header | Medium | 4 | — | Fixed: `frame-ancestors 'none'` and `X-Frame-Options: DENY` |
+| CSP: failure to define directive with no fallback | Medium | — | 5 | **New, because the CSP now exists:** ZAP reads its content and finds no `form-action` directive, which does not fall back to `default-src`. Fix: add `form-action 'self'` to the static site's CSP (Render settings, Güney). The web app's forms are sent by script to the API, so this changes nothing for users |
+| `X-Powered-By: Express` | Low | 10 | — | Fixed in #63 |
+| Strict-Transport-Security not set | Low | 11 (API 10, web app 1) | 1 (web app, `/robots.txt`) | API fixed in #63. The one left is Render's own 404 answer for `/robots.txt`, accepted as before (the site's real pages send HSTS) |
+| `X-Content-Type-Options` missing | Low | 2 | — | Fixed in #63 |
+| Suspicious comments; modern web application; cache-control; retrieved from cache | Informational | 1; 5; 7; 3 | 1; 5; 7; 3 | Unchanged, accepted as before |
+
+| Totals (alert types) | High | Medium | Low | Informational |
+|---|---|---|---|---|
+| Before the fixes, 2026-11-25 | 0 | 2 | 3 | 4 |
+| After the fixes, 2026-11-27 | 0 | 1 | 1 | 4 |
+
+The authenticated active scan was not run within the delivery time; every finding of the passive scan was a missing header, and no flaw in the application's own behaviour was found.
 
 **How to read it.**
 - **The scan found no vulnerability in the application's own behaviour.** No injection, no exposed secret and no unsafe cookie, consistent with the Semgrep, gitleaks and Jest security results above.
