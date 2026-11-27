@@ -158,6 +158,7 @@ Semantic versioning, one version for the whole repository (the `version` field o
 | Tag | Milestone |
 |---|---|
 | `v0.3.0` | Requirements, analysis and design delivered; backend, real-time, guest and staff apps against the design, CI with tests, secret scan and Semgrep |
+| `v1.0.0` | Final code delivery: the guest and staff apps against the real API and real-time, deployed to staging and production; AI triage with Groq and the keyword fallback; security headers from the ZAP scan; unit tests for D1 |
 
 ## Deployment
 
