@@ -299,17 +299,24 @@ US-* stories covered, and the outcome.
 The API (`apps/api`, WBS 5.3 and 5.4) is tested through HTTP. Each acceptance test calls
 `createApp()` from `src/app.js`, which returns the real NestJS application, and sends
 requests to it with supertest. A local PostgreSQL database is emptied and seeded again
-before every test (`tests/support/setup-db.js`). So every API test is an **integration
-test of one user-story scenario**: routing, guards, validation, the services and the
-database together. The rules that live in plain functions (status transitions, form
+before every test (`tests/support/setup-db.js`). So every API acceptance test is an
+**integration test of one user-story scenario**: routing, guards, validation, the services
+and the database together. The rules that live in plain functions (status transitions, form
 validation, QR tokens, the SLA rule, the dashboard filter, token claims, passwords,
-settings) are listed as **unit cases** with their stories in issue #26, so that they
-can also be tested without a database (§4, D1).
+settings) are listed as **unit cases** with their stories in issue #26. Since PR #66, two
+of these groups also have **unit tests**: the lifecycle transition table
+(`tests/unit/transitions.test.js`, 9 tests) and the guest form validation
+(`tests/unit/guest-form.test.js`, 10 tests). They call the compiled functions directly,
+with no HTTP request and no database query. The shared setup still resets the database
+before each test, but these tests never read from it. The other groups are tested only
+through the API (§4, D1).
 
 **Results.** Measured on 2026-11-25 on `main` at `eea2190` (after #39), against a local
 PostgreSQL database with the test-only secrets of CI. The whole suite gave 230 tests:
-188 passed, 0 failed, 42 `test.todo`, the same as the traceability matrix
-(`docs/tests/coverage/`). The API's part:
+188 passed, 0 failed, 42 `test.todo`, the same as the traceability matrix built on that
+commit. After #64 and #66 the suite has 251 tests (209 passed, 0 failed, 42 `test.todo`;
+§1). The 21 new tests are the 19 unit tests above and 2 seed tests of #64. No test that
+passed before fails now (188 + 21 = 209). The API's part:
 
 | Area | Stories | Pass | Fail | Todo | What the tests check |
 |---|---|---|---|---|---|
@@ -426,11 +433,20 @@ reached only through the API, as D-FORM-2 requires.
     150 ms in CI, so the limit is the CPU of the single free Render instance. A short
     cache of the period metrics or a paid instance would fix it; both are recorded as
     known limits, not done for this delivery.
-- **Missing HTTP security headers on the API** (OWASP ZAP baseline on staging, §6, all
-  low risk): `X-Powered-By: Express` is sent, and `X-Content-Type-Options: nosniff` and
-  `Strict-Transport-Security` are missing. Fix, in Nisanur's own pull request after this
-  delivery: `app.disable('x-powered-by')` and the two headers in `main.ts`, with no new
-  package. The web app's headers (CSP, anti-clickjacking) are set in the hosting (Güney).
+- **HTTP security headers on the API: fixed** (OWASP ZAP baseline on staging, §6, all
+  low risk). The scan of 2026-11-25 found `X-Powered-By: Express`, and no
+  `X-Content-Type-Options` or `Strict-Transport-Security`. PR #63, merged 2026-11-26:
+  - turns `X-Powered-By` off on both Express apps;
+  - sets `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`
+    on every answer;
+  - does both in `http-app.ts`, so the test suite runs the same app as the server. This
+    file was chosen over `main.ts`, which only starts the server;
+  - adds no new package.
+
+  Checked on staging after the deploy: `/health`, `/categories` and an unknown route (404)
+  carry both headers and no `X-Powered-By`. The ZAP re-run with the alerts before and after
+  is in [`docs/tests/non-func-tests/`](../tests/non-func-tests/README.md). The web app's
+  headers (CSP, anti-clickjacking) are set in the hosting (Güney).
 
 ### 9.2 Database
 
