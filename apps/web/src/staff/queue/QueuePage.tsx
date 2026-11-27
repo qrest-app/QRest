@@ -125,7 +125,7 @@ export function QueuePage() {
       request={request}
       disabled={actions.isPending}
       onChange={(priority) =>
-        actions.run(() => api.changePriority(request.id, priority), t('queue.done.priority', { ...room(request), priority: t(`priority.${priority}`) }))
+        actions.run(() => api.changePriority(request.id, priority), { key: 'queue.done.priority', values: { ...room(request), priority: { key: `priority.${priority}` } } })
       }
     />
   );
@@ -187,7 +187,7 @@ export function QueuePage() {
                               next.delete(request.id);
                               return next;
                             });
-                            actions.run(() => api.claim(request.id), t('queue.done.claim', room(request)));
+                            actions.run(() => api.claim(request.id), { key: 'queue.done.claim', values: room(request) });
                           }}
                         >
                           {t('queue.claim')}
@@ -225,7 +225,7 @@ export function QueuePage() {
                         variant="primary"
                         className="w-full"
                         disabled={actions.isPending}
-                        onClick={() => actions.run(() => api.complete(request.id), t('queue.done.complete', room(request)))}
+                        onClick={() => actions.run(() => api.complete(request.id), { key: 'queue.done.complete', values: room(request) })}
                       >
                         {t('queue.complete')}
                         <span className="sr-only">: {t('queue.roomNumber', room(request))}</span>
@@ -235,14 +235,14 @@ export function QueuePage() {
                         <Button
                           variant="primary"
                           disabled={actions.isPending}
-                          onClick={() => actions.run(() => api.start(request.id), t('queue.done.start', room(request)))}
+                          onClick={() => actions.run(() => api.start(request.id), { key: 'queue.done.start', values: room(request) })}
                         >
                           {t('queue.start')}
                           <span className="sr-only">: {t('queue.roomNumber', room(request))}</span>
                         </Button>
                         <Button
                           disabled={actions.isPending}
-                          onClick={() => actions.run(() => api.release(request.id), t('queue.done.release', room(request)))}
+                          onClick={() => actions.run(() => api.release(request.id), { key: 'queue.done.release', values: room(request) })}
                         >
                           {t('queue.release')}
                           <span className="sr-only">: {t('queue.roomNumber', room(request))}</span>

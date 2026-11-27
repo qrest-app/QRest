@@ -7,10 +7,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
-import { ApiError } from '../errors';
+import { ApiError, errorKey } from '../errors';
+import { useMessageText, type Message, type Notice } from '../notice';
 import { useI18n } from '../i18n';
 import { useDepartments } from '../queue/requests';
-import { describeOpenRequests, openRequestsOf } from './open-requests';
+import { openRequestsOf } from './open-requests';
 import { Shell } from '../Shell';
 import type { Category, NewCategory } from '../types';
 import { Alert, Button, Card, Field, Loading, PageTitle, Select, TableScroll, Tag, TextInput, useErrorText } from '../ui';
@@ -23,7 +24,7 @@ interface Draft {
 }
 
 const empty: Draft = { nameTr: '', nameEn: '', departmentId: '', target: '' };
-type Errors = Partial<Record<keyof Draft, string>>;
+type Errors = Partial<Record<keyof Draft, Message>>;
 
 export function CategoriesPage() {
   const { t, lang, number, departmentName } = useI18n();
@@ -34,7 +35,8 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
   const [errors, setErrors] = useState<Errors>({});
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const messageText = useMessageText();
   const [confirming, setConfirming] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -68,7 +70,7 @@ export function CategoriesPage() {
   const save = useMutation({
     mutationFn: (value: NewCategory) => (editing ? api.updateCategory(editing.id, value) : api.createCategory(value)),
     onSuccess: (_c, value) => {
-      setNotice({ tone: 'success', text: t(editing ? 'categories.updated' : 'categories.created', { name: lang === 'tr' ? value.nameTr : value.nameEn }) });
+      setNotice({ tone: 'success', key: editing ? 'categories.updated' : 'categories.created', values: { name: { tr: value.nameTr, en: value.nameEn } } });
       stopEdit();
     },
     onError: (error) => {
@@ -77,13 +79,13 @@ export function CategoriesPage() {
       // category (CategoriesService.update): name the rooms, as for an account (D-ADMIN-2).
       const open = openRequestsOf(error);
       if (open) {
-        setNotice({ tone: 'error', text: t('categories.departmentHeld', { list: describeOpenRequests(open, t) }) });
+        setNotice({ tone: 'error', key: 'categories.departmentHeld', values: { list: { openRequests: open } } });
       } else if (error instanceof ApiError && error.fieldError('slaTargetMinutes')) {
-        setErrors({ target: t('categories.targetError') });
+        setErrors({ target: { key: 'categories.targetError' } });
       } else if (error instanceof ApiError && error.fieldError('departmentId')) {
-        setErrors({ departmentId: t('categories.departmentRequired') });
+        setErrors({ departmentId: { key: 'categories.departmentRequired' } });
       } else {
-        setNotice({ tone: 'error', text: errorText(error) });
+        setNotice({ tone: 'error', key: errorKey(error) });
       }
     },
     onSettled: refresh,
@@ -91,8 +93,8 @@ export function CategoriesPage() {
 
   const deactivate = useMutation({
     mutationFn: (id: string) => api.deactivateCategory(id),
-    onSuccess: () => setNotice({ tone: 'success', text: t('categories.removed') }),
-    onError: (error) => setNotice({ tone: 'error', text: errorText(error) }),
+    onSuccess: () => setNotice({ tone: 'success', key: 'categories.removed' }),
+    onError: (error) => setNotice({ tone: 'error', key: errorKey(error) }),
     onSettled: () => {
       setConfirming(null);
       refresh();
@@ -102,11 +104,11 @@ export function CategoriesPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next: Errors = {};
-    if (!draft.nameTr.trim()) next.nameTr = t('categories.nameRequired');
-    if (!draft.nameEn.trim()) next.nameEn = t('categories.nameRequired');
-    if (!draft.departmentId) next.departmentId = t('categories.departmentRequired');
+    if (!draft.nameTr.trim()) next.nameTr = { key: 'categories.nameRequired' };
+    if (!draft.nameEn.trim()) next.nameEn = { key: 'categories.nameRequired' };
+    if (!draft.departmentId) next.departmentId = { key: 'categories.departmentRequired' };
     const target = Number(draft.target);
-    if (!/^\d+$/.test(draft.target.trim()) || !Number.isInteger(target) || target <= 0) next.target = t('categories.targetError');
+    if (!/^\d+$/.test(draft.target.trim()) || !Number.isInteger(target) || target <= 0) next.target = { key: 'categories.targetError' };
     setErrors(next);
     if (Object.keys(next).length) {
       // After the render that marks the fields: focus the first one with an error (US-A11Y-02 2.3).
@@ -130,13 +132,13 @@ export function CategoriesPage() {
             {editing ? t('categories.editTitle', { name: lang === 'tr' ? editing.nameTr : editing.nameEn }) : t('categories.newTitle')}
           </h2>
           <form ref={formRef} onSubmit={submit} className="space-y-4" noValidate>
-            <Field label={t('categories.nameTr')} error={errors.nameTr}>
+            <Field label={t('categories.nameTr')} error={errors.nameTr && messageText(errors.nameTr)}>
               {(props) => <TextInput {...props} lang="tr" {...field('nameTr')} />}
             </Field>
-            <Field label={t('categories.nameEn')} error={errors.nameEn}>
+            <Field label={t('categories.nameEn')} error={errors.nameEn && messageText(errors.nameEn)}>
               {(props) => <TextInput {...props} lang="en" {...field('nameEn')} />}
             </Field>
-            <Field label={t('categories.department')} error={errors.departmentId}>
+            <Field label={t('categories.department')} error={errors.departmentId && messageText(errors.departmentId)}>
               {(props) => (
                 <Select {...props} {...field('departmentId')}>
                   <option value="">{t('common.chooseDepartment')}</option>
@@ -148,7 +150,7 @@ export function CategoriesPage() {
                 </Select>
               )}
             </Field>
-            <Field label={t('categories.target')} error={errors.target}>
+            <Field label={t('categories.target')} error={errors.target && messageText(errors.target)}>
               {(props) => <TextInput {...props} inputMode="numeric" {...field('target')} />}
             </Field>
             <Button type="submit" variant="primary" className="w-full" busy={save.isPending}>
@@ -171,7 +173,7 @@ export function CategoriesPage() {
           </h2>
           {notice && (
             <div className="p-4 pb-0">
-              <Alert tone={notice.tone}>{notice.text}</Alert>
+              <Alert tone={notice.tone}>{messageText(notice)}</Alert>
             </div>
           )}
           {categories.isPending && <div className="p-4"><Loading /></div>}

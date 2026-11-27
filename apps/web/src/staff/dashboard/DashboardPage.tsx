@@ -9,7 +9,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { RealtimeEvent, type DashboardAverage } from '@qrest/shared';
 import { api } from '../api';
 import { HOTEL_TIME_ZONE } from '../config';
-import { parseDateInput, useI18n } from '../i18n';
+import { DATE_INPUT_FORMAT, parseDateInput, useI18n } from '../i18n';
+import { useMessageText, type Message } from '../notice';
 import { queueKey, useQueueSync, useRealtimeEvent } from '../live';
 import { ManagerActions, useStaffCandidates } from '../queue/manager-tools';
 import { ActionNotice, findCategory, minutesSince, suggestionDiffers, useActiveCategories, useDepartments, useNow, useRequestActions } from '../queue/requests';
@@ -355,7 +356,8 @@ export function DashboardPage() {
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
   const [filter, setFilter] = useState<DashboardFilter>({});
-  const [dateErrors, setDateErrors] = useState<{ from?: string; to?: string }>({});
+  const [dateErrors, setDateErrors] = useState<{ from?: Message; to?: Message }>({});
+  const messageText = useMessageText();
 
   // A date typed in one language is shown in the other's form after a switch (US-I18N-04).
   useEffect(() => {
@@ -385,10 +387,10 @@ export function DashboardPage() {
     event.preventDefault();
     const from = fromText.trim() ? parseDateInput(fromText) : '';
     const to = toText.trim() ? parseDateInput(toText) : '';
-    const errors: { from?: string; to?: string } = {};
-    if (from === null) errors.from = t('dashboard.dateError', { format: dateInputFormat });
-    if (to === null) errors.to = t('dashboard.dateError', { format: dateInputFormat });
-    if (from && to && to < from) errors.to = t('dashboard.rangeError');
+    const errors: { from?: Message; to?: Message } = {};
+    if (from === null) errors.from = { key: 'dashboard.dateError', values: { format: DATE_INPUT_FORMAT } };
+    if (to === null) errors.to = { key: 'dashboard.dateError', values: { format: DATE_INPUT_FORMAT } };
+    if (from && to && to < from) errors.to = { key: 'dashboard.rangeError' };
     setDateErrors(errors);
     if (errors.from || errors.to) {
       setTimeout(() => document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus());
@@ -414,12 +416,12 @@ export function DashboardPage() {
 
       <Card className="mb-6">
         <form onSubmit={apply} noValidate className="flex flex-wrap items-start gap-4" aria-label={t('dashboard.filters')}>
-          <Field label={t('dashboard.from')} hint={dateInputFormat} error={dateErrors.from} className="w-48">
+          <Field label={t('dashboard.from')} hint={dateInputFormat} error={dateErrors.from && messageText(dateErrors.from)} className="w-48">
             {(props) => (
               <TextInput {...props} inputMode="numeric" autoComplete="off" value={fromText} onChange={(e) => setFromText(e.target.value)} />
             )}
           </Field>
-          <Field label={t('dashboard.to')} hint={dateInputFormat} error={dateErrors.to} className="w-48">
+          <Field label={t('dashboard.to')} hint={dateInputFormat} error={dateErrors.to && messageText(dateErrors.to)} className="w-48">
             {(props) => (
               <TextInput {...props} inputMode="numeric" autoComplete="off" value={toText} onChange={(e) => setToText(e.target.value)} />
             )}

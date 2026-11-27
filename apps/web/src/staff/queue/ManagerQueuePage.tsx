@@ -86,7 +86,7 @@ export function ManagerQueuePage() {
                     onChange={(priority) =>
                       actions.run(
                         () => api.changePriority(request.id, priority),
-                        t('queue.done.priority', { room: request.roomNumber, priority: t(`priority.${priority}`) }),
+                        { key: 'queue.done.priority', values: { room: request.roomNumber, priority: { key: `priority.${priority}` } } },
                       )
                     }
                   />
