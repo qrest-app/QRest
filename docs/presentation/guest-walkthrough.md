@@ -170,14 +170,14 @@ happens.
   `localStorage` key (`qrest.lang`), so switching the guest to English in the same browser turns a
   reloaded staff tab English too. No tab is reloaded during the demo.
 
-### Timed flow (about 4.5 minutes, 30 seconds spare)
+### Joint timed flow (about 4.5 minutes, 30 seconds spare)
 
-The guest steps follow the walkthrough above. The admin screen and the role check are not shown
-live; each gets one sentence.
+This is the one timed script for both sides; the rehearsal runs from it. The admin screen and the
+role check are not shown live; each gets one sentence.
 
 | # | Time | Who · screen | What happens | What is said | Story |
 |---|---|---|---|---|---|
-| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in Turkish; the guest switches to English | No app, no account. Admins print the QR codes; the link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01, US-ADMIN-04 |
+| 1 | 0:30 | Nehir · guest | The room link opens without an app or sign-in, in the browser's language (Turkish on the demo laptop); the guest switches to English | No app, no account. Admins print the QR codes; the link is signed, so the room number cannot be changed | US-QR-01, US-I18N-01, US-ADMIN-04 |
 | 2 | 0:40 | Nehir · guest | Request A: Housekeeping, "Could I get two extra towels?", send | The guest picks a category, writes in their own words and sees the request at once | US-FORM-01, US-LC-01 |
 | 3 | 0:30 | Azra · `hkA` (TR) | The card arrives without a reload; the English text stays as written, the labels around it are Turkish | Staff see only their own department; the staff screens are bilingual too | US-RT-01, US-I18N-03 (3.1) |
 | 4 | 0:50 | Azra · `hkA`, Nehir · guest | Claim, Start, Complete; the guest status turns "Assigned", then "Done" | The guest follows the request without calling reception; every change is recorded and the times come from that record | US-LC-02, US-LC-03, US-RT-04 |
@@ -214,8 +214,6 @@ Steps 1 to 4 and 6 always stay.
 - *The target time of a category changes?* Only new requests use it; existing requests keep the
   target they were created with.
 - *The connection drops?* The top bar shows it, and the queue reloads when the connection is back.
-- *Why are English category names lowercase?* The sample data has keys as English names
-  (`housekeeping`, `technical`, `roomService`); an admin can rename them on the Categories page.
 
 ### Handoffs between Nehir and Azra
 
