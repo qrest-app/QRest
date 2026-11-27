@@ -8,7 +8,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { api } from '../api';
+import { errorKey } from '../errors';
 import { useI18n } from '../i18n';
+import { useMessageText, type Notice } from '../notice';
 import { Shell } from '../Shell';
 import { Alert, Button, Card, Loading, PageTitle, saveBlob, useErrorText } from '../ui';
 
@@ -45,7 +47,8 @@ export function QrCodesPage() {
     return room ? [room] : [];
   });
   const [format, setFormat] = useState<'png' | 'pdf'>(selected.length === 1 ? 'png' : 'pdf');
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const messageText = useMessageText();
 
   useEffect(() => {
     document.title = `${t('nav.qrCodes')} · QRest`;
@@ -67,8 +70,8 @@ export function QrCodesPage() {
         for (const number of chosen) saveBlob(await api.getQrPng(number), `qrest-room-${number}.png`);
       }
     },
-    onSuccess: () => setNotice({ tone: 'success', text: t('qr.downloaded', { count: chosen.length }) }),
-    onError: (error) => setNotice({ tone: 'error', text: errorText(error) }),
+    onSuccess: () => setNotice({ tone: 'success', key: 'qr.downloaded', values: { count: chosen.length } }),
+    onError: (error) => setNotice({ tone: 'error', key: errorKey(error) }),
   });
 
   const linkBase = link.data?.link ? link.data.link.replace(/\/g\/.*$/, '/g/…') : null;
@@ -127,7 +130,7 @@ export function QrCodesPage() {
 
           {notice && (
             <div className="mt-4">
-              <Alert tone={notice.tone}>{notice.text}</Alert>
+              <Alert tone={notice.tone}>{messageText(notice)}</Alert>
             </div>
           )}
           <Button variant="primary" className="mt-4 w-full" disabled={chosen.length === 0} busy={download.isPending} onClick={() => download.mutate()}>

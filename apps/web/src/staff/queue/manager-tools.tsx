@@ -86,7 +86,7 @@ export function ManagerActions({
             disabled={!staffId || actions.isPending}
             onClick={() => {
               const name = sameDepartment.find((r) => r.id === staffId)?.username ?? '';
-              actions.run(() => api.reassign(request.id, staffId), t('queue.done.assign', { ...room, name }));
+              actions.run(() => api.reassign(request.id, staffId), { key: 'queue.done.assign', values: { ...room, name } });
               close();
             }}
           >
@@ -107,7 +107,7 @@ export function ManagerActions({
             variant="danger"
             disabled={actions.isPending}
             onClick={() => {
-              actions.run(() => api.cancel(request.id), t('queue.done.cancel', room));
+              actions.run(() => api.cancel(request.id), { key: 'queue.done.cancel', values: room });
               close();
             }}
           >
@@ -139,7 +139,7 @@ export function ManagerActions({
             disabled={categoryId === request.categoryId || actions.isPending}
             onClick={() => {
               const chosen = categories?.find((c) => c.id === categoryId);
-              if (chosen) actions.run(() => api.changeCategory(request.id, chosen), t('queue.done.category', { ...room, category: categoryName(chosen) }));
+              if (chosen) actions.run(() => api.changeCategory(request.id, chosen), { key: 'queue.done.category', values: { ...room, category: { categoryId: chosen.id, fallback: categoryName(chosen) } } });
               close();
             }}
           >
@@ -158,7 +158,7 @@ export function ManagerActions({
           variant="primary"
           disabled={actions.isPending}
           onClick={() =>
-            actions.run(() => api.changeCategory(request.id, suggested), t('queue.done.category', { ...room, category: categoryName(suggested) }))
+            actions.run(() => api.changeCategory(request.id, suggested), { key: 'queue.done.category', values: { ...room, category: { categoryId: suggested.id, fallback: categoryName(suggested) } } })
           }
         >
           {t('manager.changeCategoryTo', { category: categoryName(suggested) })}
