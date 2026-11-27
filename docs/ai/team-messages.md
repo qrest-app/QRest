@@ -53,9 +53,12 @@ date not announced yet (01-02.12 or 08-09.12).
 | 13 | Production resources and tag `v1.0.0` | Güney | — (by 2026-11-28) | step 14, C1 tick (Nisanur) |
 | 14 | Delete merged branches; zip of `v1.0.0` on learn.bilgi | Güney | step 13 | — |
 | 15 | Presentation parts and one full rehearsal | everyone | the date | — |
+| 16 | Triage keyword fallback finds the English category names (`matchCategory`) | Abed | — (urgent: staging is already seeded) | correct fallback on staging and in the demo |
 
-Side steps: #58 (this file and `CLAUDE.md`) gets Abed's Approve again after this commit and
-Güney merges it; #70 (README, branch protection) waits for Nisanur's review.
+Status, 2026-11-27 afternoon: done are steps 1 (#69), 2 (#67, #71), 3 (#66) and 11 (staging
+seeded with the English names); #58 and #70 are merged. Step 16 is new: since the re-seed,
+when Groq is unavailable or rate-limited (429), the keyword fallback on staging gives a
+priority but no category (#64, "one point for Abed"). The model path is not affected.
 
 ### Abed
 
@@ -63,10 +66,20 @@ Güney merges it; #70 (README, branch protection) waits for Nisanur's review.
 Abed, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
 Requirements to meet: D1, D3, D6, D7, E2, E5; keep C4, C5, A2.
 
-Done, thank you: §9.5, §4, §5, §7, §8 and the §9 header on test_work (7d1b4a0, 3a264ce, 6b11398); the ZAP run step with zap-plan.yaml; the #66 test names with the real scenario numbers (3e9cbe8, 16 of 19 tests on a scenario).
+Done, thank you: §9.5, §4, §5, §7, §8 and the §9 header on test_work (7d1b4a0, 3a264ce, 6b11398); the ZAP run step with zap-plan.yaml; #66 merged (D1 unit tests with the real scenario numbers).
 
 Now:
-1. #66: wait for its CI, then ask Güney for a new review. Merge it after the Approve (merge commit, delete the branch). Güney then rebuilds the matrix on test_work.
+1. Urgent, first (step 16; requirements B1, D1, F3): the triage keyword fallback no longer finds a category on staging.
+   Since #64, Category.nameEN holds "Housekeeping", "Technical" and "Room service", and Güney has seeded staging with them.
+   matchCategory in apps/api/src/triage/triage.logic.ts still checks categories.includes('technical' | 'roomService' | 'housekeeping'),
+   so when Groq is unavailable or rate-limited (429, also in a k6 run) classifyByRules returns category null.
+   Fix in a small PR from main (fix/triage-category-names), your module: compare each key with the active names by letters only
+   and return the real name, as proposed in the #64 description:
+     const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+     const name = categories.find((c) => letters(c) === letters(cat)); // 'Room service' <-> 'roomService'
+     if (!name) continue; ... return name;
+   The fixtures keep the old keys, so the acceptance tests stay green; add a test with the English names (US-AI-04, fallback),
+   so the case is covered. Reviewer: Güney. After the merge the staging deploy runs; no new seed is needed.
 2. On test_work, your sections, one commit:
    - §4: the matrix has the unit/integration column since 9952b38 (Güney). Change "will mark ... once that column is added" to "marks"; after #66 is merged Güney rebuilds it, and the tests/unit files show as unit.
    - §7: the eight-answer sweep is in tests/nonfunctional/database.test.js ("no answer contains a password, a hash, the idempotency key or a server secret", Zeynep, #22), not in security.test.js. Name the right file.
@@ -122,11 +135,10 @@ Requirements to meet: B1, D5, D7, P1, E2; keep A2.
 Done, thank you: #40 merged and deployed; #69 and your part of #67 approved.
 
 Now:
-1. Merge #69 (merge commit, delete the branch). #62 links it.
+1. Done: #69 merged.
 2. On test_work, your section, one commit: §9.3 line 578 still says #40 is "open at the time of writing". Change it to: merged on 2026-11-26 and deployed to staging. Then say on #62 that it is pushed.
-3. With Azra, before the rehearsal (optional review points on #67, in a small new PR): remove the "lowercase category names" question (outdated after #64), keep one joint timed table, and agree on the QR rotation answer with Nisanur.
-Waits:
-4. P1 rehearsal on staging with Azra, after Güney seeds staging again and sends the new password privately. Time it (target 5 minutes) and tick the checklist in the walkthrough only for what you actually saw.
+3. Done: #71 (one joint timed table, the outdated question removed).
+4. P1 rehearsal on staging with Azra: staging is seeded again (English category names), the password has not changed. Time it (target 5 minutes) and tick the checklist in the walkthrough only for what you actually saw.
 ```
 
 ### Azra
@@ -135,21 +147,19 @@ Waits:
 Azra, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
 Requirements to meet: B1, P1, E2; keep A2.
 
-Done, thank you: #67 approved.
+Done, thank you: #67 and #71 merged.
 
 Now:
-1. Merge #67 (merge commit, delete the branch docs/p1-walkthrough).
-2. With Nehir, the optional #67 points in a small new PR before the rehearsal (see Nehir's block, item 3).
-Waits:
-3. P1 rehearsal on staging with Nehir, after Güney seeds staging again and sends the new password privately. Set the dashboard range to 01.07.2026-30.09.2026 first. If a screen differs from your local run, open a Bug issue.
+1. P1 rehearsal on staging with Nehir: staging is seeded again (English category names), the password has not changed. Set the dashboard range to 01.07.2026-30.09.2026 first. If a screen differs from your local run, open a Bug issue.
+2. After the rehearsal, a small PR (fix/notice-language; US-I18N, requirements B1, E2): a notice keeps the text it was made with, so it does not follow a language change. Store the key and its values instead of the translated text, for example { tone, key: 'queue.claimed', values: { room: '101' } }, and build the text with t() when it is shown. CategoriesPage's setNotice({ text: t(...) }) has the same pattern; change it on the queue and admin pages together. The PR lists the pages changed and how you checked that the notice changes with the language. It does not affect the demo.
 ```
 
 ### Güney (own tasks, for the record)
 
 ```
-1. Now: re-review #66 when its CI is green; merge #58 after Abed's new Approve; merge #70 after Nisanur's Approve.
-2. Seed staging again for #64 (same SEED_PASSWORD, no SEED_REQUESTS), then send Nehir and Azra the password privately.
-3. After #66: merge main into test_work, rebuild the matrix (node ci/traceability-matrix.js jest-results.json > docs/tests/coverage/traceability-matrix.md).
+1. Done 2026-11-27: #66 reviewed and merged (Abed); #58 and #70 merged; staging seeded again for #64.
+2. Review Abed's step-16 PR (matchCategory) as soon as it is open.
+3. Now that #66 is merged: merge main into test_work, rebuild the matrix (node ci/traceability-matrix.js jest-results.json > docs/tests/coverage/traceability-matrix.md).
 4. When Zeynep, Nehir and Abed have pushed: ask Yeşim for a new review of #62. After her Approve: merge #62, the PDF with its images on learn.bilgi by 2026-11-29, then tell Abed (#44) and Nisanur (ticks).
 5. By 2026-11-28: production resources (Render qrest-api-production and qrest-web-production, Neon qrest-production, Tigris bucket, Groq production key in Render; production seed in SEED_MODE=production), tag v1.0.0 with its release, check /health on production, tell Nisanur (C1).
 6. Before the zip: delete the merged branches, decide on screenshots/staff-screens (C7); zip of v1.0.0 on learn.bilgi by 2026-11-30 (G1).
