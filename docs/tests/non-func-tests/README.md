@@ -15,7 +15,7 @@ Results of the automated tests are from a full local run of `main` at commit `ee
 | Configuration safety | Seed passwords and production mode (B5, B6) | Jest, runs the seed as a process | `seed.test.js` | 7 of 7 pass |
 | Static security analysis | Insecure code patterns, committed secrets | Semgrep, gitleaks, SonarQube in CI | `.github/workflows/ci.yml`, [`../quality/`](../quality) | 0 Semgrep findings, 0 secrets, 0 security hotspots |
 | Load and latency | Request creation, real-time delivery and dashboard under load (D3: D-RT-1, D-DASH-4, US-AI-04) | k6 against staging | `tests/load/*.k6.js`, [`results/k6/`](results/k6) | 1,025-request burst p95 1.51 s, 0 errors; real-time p95 139 ms with 50 clients; dashboard p95 770 ms for one user, **6.1 s for ten**; model probe 24 of 24 reached the model, p95 629 ms |
-| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | Before the fixes (2026-11-25): 0 high, 2 medium, 3 low, all missing HTTP security headers. After (2026-11-27): 0 high, 1 medium, 1 low |
+| Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | Before the fixes (2026-11-25): 0 high, 2 medium, 3 low — all HTTP security-header issues (four not set, `X-Powered-By` leaked). After (2026-11-27): 0 high, 1 medium, 1 low |
 
 ## Security (10 tests)
 
@@ -144,7 +144,7 @@ The authenticated active scan was not run within the delivery time; every findin
 
 **How to read it.**
 - **The scan found no vulnerability in the application's own behaviour.** No injection, no exposed secret and no unsafe cookie, consistent with the Semgrep, gitleaks and Jest security results above.
-- **All findings are missing HTTP security headers.** These headers tell the browser to block framing, inline scripts and content sniffing: a second line of defence, not a hole that can be used on its own. They are fixed in the hosting settings and the API's start-up, with no new package. A header package such as `helmet` would need Güney's approval (CLAUDE.md section 6), and it is not needed for four headers.
+- **Every finding is an HTTP security-header issue** — four headers not set (CSP, anti-clickjacking, HSTS, `X-Content-Type-Options`) and one leaked (`X-Powered-By`). The missing headers tell the browser to block framing, inline scripts and content sniffing, and removing `X-Powered-By` hides the framework: a second line of defence, not a hole that can be used on its own. They are fixed in the hosting settings and the API's start-up, with no new package. A header package such as `helmet` would need Güney's approval (CLAUDE.md section 6), and it is not needed for four headers.
 
 ## How the staging checks are run
 
