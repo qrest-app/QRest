@@ -1,279 +1,158 @@
 # Team task messages
 
 The task messages Güney sends to each team member. Each block is self-contained,
-because each person gives it to their own AI coding agent. The rules behind every
-task are in [CLAUDE.md](../../CLAUDE.md); the requirement IDs (A1, B4, D7, ...) are
-the rows of its table "Instructor's requirements (Issue #15)".
+because each person gives it to their own AI coding agent together with
+[CLAUDE.md](../../CLAUDE.md). The requirement IDs (A1, B4, D7, ...) are the rows of its
+table "Instructor's requirements (Issue #15)".
 
-Newest round on top. This file and `CLAUDE.md` are kept on the branch `ai-usage`
-and reach `main` only through a pull request.
+This file holds only the **current** round. The earlier rounds (step 4 of the code phase,
+2026-11-22 to 2026-11-27, quoted in [ai-pipeline.md](ai-pipeline.md) section 2.5) are in
+the git history: `git show 7551044:docs/ai/team-messages.md`. This file and `CLAUDE.md`
+are changed on the branch `ai-usage` and reach `main` only through a pull request.
+
+How to use a block: give the whole block and `CLAUDE.md` to your agent. Agents cannot
+message each other; where a block says "contact", the agent stops and tells you whom to
+contact and what to ask.
 
 ---
 
-## Step 4 of the code phase (2026-11-22): after v0.3.0, with the Issue #15 items
+## Final round (2026-11-27): test document, code delivery, presentation
 
-The testing artifacts (D) are due 2026-11-29. Every task meets all of the
-instructor's requirements it touches, also the ones already ticked, and keeps
-A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
+**Deadlines.** Software Testing Report (#62) approved by Yeşim and its PDF on learn.bilgi
+by **2026-11-29**. Code zip of the final tag on learn.bilgi by **2026-11-30**. Presentation:
+date not announced yet (01-02.12 or 08-09.12).
 
-Who waits for whom in this step:
+**Rules for every task in this round.**
+- `main` is protected since 2026-11-26: a pull request needs **one Approve** from someone
+  else and green CI (`test`, `secret-scan`, `static-analysis`, `docker-build`). A commit
+  pushed after the Approve **dismisses it**: ask the reviewer again. The author merges
+  (merge commit, then delete the branch).
+- Until #62 is merged, push to `test_work` only to answer Yeşim's review in **your own
+  section**, and change `docs/testing/REPORT.md` and `docs/tests/` in no other PR.
+- The staging password changed on 2026-11-26; Güney sends it privately. A password, token
+  or room link goes into no file, PR, screenshot, chat or AI tool.
+- Every PR links #15 with its IDs, says how the agent was used (E2) and notes any agent
+  mistake a person caught (E5).
 
-| Who | Waits for | Why |
-|---|---|---|
-| Abed, step 5 (k6, penetration test, Playwright) | Güney's staging deployment | These tests run against the deployed app |
-| Nehir and Azra, the demo (P1) | Güney's staging deployment | The demo runs on the deployed app; the switch to the real API itself does not wait |
-| Zeynep, Nisanur, Nehir, Azra, their report parts (D7) | Abed's report skeleton `docs/testing/REPORT.md` | Everyone writes into the same report; Abed opens it first |
-| Abed, the unit tests per module (D1) | The test cases from each module owner | Each owner knows what their module must do |
-| Nisanur, ticking Issue #15 boxes | The merged PRs of the others | A box is ticked only with evidence |
+### Order: who waits for whom
 
-Who works on the same files:
+| # | Step | Who | Waits for | Unblocks |
+|---|---|---|---|---|
+| 1 | Merge #69 (SonarQube 1-3, approved) | Nehir | — | the #69 link in #62 is true |
+| 2 | Merge #67 (P1 walkthrough, approved) | Azra | — | step 11 |
+| 3 | Re-review #66 (renamed tests), then Abed merges | Güney, then Abed | #66 CI green | step 6 |
+| 4 | #62, own sections: §10 row (Zeynep), §9.3 line 578 (Nehir), §4 and §7 wording (Abed) | Zeynep, Nehir, Abed | — | step 7 |
+| 5 | ZAP baseline again (required), active scan of the API (half a day at most) | Abed | tells Güney before the active scan | step 7 |
+| 6 | Merge `main` into `test_work`, rebuild the traceability matrix | Güney | step 3 | step 7 |
+| 7 | Ask Yeşim for a new review of #62 | Güney | steps 1, 4, 5, 6 | step 8 |
+| 8 | Merge #62; PDF with its images on learn.bilgi | Güney | Yeşim's Approve | steps 9, 10 |
+| 9 | Merge `main` into #44, fix the REPORT.md conflict, merge | Abed | step 8 | — |
+| 10 | Tick D1, D3, D4, D6, D7 and E3 in Issue #15 with evidence | Nisanur | step 8 | — |
+| 11 | Seed staging again (English category names, #64) | Güney | — | step 12 |
+| 12 | P1 rehearsal on staging | Nehir, Azra | steps 2, 11 and the new password | step 15 |
+| 13 | Production resources and tag `v1.0.0` | Güney | — (by 2026-11-28) | step 14, C1 tick (Nisanur) |
+| 14 | Delete merged branches; zip of `v1.0.0` on learn.bilgi | Güney | step 13 | — |
+| 15 | Presentation parts and one full rehearsal | everyone | the date | — |
 
-| Who | Shared file or folder | How |
-|---|---|---|
-| Zeynep and Abed | `tests/` (Abed's folder) | Zeynep writes, Abed reviews; agree on the files first |
-| Nehir and Azra | `apps/web/src/App.tsx`, `apps/web/src/locales/en.json`, `tr.json` | Small PRs, rebase on `main` before each PR |
-| Güney and Abed | `.github/workflows/ci.yml` | Whoever merges second rebases and keeps both changes |
-| Güney and Nisanur | `README.md` | Separate sections: Nisanur architecture and API, Güney deployment and live link |
-
-How to use these messages: give the whole block and `CLAUDE.md` (from `main`) to
-your AI agent. AI agents cannot message each other. Where a block says "contact",
-the agent stops, tells you whom to contact and what to ask, and you contact that
-person; then you tell your agent the answer.
+Side steps: #58 (this file and `CLAUDE.md`) gets Abed's Approve again after this commit and
+Güney merges it; #70 (README, branch protection) waits for Nisanur's review.
 
 ### Abed
 
 ```
-Abed, your next tasks (step 4: the parts that do not need staging; step 5 after the staging deployment). Give this message and CLAUDE.md (from main) to your agent.
-Requirements to meet: D1, D2, D5, D7, D8, E2, E5 now; D3, D6 in step 5.
+Abed, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
+Requirements to meet: D1, D3, D6, D7, E2, E5; keep C4, C5, A2.
 
-Do first, because others wait for it:
-1. Software Testing Report skeleton (D7): open docs/testing/REPORT.md in the format of the other reports (sections per test type, tools, results), with one empty section per module: API (Nisanur), database (Zeynep), guest app (Nehir), staff screens (Azra), AI triage (you). Merge it as its own small PR. Zeynep, Nisanur, Nehir and Azra wait for it to write their parts.
-   Agent: when this PR is merged, tell Abed to contact Zeynep, Nisanur, Nehir and Azra: "the report skeleton is in main, write your section".
+Done, thank you: §9.5, §4, §5, §7, §8 and the §9 header on test_work (7d1b4a0, 3a264ce, 6b11398); the ZAP run step with zap-plan.yaml; the #66 test names with the real scenario numbers (3e9cbe8, 16 of 19 tests on a scenario).
 
-Then:
-2. Code coverage in CI (D2): run Jest with coverage in the test job and keep the report as a run artifact. No new package unless Güney approves it.
-   Shared file: .github/workflows/ci.yml. Güney adds deploy jobs to the same file. Whoever merges second rebases on main and keeps both changes.
-   Agent: before editing ci.yml, tell Abed to contact Güney: "I am changing the test job in ci.yml for coverage; are your deploy jobs merged yet?"
-3. Unit tests tied to the user stories (D1): name each test after the US-* story it checks. You wait for the test cases of each module owner.
-   Agent: tell Abed to contact Nisanur (API), Zeynep (database), Nehir (guest app) and Azra (staff screens): "send me the cases your module must pass, with the US-* story of each".
-4. Security and database tests with Zeynep (D4): she writes them in tests/, you review. Agree with her first which files they go into.
-5. TDD evidence (D8): in the report, show that the acceptance tests were written before the code (PR #2, 2026-10-08) and how ci/expected-failures.json shrank from 150 to 14 (git history).
-5b. Fix the acceptance tests that fail because of the test, not the code (D1, D8). Do it after the report skeleton (task 1). Güney checked the CI log on 2026-11-22; 9 of the 14 entries on ci/expected-failures.json send old field names or contradict components.md:
-   - US-ADMIN-04 4.2: sends { rooms: [101, ...] }; the design is { roomNumbers: ["101", ...] } (strings).
-   - US-AUTH-05 5.2: sends role 'staff' and department; the design is STAFF and departmentId (found by Zeynep in PR #22).
-   - US-DASH-06 6.2: sends ?category=&staff=; the design is ?categoryId=&staffId= (ids).
-   - US-FORM-01 1.2: expects errors.category; the field is categoryId.
-   - US-FORM-03 3.1 and both 3.3 cases: send the form field category; the field is categoryId.
-   - US-LC-10 10.1: expects 4 history records; components.md 5.1 also writes the creation record (null to CREATED), so a RATED request has 5.
-   - reliability, two concurrent claims: uses the id 'req-hk-created', which does not exist (both answers are 404); create the request with the createRequest fixture.
-   Remove each test that turns green from the list in the same PR (node ci/check-expected-failures.js jest-results.json --write). Name the cause of each change in the PR; this is evidence for the TDD part of the report (D8).
-   Not yours unless Nisanur says so: US-AI-02 2.2 and 2.3 (Nisanur checks whether the backend or the test is wrong) and US-CICD-02 (Güney's deploy jobs).
-   Agent: if a test and components.md disagree in a way not listed here, stop and tell Abed to ask Güney (CLAUDE.md section 4).
-5c. AI triage provider: Güney decided on Groq (2026-11-22), model openai/gpt-oss-20b, with the new prompt and the keyword rules as a safety net. The full list is in CLAUDE.md, section "Decided: AI triage provider is Groq". One PR: llm.client.ts with Groq's OpenAI-compatible API through fetch (no new package), the prompt, HIGH_KEYWORDS without 'not working' / 'çalışmıyor', GROQ_API_KEY / GROQ_MODEL in .env.example, Design Report 6.1 (with the privacy trade-off rewritten from Groq's own data terms) and the components.md AI provider row.
-   Also fix the point Nisanur raised in #26: suggest() picks the staff member from the department of the suggested category; the design (suggest-triage.puml, components.md 2.1) says the department of the category the guest chose.
-   Agent: requests.service.ts calls TriageService.suggest() since PR #30 (Nisanur); do not change that call. If the signature of suggest() must change, tell Abed to contact Nisanur first.
-   Agent: never put a key in the repository, CI or a chat; ask Güney for the staging key only when staging is ready.
-6. SonarQube (D5): check whether SonarQube/SonarCloud may be used on this private repository (license, plan). Write the result and a recommendation into the PR.
-   Agent: when the check is done, tell Abed to contact Güney with the result; Güney decides.
+Now:
+1. #66: wait for its CI, then ask Güney for a new review. Merge it after the Approve (merge commit, delete the branch). Güney then rebuilds the matrix on test_work.
+2. On test_work, your sections, one commit:
+   - §4: the matrix has the unit/integration column since 9952b38 (Güney). Change "will mark ... once that column is added" to "marks"; after #66 is merged Güney rebuilds it, and the tests/unit files show as unit.
+   - §7: the eight-answer sweep is in tests/nonfunctional/database.test.js ("no answer contains a password, a hash, the idempotency key or a server secret", Zeynep, #22), not in security.test.js. Name the right file.
+3. ZAP (D6), decided by Güney:
+   a. Required: run the same plan again now that the headers are fixed: zap.sh -cmd -autorun docs/tests/non-func-tests/results/zap/zap-plan.yaml. Commit the new reports next to the old ones under a new name (for example zap-baseline-staging-after.*), and add one line per alert to the ZAP section: before, after.
+   b. At most half a day: an active scan of the API on staging, logged in as a staff account (token from an environment variable, never in a file). Tell Güney before you start: it sends many requests to staging and he seeds again after it. If it does not finish, the report says it was not done and why.
+   Then tell Güney on #62 that your part is pushed.
+4. After #62 is merged (Güney says so): merge main into #44, keep the test_work version of docs/testing/REPORT.md where they differ, run CI, merge #44.
+5. Delete the merged branch feat/triage-groq (C7).
+6. Presentation: P4 with Zeynep (functional and non-functional test results, D1 to D8).
 
-Step 5, waits for Güney's staging deployment (you need the staging URL):
-7. k6 performance tests against staging (D3; limits from D-RT-1, D-DASH-4, US-AI-04), a penetration test such as OWASP ZAP (D6), Playwright end-to-end tests, and SonarQube if Güney allows it. Findings go into the report.
-   Agent: until Güney says the staging URL is ready, do not start these; tell Abed to ask Güney for the URL.
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2) and any agent mistake you caught (E5).
-
-Update 2026-11-22 (evening): #31 to #34 are merged (c8 approved). D5 is decided: SonarQube Community Edition runs inside CI, not SonarCloud (Güney, PR #36). No account or token is needed; the coverage job starts a throwaway server and keeps the `sonarqube-report` artifact.
-5d. SonarQube results (D5, D7): after #36 is merged, take the `sonarqube-report` artifact of the run on main and write the results summary in REPORT.md section 8 (quality gate, measures, issues by type, and what was fixed or accepted with a reason). The first run on the PR: quality gate OK, 89.4% coverage, 12 issues (3 security: Math.random in a fallback id and in the mock server; 9 reliability; 1 maintainability), 0 hotspots.
-   Agent: an issue in someone else's module is reported to its owner, not fixed in Abed's PR.
-
-Update 2026-11-23: new order of a pull request (CLAUDE.md section 3): you push the fixes after a review, merge only after an Approve from someone other than the author. Now, in this order:
-5e. Review PR #36 (Güney's SonarQube CI job, D5, your area): comment and, if it is right, Approve. It cannot be merged without your approval.
-5c can start now: the Groq decision is in CLAUDE.md on the ai-usage branch until its PR is merged; the task text is above. No key is needed for the code and the tests (without a key the rules are used).
-5d waits for #36.
-
-Update 2026-11-23 (evening): thank you for the approvals of #36 and #38. Güney merges them. Read CLAUDE.md from the ai-usage branch until #38 is merged: the API host is Render, photos are on Tigris, staging decisions are in section 1.
-5f. #37 (Groq), Güney requested changes. Push the fixes as new commits on your branch, then ask Güney for a new review:
-   - The safety net is missing: classify() returns the model's priority without the keyword rules. The decision is "HIGH if the model or the rules say HIGH". Add a unit test for it (model NORMAL + text with a HIGH keyword = HIGH).
-   - Design Report 6.1: say that Zero Data Retention is on in the Groq console (CLAUDE.md, Groq section).
-5d. Now that #36 is approved: when it is merged, take the sonarqube-report artifact of the run on main and write REPORT.md section 8.
-7. Step 5 gets closer. Prepare now, so the staging run is only a change of address:
-   - k6 scripts and the ZAP scan against your local API (README, "Run it"); the base URL comes from an environment variable.
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
-   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
-   - The report says that latencies are measured on a warm instance, and which part of a k6 run used the Groq model and which the keyword rules (the free plan allows 30 requests per minute; CLAUDE.md, Groq section).
-   - Staging data: Zeynep's seed tasks 7 and 10. Güney gives you the staging login privately.
-   Agent: never put the staging password in the repository, a PR, a test file or a chat; k6 and Playwright read it from an environment variable.
-
-Later the same evening: #36 is merged, so 5d (REPORT.md section 8 from the sonarqube-report artifact of the run on main) can start. #38 got three commits after your approval (Render, Tigris, these updates); please look again and re-approve it.
-Agent: the axe-core check in Azra's #42 (case 8.4) is a new package; ask Güney before adding it.
+Only if time is left after 1 to 5: Playwright on staging in its own PR; axe-core needs Güney's approval first.
+   Agent: the staging password and room links come from environment variables only; never in the repository, a PR, a log or a chat.
 ```
 
 ### Zeynep
 
 ```
-Zeynep, your next tasks (step 4, from Issue #15). Give this message and CLAUDE.md (from main) to your agent.
-Requirements to meet: A2, B3, D4, D7, E2.
+Zeynep, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
+Requirements to meet: B3, D3, D4, D7, E2; keep A2.
 
-The instructor noted that one member has very few commits (A2). Your work in this step goes in your own branches and pull requests, with commits under your linked GitHub account.
+Done, thank you: #64 (English category names) is merged; your note on the §9.2/§10 index point is on #62.
 
-1. Security and database tests (D4): unique constraints (one username, one room number, one rating per request), the idempotent request creation (same room + same key = one request), no password or secret in any response.
-   Works together with Abed: tests/ is his folder and he reviews your PR.
-   Agent: before writing tests, tell Zeynep to contact Abed: "which files in tests/ should my security and database tests go into, and which fixtures should I use?"
-2. Test cases for Abed's unit tests (D1): Abed will ask you for the cases the database must pass, with the US-* story of each. Answer him with a list.
-3. Database part of the testing report (D7): what the tests check and their results.
-   Waits for Abed's report skeleton docs/testing/REPORT.md. Agent: if the file is not in main yet, do this part last and tell Zeynep to ask Abed when the skeleton will be merged.
-4. If a test shows that the schema must change (B3): a new Prisma migration, and the ER and class diagrams updated in the same PR.
-   Agent: a schema change affects Nisanur's backend; tell Zeynep to contact Nisanur and Güney before changing the schema.
-
-Update 2026-11-22: task 1 is done (PR #22, merged) and the report skeleton is in main (PR #28), so task 3 does not wait any more. New tasks, each in its own branch and PR. Commit in small, meaningful steps (for example the test file, then the report section), each under your own GitHub account.
-5. Consistency test (D4, B3): components.md section 5.1 promises "a consistency test compares, for each request, every column with the matching history record" (firstAssignedAt, startedAt, completedAt, cancelledAt against RequestHistory). It does not exist yet. Write it for requests driven through the API (claim, start, complete, cancel), not only for fixture rows.
-   Works together with Abed: tests/ is his folder and he reviews; same agreement as for PR #22.
-6. Database part of the testing report (D7): section 9.2 of docs/testing/REPORT.md: what PR #22 and the consistency test check, and their results.
-7. Dashboard index at scale (D3, B3): a seed option that creates about 10,000 requests with their history, so the index RequestHistory(requestId, newStatus, createdAt) can be checked against D-DASH-4 (2 s for 10,000 requests). Measure /dashboard/metrics locally and write the result into 9.2. Abed's k6 test on staging uses the same data later.
-   Agent: the seed is in apps/api/prisma/ (your folder). Tell Zeynep to contact Abed: "the large seed option is ready, this is how to run it" when it is merged.
-8. Test cases for D1: open an issue for Abed with the database cases and the US-* story of each, as Nisanur did for the API in #26. PR #22 already has the list; the consistency test adds to it.
-9. Reviews: review the PRs that touch the schema, the seed or the database tests (for example Abed's or Nisanur's). Comment on the PR, not in chat.
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-
-Update 2026-11-23:
-10. Seed passwords for staging (B5, B6, D6): the seed writes fixed passwords (pw-admin, pw-mgr, ...) that anyone who reads the repository knows, and staging is on the internet. Keep them for local and CI runs. When SEED_PASSWORD is set, use it for every seeded account instead. Add a production mode with no demo data that creates only one admin account from ADMIN_USERNAME and ADMIN_PASSWORD. Put the variable names (empty) in apps/api/.env.example, and write the change in REPORT.md section 9.2.
-   Agent: the tests and CI use the fixed passwords; with SEED_PASSWORD unset nothing may change for them. Never put a real password in the repository or in chat. Güney sets the values in the hosting secrets.
-
-Update 2026-11-23 (evening): staging is being set up (API on Render, database on Neon, photos on Tigris), and the testing artifacts are due 2026-11-29. Tasks 5 to 10 are still open; there is no PR from you since #22. Two of them now block others:
-- Task 10 (SEED_PASSWORD) first: without it the staging database has no demo data, and Abed's tests and the P1 demo have nothing to use.
-- Task 7 (about 10,000 requests) second: Abed's k6 run on staging (D3) needs it.
-  Agent: the seed must run unchanged against the staging database: every value it needs (SEED_PASSWORD, the size option, DATABASE_URL) comes from the environment. Güney runs it on staging; Zeynep never needs the staging address or password.
-Then 5, 6, 8 and 9. Open a PR as soon as one task is done, not one PR for all; small PRs under your own account are also the answer to the instructor's note on commits (A2).
+Now:
+1. On test_work, as one commit that changes only that cell: your text for the last column of the §10 "dashboard-scale" row (your #62 comment of 2026-11-26 20:02). Güney accepted it. It answers two of Yeşim's points: the index contradiction and the 6-second result.
+   Then say on #62 that it is pushed.
+2. Presentation: P3 with Nisanur (data model, migrations, the index decision) and P4 with Abed (the database tests and the dashboard at scale).
 ```
 
 ### Nisanur
 
 ```
-Nisanur, your next tasks (step 4, from Issue #15). Give this message and CLAUDE.md (from main) to your agent.
-Requirements to meet: B2, C8, D7, E2; as team contact, Issue #15.
+Nisanur, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
+Requirements to meet: B2, C8, E2; as team contact, Issue #15.
 
-1. README (C8, B2): a section on the architecture (modules, real-time, data flow; link components.md and the diagrams) and a section on the API (routes, auth, error codes; the source of truth stays components.md).
-   Shared file: README.md. Güney writes the deployment section and the live link in the same file. Keep to your two sections.
-   Agent: before the PR, rebase on main; if README.md changed there, keep both.
-2. Test cases for Abed's unit tests (D1): Abed will ask you for the cases the API must pass, with the US-* story of each. Answer him with a list.
-3. Backend part of the testing report (D7): what the API tests cover and the open points (token after deactivation, CORS).
-   Waits for Abed's report skeleton docs/testing/REPORT.md. Agent: if it is not in main yet, do this part last and tell Nisanur to ask Abed when it will be merged.
-4. As team contact: keep Issue #15 current. Tick a box only with evidence (file, PR or commit) in a comment. You wait for the others' PRs to be merged before ticking their items.
-5. Nehir and Azra switch to the real API in this step. If they find an API bug, they contact you. Fix it in your own PR.
+Done, thank you: #63 (API security headers) is merged and live; #65 (AI pipeline, E3) approved and merged.
 
-Update 2026-11-22: task 2 is done as issue #26 (API cases for D1). Two follow-ups:
-6. Keep #26 current (D1): when an API change adds behaviour, add its case and US-* story to #26. Now: the triage call on request creation from #30 (the suggestion is stored, the guest's category is kept, the guest answer does not wait for the model).
-7. Rebase #30 on main (it conflicts since #29 was merged) and check that ci/expected-failures.json ends with 4 entries.
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-
-Update 2026-11-23:
-8. Slow QR PDF (B2, D3): POST /admin/rooms/qr.pdf for two rooms takes about 2.7 s in CI, and 5.4 s on a busy runner, so US-ADMIN-04 4.2 failed on main once (5 s test limit, run 45067630955 after #31). Find where the time goes (QR images, fonts, PDF library) and make it fast; do not raise the test timeout. Tell Abed what you found.
-9. Photo storage on Tigris instead of Cloudflare R2 (B4, B6, F1, E2; urgent, staging waits for it). Decided by Güney on 2026-11-23: Cloudflare asks for an R2 subscription with a payment method, which conflicts with D-CICD-6; Tigris is S3-compatible and has a free allowance with no card (5 GB, free egress, EU region). Decision in CLAUDE.md section 1.
-   - Rename to provider-neutral names: R2StorageService becomes S3StorageService (file s3-storage.service.ts), r2Settings() becomes s3Settings(), R2Settings becomes S3Settings.
-   - Settings: S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET replace R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, in REQUIRED_IN_PRODUCTION too. The client takes its endpoint from S3_ENDPOINT (Tigris: https://t3.storage.dev) instead of building the R2 address from the account id; region stays "auto". Keep the rule "none set: local disk; some set: stop the start-up". Production must still refuse to start without them.
-   - Update components.md (the secrets row and every R2 name; you own it), architecture.puml and its PNG if it names R2, the storage comments, apps/api/.env.example, and your README sections if they name R2. Güney updates deployment.puml, the charter and his README section in #39.
-   - Tests: no test reads the R2 names; the whole suite must stay as it is. Add a unit-level check only if Abed agrees.
-   - Order: your PR is merged before #39, because the staging service will get only the S3_* settings and refuses to start without the names it expects. Reviewer: Güney.
-   Agent: do not add a package; @aws-sdk/client-s3 already speaks to any S3-compatible endpoint. If Tigris needs forcePathStyle or another client option, check it in Tigris's own documentation and say so in the PR.
-
-Update 2026-11-23 (evening): #26 and the #30 rebase are done, thank you. Order now:
-10. Task 9 first; staging waits for it. The staging service already runs on Render and stops at start-up with "Missing required setting(s) in production: R2_ACCOUNT_ID, ..." because it has only the S3_* settings. When your PR is merged, it starts.
-11. Review #39 (Güney's deployment: Dockerfile, deploy jobs, Render, Tigris in the documents). Comment on the PR; Approve if it is right. Merge order: #36, your task 9 PR, then #39. Write "merge after <your PR>" in the approval.
-12. #30: Güney reviews and approves it; then you merge it yourself (CLAUDE.md section 3).
-13. Nehir's #40 and Azra's #41 call your API. If they report a difference from components.md, fix it in your own PR.
-
-Later the same evening: Güney approved #30; merge it now (merge commit, delete the branch). #39 also edits ci/expected-failures.json; if #30 is merged first, Güney rebases #39.
+Now:
+1. Review #70 (README: branch protection on main). Approve it if it is right; Güney merges.
+2. As team contact, E2: list the PRs since step 4 that have no "How the AI agent was used" note, in one comment on Issue #15, so their authors add it.
+Waits:
+3. When Güney says #62 is merged: tick D1, D3, D4, D6, D7 and E3 in Issue #15, one comment with the evidence (PR and commit).
+4. When Güney says the v1.0.0 tag deployed production: tick C1.
+5. Presentation: P3 with Zeynep (modules, real-time, key decisions; P3 material in docs/design/REPORT.md and components.md). For the P1 question on QR rotation (#67), agree on the answer with Nehir and Azra.
 ```
 
 ### Nehir
 
 ```
-Nehir, your next task (step 4). Give this message and CLAUDE.md (from main) to your agent.
-Requirements to meet: B1, D7, E2, F1; prepare P1 with Azra.
+Nehir, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
+Requirements to meet: B1, D5, D7, P1, E2; keep A2.
 
-1. Switch the guest app from the mocks to the real API (B1): VITE_USE_MOCKS off, VITE_API_URL set, and the live status over the guest SSE stream GET /g/:qrToken/stream (request.updated { id, status }). This does not wait for anyone: run the API locally (README, "Run it").
-2. Check every guest flow against the API: create (201 and the repeat 200), list, read, photo, cancel, rate ({ score }), invalid token (401).
-   Agent: if the API answers differently from components.md, do not work around it in the web app; tell Nehir to contact Nisanur with the route, the request and the answer.
-   CORS (PR #23): the API allows only http://localhost:5173 locally. Open the app there, not at 127.0.0.1 or another port. Set server: { port: 5173, strictPort: true } in apps/web/vite.config.ts so Vite stops instead of moving to 5174 (shared file with Azra; one of you does it).
-3. Shared files with Azra: apps/web/src/App.tsx and apps/web/src/locales/en.json, tr.json. Keep PRs small and rebase on main before each one.
-   Agent: before changing App.tsx, tell Nehir to contact Azra: "I am changing App.tsx / the locale files; are you changing them too?"
-4. If a flow differs from its sequence diagram, update the diagram in the same PR (F1).
-5. Test cases for Abed's unit tests (D1): Abed will ask you for the cases of the guest app. Answer him with a list.
-6. Guest part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
-7. With Azra: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
+Done, thank you: #40 merged and deployed; #69 and your part of #67 approved.
 
-Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 6, section 9.3) does not wait any more. The D1 cases (task 5) now go in an issue, not in chat:
-- Open an issue for Abed with the test cases of the guest app, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
-- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-```
-
-### Azra- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-
-Update 2026-11-23 (evening): #40 is open with green CI; Güney reviews it. Push the fixes as new commits on your branch after the review; you merge after the Approve (CLAUDE.md section 3).
-8. The D1 issue (task 5) is still missing: open it for Abed, as Azra did in #42.
-9. P1 rehearsal on staging:
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
-   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
-   The web app on staging is built with the staging API address (VITE_API_URL), so nothing changes in your code.
-
-Later the same evening: Güney's review is on #40 (comment, not yet approved). Before merging:
-- Run the app against the real API locally and write the result in the PR and in section 9.3 (B1).
-- The timeline reads firstAssignedAt, which the guest answer does not have; drop it or ask Nisanur and Güney to add it to the guest view.
-- When the SSE stream is closed (401), show the invalid-room or "connection lost" state instead of "reconnecting" forever.
-Push the fixes as new commits and ask Güney for a new review.
+Now:
+1. Merge #69 (merge commit, delete the branch). #62 links it.
+2. On test_work, your section, one commit: §9.3 line 578 still says #40 is "open at the time of writing". Change it to: merged on 2026-11-26 and deployed to staging. Then say on #62 that it is pushed.
+3. With Azra, before the rehearsal (optional review points on #67, in a small new PR): remove the "lowercase category names" question (outdated after #64), keep one joint timed table, and agree on the QR rotation answer with Nisanur.
+Waits:
+4. P1 rehearsal on staging with Azra, after Güney seeds staging again and sends the new password privately. Time it (target 5 minutes) and tick the checklist in the walkthrough only for what you actually saw.
 ```
 
 ### Azra
 
 ```
-Azra, your next task (step 4). Give this message and CLAUDE.md (from main) to your agent.
-Requirements to meet: B1, D7, E2, F1; prepare P1 with Nehir.
+Azra, final round (2026-11-27). Give this message and CLAUDE.md to your agent.
+Requirements to meet: B1, P1, E2; keep A2.
 
-1. Switch the staff, manager and admin screens from the mocks to the real API and Socket.IO /staff (B1). This does not wait for anyone: run the API locally (README, "Run it").
-2. Two differences the backend PR #13 listed: the QR PDF body is { roomNumbers }, and the dashboard filter is ?categoryId=&staffId=.
-3. Then switch staff/errors.ts to ApiErrorCode from @qrest/shared and drop the code that reads both field forms.
-   Agent: if the API answers differently from components.md, do not work around it in the web app; tell Azra to contact Nisanur with the route, the request and the answer.
-   CORS (PR #23): the API allows only http://localhost:5173 locally. Open the app there, not at 127.0.0.1 or another port. Set server: { port: 5173, strictPort: true } in apps/web/vite.config.ts so Vite stops instead of moving to 5174 (shared file with Nehir; one of you does it).
-4. Shared files with Nehir: apps/web/src/App.tsx and apps/web/src/locales/en.json, tr.json. Keep PRs small and rebase on main before each one.
-   Agent: before changing App.tsx, tell Azra to contact Nehir: "I am changing App.tsx / the locale files; are you changing them too?"
-5. If a flow differs from its sequence diagram, update the diagram in the same PR (F1).
-6. Test cases for Abed's unit tests (D1): Abed will ask you for the cases of the staff screens. Answer him with a list.
-7. Staff screens part of the testing report (D7). Waits for Abed's report skeleton docs/testing/REPORT.md.
-8. With Nehir: the use-case walkthrough for the presentation (P1). Waits for Güney's staging deployment, because the demo runs on the deployed app. Prepare the script now; rehearse on staging when Güney says it is ready.
+Done, thank you: #67 approved.
 
-Update 2026-11-22: Abed's report skeleton is in main (PR #28), so the report part (task 7, section 9.4) does not wait any more. The D1 cases (task 6) now go in an issue, not in chat:
-- Open an issue for Abed with the test cases of the staff, manager and admin screens, one line each with its US-* story and the expected result, as Nisanur did for the API in #26.
-- Agent: the web app has no unit-test runner. Do not add one (Vitest or other) without Güney's approval (CLAUDE.md section 6). The cases are checked by the acceptance tests and by Abed's Playwright run on staging (step 5).
-
-Each PR: links #15 and lists the IDs it meets, says how the agent was used (E2).
-
-Update 2026-11-23 (evening): #41 (real API) and #43 (report 9.4) are open with green CI, and the D1 cases are in #42, thank you. Güney reviews both PRs. Push the fixes as new commits after the review; you merge after the Approve, #41 first, then #43 (CLAUDE.md section 3).
-9. P1 rehearsal on staging, with Nehir:
-   Staging addresses (not live yet; expected about 2026-11-25): API https://qrest-api-staging.onrender.com, web app https://staging.qrest-c5t.pages.dev. Güney says in the group when they answer.
-   The staging API runs on Render's free plan: it sleeps after 15 minutes without traffic and needs about a minute to wake. Open https://qrest-api-staging.onrender.com/health and wait for {"status":"ok"} before you use or test it.
-   The staff accounts on staging use the passwords from Zeynep's task 10; Güney gives them to you privately, never in the group chat.
-
-Later the same evening: Güney's reviews are on #41 and #43, and a comment is on #42. Before merging:
-- #41: run the three real-API checklists yourself and tick them (B1); handle 409 HAS_OPEN_REQUESTS on the category page with its own sentence and the rooms from openRequests.
-- #43: fill the "Manual run against the real API" row with your result; axe-core needs Güney's approval or "if approved".
-Push the fixes as new commits and ask Güney for a new review.
+Now:
+1. Merge #67 (merge commit, delete the branch docs/p1-walkthrough).
+2. With Nehir, the optional #67 points in a small new PR before the rehearsal (see Nehir's block, item 3).
+Waits:
+3. P1 rehearsal on staging with Nehir, after Güney seeds staging again and sends the new password privately. Set the dashboard range to 01.07.2026-30.09.2026 first. If a screen differs from your local run, open a Bug issue.
 ```
 
 ### Güney (own tasks, for the record)
 
 ```
-1. Step 4: staging deployment and deploy jobs in CI (B4, C1, B6); the live link and deployment notes in the README (C8).
-   Others wait for it: Abed (step 5 tests), Nehir and Azra (demo). When staging is ready, tell Abed, Nehir and Azra the URL.
-   Shared files: ci.yml with Abed (coverage), README.md with Nisanur (architecture and API).
-2. Answer Abed about SonarQube (D5) when he sends the license check.
-3. Step 5, after the deployment: the AI pipeline document (E3) and the milestone tag (C3).
-4. Step 6, before the submission: clean repository, final tag, zip on learn.bilgi (C7, G1); presentation workflow part (P2) and the rehearsal (P5).
-
-Update 2026-11-23 (evening): staging accounts and secrets are set (Cloudflare Pages qrest, Neon qrest-staging, Tigris qrest-photos-staging, Render qrest-api-staging; GitHub secrets and variables). PR #39 holds the deployment. Next: merge #36 and #38; review #30, #40, #41, #43; after Nisanur's task 9 and #39, switch the Render service branch to main, run the staging seed, and give Abed, Nehir and Azra the staging logins privately. Production resources before the first v* tag.
+1. Now: re-review #66 when its CI is green; merge #58 after Abed's new Approve; merge #70 after Nisanur's Approve.
+2. Seed staging again for #64 (same SEED_PASSWORD, no SEED_REQUESTS), then send Nehir and Azra the password privately.
+3. After #66: merge main into test_work, rebuild the matrix (node ci/traceability-matrix.js jest-results.json > docs/tests/coverage/traceability-matrix.md).
+4. When Zeynep, Nehir and Abed have pushed: ask Yeşim for a new review of #62. After her Approve: merge #62, the PDF with its images on learn.bilgi by 2026-11-29, then tell Abed (#44) and Nisanur (ticks).
+5. By 2026-11-28: production resources (Render qrest-api-production and qrest-web-production, Neon qrest-production, Tigris bucket, Groq production key in Render; production seed in SEED_MODE=production), tag v1.0.0 with its release, check /health on production, tell Nisanur (C1).
+6. Before the zip: delete the merged branches, decide on screenshots/staff-screens (C7); zip of v1.0.0 on learn.bilgi by 2026-11-30 (G1).
+7. Presentation: ask for the date; own part P2 (workflow, docs/ai/ai-pipeline.md); set the rehearsal day (P5).
+Later, not urgent: the Cloudflare Pages project and token, the Tigris key qrest-api-staging-3.
 ```

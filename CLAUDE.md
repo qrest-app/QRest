@@ -61,7 +61,7 @@ requirements in the charter and the reports.
 | B1 | Web app with backend and frontend | ticked | Nehir, Azra, Nisanur | The web app runs against the real API, not only against mocks |
 | B2 | Service-based design, APIs | ticked | Nisanur | API documented (README); routes match components.md |
 | B3 | Database | ticked | Zeynep | Every schema change is a migration; schema matches the diagrams |
-| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Cloudflare Pages, Tigris) |
+| B4 | Cloud hosting | missing | Güney | Staging and production running (Render, Neon, Tigris) |
 | B5 | Authentication and authorization | ticked | Nisanur, Abed | Auth and role tests green |
 | B6 | No committed secrets | ticked | everyone | Secrets only in Render and GitHub secrets; gitleaks green |
 | C1 | Deployment pipeline | partial | Güney | CI plus deploy jobs: staging on merge, production on a tag |
@@ -108,21 +108,22 @@ The IDs in brackets are the requirements each task must meet.
 3. Done: Nisanur, real-time (5.4).
 4. **Now**, in parallel:
    - **Nehir and Azra:** switch from the mocks to the real API and real-time. Azra: the QR PDF body is `{ roomNumbers }` and the dashboard filter is `?categoryId=&staffId=`. [B1, D7, E2, F1]
-   - **Güney:** staging deployment (7.1: Render API, Neon PostgreSQL, Cloudflare Pages web, Tigris photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
-     Decided 2026-11-22: the staging web app uses the fixed Cloudflare Pages branch alias
-     `https://staging.<project>.pages.dev` (deployed with `--branch=staging`), and the staging
-     API sets `PUBLIC_GUEST_BASE_URL` to it, so QR links and CORS use the same address. A custom
-     domain replaces it later. Per-commit preview URLs are not used for staging.
+   - **Güney:** staging deployment (7.1: Render API and web app, Neon PostgreSQL, Tigris photos) and the deploy jobs in CI. Step 5 needs it. [B4, C1, C8, B6]
+     Decided 2026-11-22: the staging API sets `PUBLIC_GUEST_BASE_URL` to the staging web app's
+     fixed address, so QR links and CORS use the same address. Per-commit preview URLs are not
+     used. (The web app was on Cloudflare Pages until 2026-11-25; see below.)
      Decided 2026-11-23 (Güney):
      - Seed passwords: the seed's fixed demo passwords (`pw-admin` and the rest) stay only
        for local and CI runs. On staging the seed reads the passwords from a secret
        (`SEED_PASSWORD`); production gets no demo data, only an admin account created from
        secrets. Zeynep changes the seed (her task 10).
-     - Environments: no GitHub Environments (they need GitHub Pro on a private repository),
+     - Environments: no GitHub Environments (they needed GitHub Pro on a private repository),
        so GitHub secrets carry the environment in the name (`..._STAGING`, `..._PRODUCTION`).
+       Güney's account has GitHub Pro through GitHub Education since 2026-11-26; the secrets stay
+       as they are until the submission, so the deploy jobs do not change in the last days.
        Two Neon projects, `qrest-staging` and `qrest-production`, share no data (US-CICD-05).
-     - CI tools for deployment are approved (section 6): `wrangler` for Cloudflare Pages and a
-       Node base image for the API Dockerfile, each pinned to an exact version at least two
+     - CI tools for deployment are approved (section 6): a Node base image for the API
+       Dockerfile (and `wrangler` for Cloudflare Pages, unused since PR #57), each pinned to an exact version at least two
        weeks old. The Render deploy uses `curl` against Render's API; no new tool.
      - API host is Render, not Fly.io. New Fly.io accounts have no free tier (about 2 USD per
        machine per month), which conflicts with D-CICD-6. Render's free web service needs no
@@ -156,9 +157,15 @@ The IDs in brackets are the requirements each task must meet.
        names. One private bucket per environment, an access key per bucket. Nisanur changes the
        code and components.md (her task 9), merged before #39; Güney changes the deployment
        diagram, charter and README in #39. Code not written yet.
-       Cloudflare keeps the web app: Pages project `qrest`, address `qrest-c5t.pages.dev`,
-       staging `https://staging.qrest-c5t.pages.dev`; GitHub token `qrest-github-pages-deploy`,
-       Pages Edit only, expires 2027-02-21.
+     Decided 2026-11-25 (Güney): the web app is a Render static site per environment, not
+       Cloudflare Pages (Design Report decision 11, PR #57). `*.pages.dev` did not open on a team
+       member's home network or on a mobile network in Turkey, while `*.onrender.com` did; the
+       demo may run on a school or mobile network. Staging: `qrest-web-staging`,
+       https://qrest-web-staging.onrender.com (API https://qrest-api-staging.onrender.com). Free,
+       served from Render's CDN, does not sleep. Render builds it with `VITE_API_URL` from the
+       site's environment; the CI job deploys the tested commit through the Render API
+       (`RENDER_SERVICE_ID_WEB_*`, `WEB_URL_*`); a rewrite rule `/*` to `/index.html` serves the
+       SPA. The Cloudflare Pages project and its token are deleted after PR #57.
    - From Issue #15, alongside step 4 because the testing artifacts are due 2026-11-29:
      - **Abed:** the test work that does not need staging: code coverage in CI; the Software Testing Report skeleton (`docs/testing/REPORT.md`) with the TDD evidence; unit tests named after the user stories; whether SonarQube/SonarCloud may be used on this private repository. [D1, D2, D5, D7, D8, E2, E5]
      - **Zeynep:** security and database tests (constraints, idempotency, no secret in any response), with Abed, in her own PRs. [A2, B3, D4, D7, E2]
@@ -292,7 +299,12 @@ variable is unset (CORS, PR #23).
      their own work in their own history (A2). When the order matters, the reviewer writes
      "merge after #N" in the approval and the author waits. Güney merges his own pull
      requests after their approval.
-  GitHub cannot enforce this on this private repository without GitHub Pro, so people keep it.
+  Since 2026-11-26 GitHub enforces part of this on `main` (Güney's account has GitHub Pro
+  through GitHub Education; branch protection decided by Güney): a pull request is required,
+  with 1 Approve; a new commit dismisses an earlier Approve, so the reviewer approves again;
+  the CI jobs `test`, `secret-scan`, `static-analysis` and `docker-build` must pass (`coverage`
+  does not gate, #31); no force push, no deletion of `main`. Admins (Güney) may bypass it, for
+  an emergency only. Points 4 and 5 (who approves, who merges) are still kept by people.
 - Each person edits only their own folders and files. A change in someone else's
   area is made by that person, or by Güney as a commit marked "on behalf of <name>".
 - Delete a branch after it is merged.
@@ -333,6 +345,9 @@ variable is unset (CORS, PR #23).
 
 - No new package without Güney's approval. Pin exact versions (no `^`), each at
   least two weeks old, and list it in the PR description.
+- Approved tools so far: the Node base image `22.23.4-bookworm-slim` (deployment,
+  2026-11-23; `wrangler` was approved too and is no longer used after PR #57); the OWASP ZAP image `ghcr.io/zaproxy/zaproxy:2.16.1` for the
+  passive baseline scan of D6 (PR #44, Güney, 2026-11-23).
 - Never commit a secret. Real values live in Render secrets and GitHub secrets;
   `.env.example` files list the names with empty or test values. CI uses
   test-only values. gitleaks checks every pull request.
