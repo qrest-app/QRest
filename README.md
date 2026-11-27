@@ -92,6 +92,7 @@ REST with JSON bodies; `multipart/form-data` when a guest attaches a photo. This
 | Routes | Who may call them |
 |---|---|
 | `POST /auth/login`, `POST /auth/refresh`, `GET /categories`, `GET /health` | Anyone |
+| `POST /auth/logout` | `STAFF`, `MANAGER`, `ADMIN` with a valid access token; only their own refresh token |
 | `/g/:qrToken/...`: resolve, create, list, read, cancel and rate requests, read a photo, the SSE stream | A guest with a valid room token; only that room's requests, and a finished one only for 24 hours (D-QR-3) |
 | `GET /staff/requests` (the open queue), `GET /requests/:id`, `/history`, `/photo`; `POST /requests/:id/claim`, `/release`, `/start`, `/complete` | `STAFF` for their own department; claim, release, start and complete only by staff, and the last three only by the holder |
 | `POST /requests/:id/transition`, `PATCH /requests/:id/priority`, `GET /departments` | `STAFF`, `MANAGER`, `ADMIN`; a change is checked against the transition table and the caller's department |
@@ -108,6 +109,10 @@ Conventions (CLAUDE.md, section 5):
 ### Calling it from a browser (CORS)
 
 The web app and the API run on different origins (two Render services, `qrest-web-*` and `qrest-api-*`; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
+
+### Security headers
+
+Every API answer, including errors, 404s, CORS preflights and the SSE stream, carries `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`, and no `X-Powered-By`. They are set in `apps/api/src/http-app.ts`, the file both the server and the test suite build the app from (PR #63, after the OWASP ZAP scan on staging, D6). No package is used. Browsers ignore HSTS on plain HTTP, so local development on `http://localhost` is not affected.
 
 ### Errors
 
