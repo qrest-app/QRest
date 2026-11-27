@@ -173,7 +173,7 @@ Two environments of the same shape that share no database, bucket or secret (US-
 | Photos | private Tigris bucket (staging) | private Tigris bucket (production) |
 | Data | demo data from the seed, passwords from `SEED_PASSWORD` | no demo data, one admin account from secrets |
 
-Live staging: web app https://qrest-web-staging.onrender.com, API https://qrest-api-staging.onrender.com (`/health`). Production addresses are added with the first `v*` tag.
+Live staging: web app https://qrest-web-staging.onrender.com, API https://qrest-api-staging.onrender.com (`/health`). Live production: web app https://qrest-web-production.onrender.com, API https://qrest-api-production.onrender.com (`/health`). Both run on Render's free plan and sleep after 15 minutes without traffic; the first request then takes about a minute.
 
 **How a deployment runs** (`.github/workflows/ci.yml`, jobs `deploy-staging` and `deploy-production`). The job starts only when the tests, the secret scan, Semgrep and the image build are green (D-CICD-2). Then:
 
