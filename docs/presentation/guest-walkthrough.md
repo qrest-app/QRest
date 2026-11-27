@@ -89,8 +89,10 @@ Do not present these items as verified until the staging rehearsal has been comp
 
 ## Staff, manager and admin screens (Azra)
 
-**Accounts:** `hkA` (housekeeping staff, Turkish interface) and `mgr1` (manager, English
-interface). The password comes from Güney privately and is typed only on the sign-in page.
+**Accounts:** `hkA` (housekeeping staff, Turkish interface) and `admin1` (admin, English
+interface). The admin can do everything the manager can (live queue, reassign, change category,
+cancel, dashboard), so the manager's work is shown from the admin window, and the admin's own
+pages get a short look at the end. The password comes from Güney privately and is typed only on the sign-in page.
 **Checked on staging (2026-11-25):** with `hkA`, `mgr1` and `admin1`: queue, live connection,
 language switch, AI suggestion, dashboard with the July–September 2026 sample data, the QR page
 (links start with the staging address) and the role check. Nothing behaved differently from the
@@ -105,16 +107,17 @@ happens.
   the room link Güney shares privately. The QR code is shown only on paper, printed from the admin
   page; the link and the QR image go into no file, slide or screenshot.
 - **Right, wide window (Azra):** Chrome, `hkA` staff queue, Turkish.
-- **Second window on the right (Azra):** a Chrome private window, `mgr1` live queue and dashboard,
-  English. The dashboard range is set to 01.07.2026–30.09.2026 before the demo.
+- **Second window on the right (Azra):** a Chrome private window, `admin1` live queue and dashboard,
+  English. The dashboard range is set to 01.07.2026–30.09.2026 before the demo, then the window is
+  left on the live queue.
 - Guest and staff stay in different browsers: both apps keep the language choice in the same
   `localStorage` key (`qrest.lang`), so switching the guest to English in the same browser turns a
   reloaded staff tab English too. No tab is reloaded during the demo.
 
-### Joint timed flow (about 4.5 minutes, 30 seconds spare)
+### Joint timed flow (about 4 minutes 40 seconds, 20 seconds spare)
 
-This is the one timed script for both sides; the rehearsal runs from it. The admin screen and the
-role check are not shown live; each gets one sentence.
+This is the one timed script for both sides; the rehearsal runs from it. Steps 6 and 7 run in the
+admin window and say once that the manager can do the same.
 
 | # | Time | Who · screen | What happens | What is said | Story |
 |---|---|---|---|---|---|
@@ -123,10 +126,11 @@ role check are not shown live; each gets one sentence.
 | 3 | 0:30 | Azra · `hkA` (TR) | The card arrives without a reload; the English text stays as written, the labels around it are Turkish | Staff see only their own department; the staff screens are bilingual too | US-RT-01, US-I18N-03 (3.1) |
 | 4 | 0:50 | Azra · `hkA`, Nehir · guest | Claim, Start, Complete; the guest status turns "Assigned", then "Done" | The guest follows the request without calling reception; every change is recorded and the times come from that record | US-LC-02, US-LC-03, US-RT-04 |
 | 5 | 0:20 | Nehir · guest | Five stars and a short comment | The rating reaches the manager | US-LC-08 |
-| 6 | 1:00 | Nehir · guest (TR), Azra · `mgr1` live queue (EN) | Request B on purpose with Housekeeping: "Lavabonun altından su sızıyor". The manager sees "Suggested category differs" (technical service, High) and changes the category | The AI reads Turkish too; the AI suggests, a person decides | US-AI-01, US-AI-02, US-AI-03, US-I18N-03 |
-| 7 | 0:40 | Azra · `mgr1` dashboard | Range 1 Jul–30 Sep 2026 (10,000 sample requests): first response, resolution time, satisfaction | The manager sees speed and satisfaction as data. Closing: each role sees only its own pages, and the API checks the role on every call | US-DASH-01, US-DASH-03, US-AUTH-04 |
+| 6 | 1:00 | Nehir · guest (TR), Azra · `admin1` live queue (EN) | Request B on purpose with Housekeeping: "Lavabonun altından su sızıyor". The card arrives with "Suggested category differs" (technical service, High); Azra presses Change category and saves technical service | "I'm logged in as the admin; everything I do here, the manager can do as well." The AI reads Turkish too; the AI suggests, a person decides | US-AI-01, US-AI-02, US-AI-03, US-I18N-03 |
+| 7 | 0:50 | Azra · `admin1` dashboard, then the admin menu | Dashboard over 1 Jul–30 Sep 2026 (10,000 sample requests): average first response, resolution time, satisfaction. Then a short look at Rooms, Staff accounts, Categories and QR codes | "The manager sees speed and satisfaction as data, by category or staff member. On top of that, the admin sets up the hotel: rooms, staff accounts, categories with their target times, and the QR codes." Closing: each role sees only its own pages, and the API checks the role on every call | US-DASH-01, US-DASH-03, US-ADMIN-01 to 04, US-AUTH-04 |
 
-If time runs short: step 7 shows one number (average resolution time), then step 5 is only said.
+If time runs short: the admin menu in step 7 is only said, then step 7 shows one number (average
+resolution time), then step 5 is only said.
 Steps 1 to 4 and 6 always stay.
 
 ### What to stress on the staff side
@@ -138,12 +142,12 @@ Steps 1 to 4 and 6 always stay.
   the AI suggestion is shown in the screen's language (US-I18N-03 scenario 3.1, D-I18N-2).
 - **The work (4):** Claim, Start, Complete. Each step is stored with its time; the dashboard times
   come from it. Release is possible only before work starts.
-- **AI and a human decision (6):** the manager's screen is English and the guest's text is Turkish.
-  The card shows "Suggested category differs"; the manager changes the category and the request
-  moves to the right queue (US-AI-02, US-AI-03).
+- **AI and a human decision (6):** the admin window is English and the guest's text is Turkish.
+  Say once that the manager can do the same. The card shows "Suggested category differs"; the
+  category is changed and the request moves to the right queue (US-AI-02, US-AI-03).
 - **Dashboard (7):** three numbers are enough. "Average first response" is the time from creation
   to the first claim. With no data the tile says "No data yet", never 0 (D-DASH-2).
-- Not in the demo: every admin page, every chart, WebSocket or token details (those belong to P3).
+- Not in the demo: every chart, WebSocket or token details (those belong to P3).
 
 ### Questions the staff side may get
 
@@ -165,11 +169,11 @@ paste.
 |---|---|---|---|
 | 2 → 3 | Nehir → Azra | Nehir: "Sent." Azra: "…and it is already in the staff queue." | Azra (`hkA`) |
 | 4 | Azra ↔ Nehir | Azra: "I claim it." Nehir: "The guest sees Assigned." Azra: "Start, complete." Nehir: "…and Done." | Azra, then Nehir |
-| 5 → 6 | Nehir → Azra | Nehir: "Now a Turkish guest, with the wrong category on purpose. Sent." Azra: "As the manager, I see…" | Azra (`mgr1`) |
+| 5 → 6 | Nehir → Azra | Nehir: "Now a Turkish guest, with the wrong category on purpose. Sent." Azra: "I'm logged in as the admin; the manager sees the same…" | Azra (`admin1`) |
 | 7 → next part | Azra → next presenter | Azra's closing line on roles, then the next part of the presentation | — |
 
 ### Before the demo (staff side)
 
-- [ ] `/health` opened ten minutes before; `hkA` (TR) and `mgr1` (EN) signed in, in two browser windows.
+- [ ] `/health` opened ten minutes before; `hkA` (TR) and `admin1` (EN) signed in, in two browser windows.
 - [ ] Dashboard range set to 01.07.2026–30.09.2026.
 - [ ] One full joint rehearsal with Nehir, timed (target 5 minutes).
