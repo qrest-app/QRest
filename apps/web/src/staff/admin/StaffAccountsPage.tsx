@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiErrorCode, UserRole } from '@qrest/shared';
 import { api } from '../api';
-import { ApiError } from '../errors';
+import { ApiError, errorKey } from '../errors';
+import { useMessageText, type Message, type Notice } from '../notice';
 import { useI18n } from '../i18n';
 import { useDepartments } from '../queue/requests';
 import { describeOpenRequests } from './open-requests';
@@ -45,7 +46,7 @@ interface Blocked {
   username: string;
   reason: 'open' | 'lastAdmin' | 'other';
   open?: OpenRequestRef[];
-  text?: string;
+  message?: Message;
 }
 
 export function StaffAccountsPage() {
@@ -55,12 +56,13 @@ export function StaffAccountsPage() {
   const accounts = useQuery({ queryKey: ['admin', 'staff'], queryFn: api.listStaffAccounts });
   const departments = useDepartments();
   const [draft, setDraft] = useState<NewStaffAccount>({ username: '', role: UserRole.STAFF, departmentId: null, password: '' });
-  const [errors, setErrors] = useState<Partial<Record<'username' | 'departmentId' | 'password', string>>>({});
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<'username' | 'departmentId' | 'password', Message>>>({});
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const messageText = useMessageText();
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<Message | null>(null);
   const [roleFor, setRoleFor] = useState<StaffAccount | null>(null);
   const [roleDraft, setRoleDraft] = useState<{ role: UserRole; departmentId: string | null }>({ role: UserRole.STAFF, departmentId: null });
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -78,15 +80,15 @@ export function StaffAccountsPage() {
   const create = useMutation({
     mutationFn: (account: NewStaffAccount) => api.createStaffAccount(account),
     onSuccess: (_a, account) => {
-      setNotice({ tone: 'success', text: t('staff.created', { name: account.username }) });
+      setNotice({ tone: 'success', key: 'staff.created', values: { name: account.username } });
       setDraft({ username: '', role: UserRole.STAFF, departmentId: null, password: '' });
       setErrors({});
     },
     onError: (error) => {
       // 409 ALREADY_EXISTS for the username; 400 VALIDATION_FAILED with errors.departmentId (US-ADMIN-02).
-      if (error instanceof ApiError && error.code === ApiErrorCode.ALREADY_EXISTS) setErrors({ username: t('staff.usernameTaken') });
-      else if (error instanceof ApiError && error.fieldError('departmentId')) setErrors({ departmentId: t('staff.departmentRequired') });
-      else setNotice({ tone: 'error', text: errorText(error) });
+      if (error instanceof ApiError && error.code === ApiErrorCode.ALREADY_EXISTS) setErrors({ username: { key: 'staff.usernameTaken' } });
+      else if (error instanceof ApiError && error.fieldError('departmentId')) setErrors({ departmentId: { key: 'staff.departmentRequired' } });
+      else setNotice({ tone: 'error', key: errorKey(error) });
       focusInvalid();
     },
     onSettled: refresh,
@@ -95,23 +97,23 @@ export function StaffAccountsPage() {
   const setPassword = useMutation({
     mutationFn: ({ username, password }: { username: string; password: string }) => api.setStaffPassword(username, password),
     onSuccess: (_r, { username }) => {
-      setNotice({ tone: 'success', text: t('staff.passwordSet', { name: username }) });
+      setNotice({ tone: 'success', key: 'staff.passwordSet', values: { name: username } });
       setResetFor(null);
       setNewPassword('');
     },
-    onError: (error) => setPasswordError(errorText(error)),
+    onError: (error) => setPasswordError({ key: errorKey(error) }),
   });
 
   const changeRole = useMutation({
     mutationFn: ({ username, change }: { username: string; change: { role: UserRole; departmentId: string | null } }) =>
       api.updateStaffAccount(username, change),
     onSuccess: (_a, { username }) => {
-      setNotice({ tone: 'success', text: t('staff.roleChanged', { name: username }) });
+      setNotice({ tone: 'success', key: 'staff.roleChanged', values: { name: username } });
       setRoleFor(null);
     },
     onError: (error, { username }) => {
       if (error instanceof ApiError && error.code === ApiErrorCode.LAST_ADMIN) setBlocked({ username, reason: 'lastAdmin' });
-      else setNotice({ tone: 'error', text: errorText(error) });
+      else setNotice({ tone: 'error', key: errorKey(error) });
     },
     onSettled: refresh,
   });
@@ -120,7 +122,7 @@ export function StaffAccountsPage() {
     mutationFn: (username: string) => api.deactivateStaffAccount(username),
     onSuccess: (_r, username) => {
       setBlocked(null);
-      setNotice({ tone: 'success', text: t('staff.deactivated', { name: username }) });
+      setNotice({ tone: 'success', key: 'staff.deactivated', values: { name: username } });
     },
     onError: (error, username) => {
       const body = error instanceof ApiError ? (error.body as { openRequests?: OpenRequestRef[] } | undefined) : undefined;
@@ -129,7 +131,7 @@ export function StaffAccountsPage() {
       } else if (error instanceof ApiError && error.code === ApiErrorCode.LAST_ADMIN) {
         setBlocked({ username, reason: 'lastAdmin' });
       } else {
-        setBlocked({ username, reason: 'other', text: errorText(error) });
+        setBlocked({ username, reason: 'other', message: { key: errorKey(error) } });
       }
     },
     onSettled: () => {
@@ -141,9 +143,9 @@ export function StaffAccountsPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next: typeof errors = {};
-    if (!draft.username.trim()) next.username = t('staff.usernameRequired');
-    if (draft.role === UserRole.STAFF && !draft.departmentId) next.departmentId = t('staff.departmentRequired');
-    if (!draft.password) next.password = t('staff.passwordRequired');
+    if (!draft.username.trim()) next.username = { key: 'staff.usernameRequired' };
+    if (draft.role === UserRole.STAFF && !draft.departmentId) next.departmentId = { key: 'staff.departmentRequired' };
+    if (!draft.password) next.password = { key: 'staff.passwordRequired' };
     setErrors(next);
     if (Object.keys(next).length) {
       focusInvalid();
@@ -173,7 +175,7 @@ export function StaffAccountsPage() {
       <PageTitle title={t('staff.title')} subtitle={t('staff.subtitle')} />
       {notice && (
         <div className="mb-4">
-          <Alert tone={notice.tone}>{notice.text}</Alert>
+          <Alert tone={notice.tone}>{messageText(notice)}</Alert>
         </div>
       )}
       <div className="grid gap-6 xl:grid-cols-[1fr_28rem]">
@@ -182,7 +184,7 @@ export function StaffAccountsPage() {
             {t('staff.newTitle')}
           </h2>
           <form ref={formRef} onSubmit={submit} className="grid gap-4 md:grid-cols-2" noValidate>
-            <Field label={t('staff.username')} error={errors.username}>
+            <Field label={t('staff.username')} error={errors.username && messageText(errors.username)}>
               {(props) => (
                 <TextInput
                   {...props}
@@ -195,7 +197,7 @@ export function StaffAccountsPage() {
               )}
             </Field>
             <RolePicker name="new-role" value={draft.role} onChange={(role) => setDraft({ ...draft, role })} />
-            <Field label={t('staff.departmentForStaff')} error={errors.departmentId}>
+            <Field label={t('staff.departmentForStaff')} error={errors.departmentId && messageText(errors.departmentId)}>
               {(props) => (
                 <Select
                   {...props}
@@ -212,7 +214,7 @@ export function StaffAccountsPage() {
                 </Select>
               )}
             </Field>
-            <Field label={t('staff.firstPassword')} hint={t('staff.firstPasswordHint')} error={errors.password}>
+            <Field label={t('staff.firstPassword')} hint={t('staff.firstPasswordHint')} error={errors.password && messageText(errors.password)}>
               {(props) => (
                 <TextInput
                   {...props}
@@ -241,14 +243,14 @@ export function StaffAccountsPage() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!newPassword) {
-                    setPasswordError(t('staff.passwordRequired'));
+                    setPasswordError({ key: 'staff.passwordRequired' });
                     resetRef.current?.focus();
                     return;
                   }
                   setPassword.mutate({ username: resetFor, password: newPassword });
                 }}
               >
-                <Field label={t('staff.newPassword')} hint={t('staff.newPasswordHint')} error={passwordError}>
+                <Field label={t('staff.newPassword')} hint={t('staff.newPasswordHint')} error={passwordError ? messageText(passwordError) : undefined}>
                   {(props) => (
                     <TextInput
                       {...props}
@@ -337,7 +339,7 @@ export function StaffAccountsPage() {
             <Alert tone="error" title={t(blocked.reason === 'open' ? 'staff.cannotDeactivate' : 'staff.cannotChange', { name: blocked.username })}>
               {blocked.reason === 'open' && t('staff.ownsOpen', { list: describeOpen(blocked.open ?? []) })}
               {blocked.reason === 'lastAdmin' && t('staff.lastAdmin')}
-              {blocked.reason === 'other' && blocked.text}
+              {blocked.reason === 'other' && blocked.message && messageText(blocked.message)}
             </Alert>
           </div>
         )}

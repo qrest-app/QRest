@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { ApiErrorCode } from '@qrest/shared';
-import { ApiError } from '../errors';
+import { ApiError, errorKey } from '../errors';
+import { useMessageText, type Message, type Notice } from '../notice';
 import { useI18n } from '../i18n';
 import { useNavigate } from 'react-router';
 import { Shell } from '../Shell';
@@ -16,8 +17,9 @@ export function RoomsPage() {
   const navigate = useNavigate();
   const rooms = useQuery({ queryKey: ['admin', 'rooms'], queryFn: api.listRooms });
   const [roomNumber, setRoomNumber] = useState('');
-  const [formError, setFormError] = useState<{ banner: string; field: string } | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [formError, setFormError] = useState<{ banner: Message; field: Message } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const messageText = useMessageText();
   const [search, setSearch] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,13 +35,13 @@ export function RoomsPage() {
     onSuccess: (_room, value) => {
       setRoomNumber('');
       setFormError(null);
-      setNotice({ tone: 'success', text: t('rooms.added', { room: value }) });
+      setNotice({ tone: 'success', key: 'rooms.added', values: { room: value } });
     },
     onError: (error, value) => {
       if (error instanceof ApiError && error.code === ApiErrorCode.ALREADY_EXISTS) {
-        setFormError({ banner: t('rooms.existsBanner', { room: value }), field: t('rooms.existsField') });
+        setFormError({ banner: { key: 'rooms.existsBanner', values: { room: value } }, field: { key: 'rooms.existsField' } });
       } else {
-        setFormError({ banner: errorText(error), field: errorText(error) });
+        setFormError({ banner: { key: errorKey(error) }, field: { key: errorKey(error) } });
       }
       inputRef.current?.focus();
     },
@@ -48,8 +50,8 @@ export function RoomsPage() {
 
   const deactivate = useMutation({
     mutationFn: (value: string) => api.deactivateRoom(value),
-    onSuccess: (_r, value) => setNotice({ tone: 'success', text: t('rooms.removed', { room: value }) }),
-    onError: (error) => setNotice({ tone: 'error', text: errorText(error) }),
+    onSuccess: (_r, value) => setNotice({ tone: 'success', key: 'rooms.removed', values: { room: value } }),
+    onError: (error) => setNotice({ tone: 'error', key: errorKey(error) }),
     onSettled: () => {
       setConfirming(null);
       void refresh();
@@ -60,7 +62,7 @@ export function RoomsPage() {
     event.preventDefault();
     const value = roomNumber.trim();
     if (!value) {
-      setFormError({ banner: t('rooms.missing'), field: t('rooms.missing') });
+      setFormError({ banner: { key: 'rooms.missing' }, field: { key: 'rooms.missing' } });
       inputRef.current?.focus();
       return;
     }
@@ -81,8 +83,8 @@ export function RoomsPage() {
               {t('rooms.addTitle')}
             </h2>
             <form onSubmit={submit} className="space-y-4" noValidate>
-              {formError && <Alert tone="error">{formError.banner}</Alert>}
-              <Field label={t('rooms.number')} error={formError?.field}>
+              {formError && <Alert tone="error">{messageText(formError.banner)}</Alert>}
+              <Field label={t('rooms.number')} error={formError ? messageText(formError.field) : undefined}>
                 {(props) => (
                   <TextInput
                     {...props}
@@ -118,7 +120,7 @@ export function RoomsPage() {
           </div>
           {notice && (
             <div className="p-4 pb-0">
-              <Alert tone={notice.tone}>{notice.text}</Alert>
+              <Alert tone={notice.tone}>{messageText(notice)}</Alert>
             </div>
           )}
           {rooms.isPending && <div className="p-4"><Loading /></div>}

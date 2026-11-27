@@ -50,6 +50,9 @@ function lookup(lang: Language, key: string): string | undefined {
   return messages[lang].get(key);
 }
 
+/** How a date is typed in the date fields, per language (shown in the hint and in the error). */
+export const DATE_INPUT_FORMAT = { tr: 'GG.AA.YYYY', en: 'DD/MM/YYYY' } as const;
+
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 interface I18n {
@@ -129,7 +132,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       date: (iso) => dateFormat.format(new Date(iso)),
       day: (date) => dayFormat.format(new Date(`${date}T12:00:00Z`)),
       number,
-      dateInputFormat: lang === 'tr' ? 'GG.AA.YYYY' : 'DD/MM/YYYY',
+      dateInputFormat: DATE_INPUT_FORMAT[lang],
       formatDateInput: (isoDate) => {
         const [year, month, dayOfMonth] = isoDate.split('-');
         return lang === 'tr' ? `${dayOfMonth}.${month}.${year}` : `${dayOfMonth}/${month}/${year}`;

@@ -2,17 +2,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { USE_MOCKS } from '../config';
+import { errorKey } from '../errors';
 import { useI18n } from '../i18n';
-import { Alert, Button, Field, LanguageSwitch, TextInput, useErrorText } from '../ui';
+import { useMessageText, type Message } from '../notice';
+import { Alert, Button, Field, LanguageSwitch, TextInput } from '../ui';
 
 export function LoginPage() {
   const { t } = useI18n();
   const { login } = useAuth();
-  const errorText = useErrorText();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Message | null>(null);
+  const messageText = useMessageText();
   const [busy, setBusy] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +29,7 @@ export function LoginPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!username.trim() || !password) {
-      setError(t('auth.missingFields'));
+      setError({ key: 'auth.missingFields' });
       return;
     }
     setBusy(true);
@@ -36,7 +38,7 @@ export function LoginPage() {
       // StaffLayout's guard then opens the screen of the user's role.
       await login(username.trim(), password);
     } catch (caught) {
-      setError(errorText(caught));
+      setError({ key: errorKey(caught) });
       setPassword('');
     } finally {
       setBusy(false);
@@ -58,7 +60,7 @@ export function LoginPage() {
           <form className="mt-5 space-y-5" onSubmit={submit} noValidate>
             {error && (
               <div ref={errorRef} tabIndex={-1}>
-                <Alert tone="error">{error}</Alert>
+                <Alert tone="error">{messageText(error)}</Alert>
               </div>
             )}
             <Field label={t('auth.username')}>
