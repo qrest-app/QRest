@@ -2,7 +2,7 @@
 ' Actors:            Guest, none
 ' User stories:      US-FORM-01, US-FORM-02, US-FORM-03, US-FORM-04, US-LC-01, US-QR-02
 ' Behavioral model:  ../../analysis/behavior/create-request.puml
-' Participants:      Guest, Web app, QrTokenGuard, GuestRequestsController, QrTokenService, RequestsService, StorageService, RealtimeService, RealtimeGateway, PostgreSQL, R2 bucket
+' Participants:      Guest, Web app, QrTokenGuard, GuestRequestsController, QrTokenService, RequestsService, StorageService, RealtimeService, RealtimeGateway, PostgreSQL, Photo bucket
 ' Owner:             Nehir
 '
 ' Duplicates (components.md 5.3): one INSERT ... ON CONFLICT (roomId,
@@ -23,7 +23,7 @@ participant "StorageService" as Storage
 participant "RealtimeService" as Rt
 participant "RealtimeGateway" as Gateway
 database "PostgreSQL" as Db
-collections "R2 bucket" as R2
+collections "Photo bucket" as R2
 
 Guest -> Web : Submit Category, description and optional photo
 Web -> Guard : POST /g/:qrToken/requests\n{ categoryId, description, clientRequestId }, optional photo
