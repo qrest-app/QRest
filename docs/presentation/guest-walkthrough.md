@@ -174,6 +174,6 @@ paste.
 
 ### Before the demo (staff side)
 
-- [ ] `/health` opened ten minutes before; `hkA` (TR) and `admin1` (EN) signed in, in two browser windows.
-- [ ] Dashboard range set to 01.07.2026–30.09.2026.
-- [ ] One full joint rehearsal with Nehir, timed (target 5 minutes).
+- [x] `/health` opened ten minutes before; `hkA` (TR) and `admin1` (EN) signed in, in two browser windows.
+- [x] Dashboard range set to 01.07.2026–30.09.2026.
+- [x] One full joint rehearsal with Nehir, timed (target 5 minutes): 4:37 on staging, 2026-11-28.
