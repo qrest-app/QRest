@@ -52,8 +52,8 @@ records what is tested, with which tools, and the results per module.
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Tests in the suite (27.11.2026, `test_work` with `main` at `f2001b6`, after #64 and #66) | 251: **209 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 21 new tests are the 19 unit tests of #66 and 2 seed tests of #64). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
-| Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 3 both ([matrix](../tests/coverage/traceability-matrix.md)) |
+| Tests in the suite (29.11.2026, `main` at `a948482`, after #64, #66 and #75) | 253: **211 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 23 new tests are the 19 unit tests of #66, 2 seed tests of #64 and 2 keyword-fallback tests of #75). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
+| Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 5 both ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
 | Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time); the fourth script in `tests/load/`, `realtime-latency.k6.js`, was a skeleton and was not run (non-functional folder). 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
@@ -112,14 +112,14 @@ from each module owner and summarised in [§9](#9-results-by-module).
 Two levels of test meet this requirement. The **acceptance / integration** tests drive a
 story end to end through the HTTP API (most `US-*` files). The **unit** tests exercise a
 single function in isolation, with no database or network: the AI triage tests
-(`US-AI-01`, `US-AI-03`, `US-AI-04` scenarios 4.1–4.2, `US-AI-05`) call the pure functions
+(`US-AI-01`, `US-AI-03`, `US-AI-04` scenarios 4.1–4.2 and 4.1b–4.1c, `US-AI-05`) call the pure functions
 in `src/triage.js` directly and are named after their stories (see [§9.5](#95-ai-triage)).
 
 The project's **unit tests** (one function in isolation, no database or network) are:
 
 | Test file | Unit of code | User stories | Count |
 |---|---|---|---|
-| `tests/functional/US-AI-01/03/04/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `classifyByRules`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-04 (4.1–4.2), US-AI-05 | 12 |
+| `tests/functional/US-AI-01/03/04/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `classifyByRules`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-04 (4.1–4.2, 4.1b–4.1c), US-AI-05 | 14 |
 | `tests/unit/transitions.test.js` (PR #66) | the lifecycle transition table (`cellActors`, `TRANSITIONS`, `OPEN_STATUSES`) | US-LC-02, 03, 04, 06, 07, 08, 09 | 9 |
 | `tests/unit/guest-form.test.js` (PR #66) | `parseGuestForm` validation | US-FORM-01, 02, 03; US-I18N-03 | 10 |
 
@@ -319,9 +319,9 @@ through the API (§4, D1).
 **Results.** Measured on 2026-11-25 on `main` at `eea2190` (after #39), against a local
 PostgreSQL database with the test-only secrets of CI. The whole suite gave 230 tests:
 188 passed, 0 failed, 42 `test.todo`, the same as the traceability matrix built on that
-commit. After #64 and #66 the suite has 251 tests (209 passed, 0 failed, 42 `test.todo`;
-§1). The 21 new tests are the 19 unit tests above and 2 seed tests of #64. No test that
-passed before fails now (188 + 21 = 209). The API's part:
+commit. After #64, #66 and #75 the suite has 253 tests (211 passed, 0 failed, 42 `test.todo`;
+§1). The 23 new tests are the 19 unit tests above, 2 seed tests of #64 and 2 keyword-fallback
+tests of #75. No test that passed before fails now (188 + 23 = 211). The API's part:
 
 | Area | Stories | Pass | Fail | Todo | What the tests check |
 |---|---|---|---|---|---|
@@ -752,6 +752,7 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | US-AI-01 | 1.5 | the keyword safety net raises a model `NORMAL` to `HIGH` when a HIGH keyword is present (D-AI-4) | unit |
 | US-AI-03 | 3.1–3.3 | `suggestAssignee` picks the least-busy active staff in the right department, else null | unit |
 | US-AI-04 | 4.1–4.2 | `classifyByRules` keyword fallback: a match → `RULES`, no match → `NONE` | unit |
+| US-AI-04 | 4.1b–4.1c | `classifyByRules` returns the real English `nameEN` (`Technical`, `Room service`) from the keyword fallback, so an offline / rate-limited request still gets a category (#75) | unit |
 | US-AI-04 | 4.3 | the guest confirmation returns within 5 s even when the AI path runs (D-AI-3) | integration |
 | US-AI-05 | 5.1 | only the description + category names reach the model — never the room, photo or guest id | unit |
 | US-AI-06 | 6.1 | `/triage/eval` reports category accuracy and HIGH-recall per language over ≥100 samples | integration |
@@ -783,7 +784,7 @@ key the module uses the rules alone, so the tests need no key.
 
 ## 10. Important tests and how to read the results
 
-The suite has 251 tests. The ones below matter most, because each guards a rule that would
+The suite has 253 tests. The ones below matter most, because each guards a rule that would
 hurt a guest, a hotel or the data if it broke. For each: what it shows, its result on
 `main` (25.11.2026), and how to read it.
 

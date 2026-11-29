@@ -7,7 +7,7 @@
  * same department receives a "request updated" event (new status + owner) within 2s.
  *
  * Realtime delivery — owned by a socket.io-client integration test; latency
- * verified by k6 (tests/load/realtime-latency.k6.js).
+ * verified by k6 (tests/load/realtime-socketio.k6.js).
  */
 
 describe('US-RT-02 See what my colleagues do (realtime delivery)', () => {

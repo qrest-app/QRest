@@ -4,10 +4,15 @@
  * Non-functional target: manager-dashboard.md D-DASH-4 — the dashboard answers
  * within 2 seconds for a period holding up to 10,000 requests.
  *
- * Precondition: the staging dataset for the queried period must contain ~10k
- * requests (seed it before the run). NOT RUNNABLE until the backend exists.
+ * Precondition: the dataset for the queried period must contain ~10k requests
+ * (Zeynep's seed, tasks 7 and 10). Base URL and token come from the environment,
+ * so the same script runs local and against staging:
  *
- *   Run:  k6 run -e BASE_URL=... -e ACCESS_TOKEN=<manager JWT> tests/load/dashboard.k6.js
+ *   k6 run -e BASE_URL=... -e ACCESS_TOKEN=<manager JWT> tests/load/dashboard.k6.js
+ *
+ * Before a staging run, wake the Render free instance first (open BASE_URL +
+ * "/health" until {"status":"ok"}); the report notes latencies are on a warm
+ * instance (CLAUDE.md, staging decisions).
  */
 
 import http from 'k6/http';
