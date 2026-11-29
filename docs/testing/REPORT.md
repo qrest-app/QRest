@@ -6,19 +6,20 @@
 | Project | QRest |
 | Team | Güney Tepeli, Nisanur Kaptan, Nehir Artut, Azra Bilgili, Zeynep Nil Aksoylu, Abed Bikbachi |
 | Repository | https://github.com/Guney-Tepeli/QRest |
-| Branch | `docs/testing-report` |
-| Date | 22.11.2026 |
+| Branch | `test_work` |
+| Date | 25.11.2026 |
 
 This report gathers the software testing artifacts of QRest (Issue #15, items D1–D8).
 It does not repeat the tests; each section summarises one kind of testing and links
 to the files in the repository. It is the shared deliverable for D7: the sections
 in [§9 Results by module](#9-results-by-module) are written by each module's owner.
 
-> **Status: skeleton.** This file sets the structure and fills the parts that do
-> not depend on the staging deployment (test strategy, TDD evidence, the current
-> test inventory). Sections marked _“to be written by <name>”_ are filled by their
-> owner in their own pull request once this skeleton is merged. The performance,
-> penetration and end-to-end sections are filled in step 5, after staging is live.
+> **Status (25.11.2026): submitted for review.** The test artifacts the course asks for are in
+> [`docs/tests/`](../tests): the traceability matrix with requirements and code coverage
+> ([`coverage/`](../tests/coverage)), the non-functional tests and their results
+> ([`non-func-tests/`](../tests/non-func-tests)), and the SonarQube results with the mitigation of
+> each issue ([`quality/`](../tests/quality)). The most important tests and how to read their
+> results are in [§10](#10-important-tests-and-how-to-read-the-results).
 
 ## 1. Introduction
 
@@ -41,16 +42,23 @@ records what is tested, with which tools, and the results per module.
 | Load test scripts (k6) | [`tests/load/`](../../tests/load) | Abed |
 | Fixtures and per-test database isolation | [`tests/support/`](../../tests/support) | Abed |
 | Expected-failures list and its checker | [`ci/`](../../ci) | Güney, Abed |
-| This report | `docs/testing/REPORT.md` | Abed (skeleton); each owner for §9 |
+| Traceability matrix, requirements and code coverage | [`docs/tests/coverage/`](../tests/coverage) (built by [`ci/traceability-matrix.js`](../../ci/traceability-matrix.js)) | Abed, Güney |
+| Non-functional tests and results | [`docs/tests/non-func-tests/`](../tests/non-func-tests) | Abed, Zeynep |
+| SonarQube results and mitigation | [`docs/tests/quality/`](../tests/quality) | Abed, Güney; fixes by module owners |
+| This report | `docs/testing/REPORT.md` | Abed; each owner for §9 |
 
 ### Summary in numbers
 
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Non-functional test files | 2 Jest (`security`, `reliability`) + database tests (PR #22) |
-| Load scripts (k6) | 3 |
-| Tests still failing by design (`ci/expected-failures.json`) | 14, down from 150 at the start of the code phase |
+| Tests in the suite (27.11.2026, `test_work` with `main` at `f2001b6`, after #64 and #66) | 251: **209 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 21 new tests are the 19 unit tests of #66 and 2 seed tests of #64). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
+| Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 3 both ([matrix](../tests/coverage/traceability-matrix.md)) |
+| Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
+| Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
+| Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time); the fourth script in `tests/load/`, `realtime-latency.k6.js`, was a skeleton and was not run (non-functional folder). 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
+| SonarQube | Quality gate passed; 10 open issues, none of high severity |
+| Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 
 ## 2. Test strategy and TDD evidence (D8)
 
@@ -68,30 +76,31 @@ is therefore a running record of TDD progress.
 |---|---|---|
 | PR #2 — acceptance suite before code | 150 | PR #2 (2026-10-08) |
 | After schema, backend core, triage, fixtures, field-name fixes | 14 | PRs #8, #9, #10, #13, #14, #22 |
+| After the test fixes and the triage hook | 3 | PRs #29, #30, #34 |
+| After the deploy jobs (staging deployed by CI) | **0** | PR #39 (2026-11-24) |
 
-The shrink from 150 to 14 is visible in the git history of `ci/expected-failures.json`.
-The remaining 14 are tracked in §2.1 and are being closed under Issue #15 task 5b.
+The shrink from 150 to 0 is visible in the git history of `ci/expected-failures.json`.
 
 ### 2.1 Remaining expected failures
 
-_To be completed as the list is reduced._ Of the 14 remaining entries, several fail
-because the **test** uses an old field name or an outdated expectation rather than
-because the **code** is wrong; these are corrected (the test is brought in line with
-the design contract in [CLAUDE.md §5](../../CLAUDE.md)) and removed from the list, with
-the cause of each change recorded in the pull request. The rest wait on features still
-in progress (e.g. the CI/CD deploy jobs).
+The list is empty since PR #39. Of the last 14 entries, ten failed because the **test**
+used an old field name or an outdated expectation, not because the **code** was wrong; the
+tests were brought in line with the design contract in [CLAUDE.md §5](../../CLAUDE.md)
+(PRs #29 and #34, the cause of each change recorded in the pull request). One was an API
+bug: request creation did not call the triage service (US-AI-02 2.2, fixed in PR #30). The
+last three were the deploy jobs (US-CICD-02, PR #39).
 
 ## 3. Test types and coverage of the requirements
 
 | ID | Test type | Tooling | Status | Section |
 |---|---|---|---|---|
-| D1 | Unit tests tied to user stories | Jest | In progress | [§4](#4-unit-tests-tied-to-user-stories-d1) |
-| D2 | Code coverage | Jest `--coverage`, CI artifact | In progress | [§5](#5-code-coverage-d2) |
-| D3 | Performance tests | k6 against staging | Step 5 | [§6](#6-performance-tests-d3) |
-| D4 | Security and database tests | Jest, Semgrep, gitleaks | In progress | [§7](#7-security-and-database-tests-d4) |
-| D5 | Static analysis | Semgrep (CI); SonarQube/SonarCloud (pending) | In progress | [§8](#8-static-analysis-d5) |
-| D6 | Penetration tests | OWASP ZAP against staging | Step 5 | [§6](#6-performance-tests-d3) |
-| D8 | TDD evidence | expected-failures history | Done | [§2](#2-test-strategy-and-tdd-evidence-d8) |
+| D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 117 of 154 scenarios covered (28 unit tests), the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
+| D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.9% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
+| D3 | Performance tests | Jest at scale (CI); k6 against staging | Done in CI; k6 on staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6), [non-functional](../tests/non-func-tests) |
+| D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass | [§7](#7-security-and-database-tests-d4) |
+| D5 | Static analysis | SonarQube CE, Semgrep, gitleaks in CI | Done: gate passed | [§8](#8-static-analysis-d5), [quality](../tests/quality) |
+| D6 | Penetration tests | OWASP ZAP against staging | On staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6) |
+| D8 | TDD evidence | expected-failures history | Done: 150 to 0 | [§2](#2-test-strategy-and-tdd-evidence-d8) |
 
 ## 4. Unit tests tied to user stories (D1)
 
@@ -106,9 +115,20 @@ single function in isolation, with no database or network: the AI triage tests
 (`US-AI-01`, `US-AI-03`, `US-AI-04` scenarios 4.1–4.2, `US-AI-05`) call the pure functions
 in `src/triage.js` directly and are named after their stories (see [§9.5](#95-ai-triage)).
 
-_Each module owner provides the list of cases their module must pass, with the US-* story
-of each — including any further unit tests for logic worth testing in isolation. Those are
-collected here and in §9 as the owners fill their sections._
+The project's **unit tests** (one function in isolation, no database or network) are:
+
+| Test file | Unit of code | User stories | Count |
+|---|---|---|---|
+| `tests/functional/US-AI-01/03/04/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `classifyByRules`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-04 (4.1–4.2), US-AI-05 | 12 |
+| `tests/unit/transitions.test.js` (PR #66) | the lifecycle transition table (`cellActors`, `TRANSITIONS`, `OPEN_STATUSES`) | US-LC-02, 03, 04, 06, 07, 08, 09 | 9 |
+| `tests/unit/guest-form.test.js` (PR #66) | `parseGuestForm` validation | US-FORM-01, 02, 03; US-I18N-03 | 10 |
+
+The AI triage cases are detailed in [§9.5](#95-ai-triage); the `tests/unit/` files (PR #66)
+cover the 18 pure-rule cases from issue #26. Every other `US-*` file in `tests/functional/`
+is an **acceptance / integration** test that drives a story end to end through the HTTP API,
+and the database rules (unique constraints, idempotency, history consistency) are integration
+tests in `tests/nonfunctional/` ([§9.2](#92-database)). The traceability matrix marks
+each test as unit or integration.
 
 ## 5. Code coverage (D2)
 
@@ -136,53 +156,51 @@ coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but
 instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
 build — hence c8.
 
-Representative figures (CI run on `feat/ci-coverage`, 2026-11-22):
+Figures of the run on `main` at `eea2190` (2026-11-24, CI run 45273611410). Re-checked on
+`main` at `1217c8a` (2026-11-25, CI run 45647847952): 91.7% lines, 77.1% branches, 85.4%
+functions; only `s3-storage.service.ts` changed, with the storage error log of PR #61
+([coverage README](../tests/coverage/README.md)).
 
 | Metric | Coverage |
 |---|---|
-| Statements | 91.36% (4369 / 4782) |
-| Branches | 76.55% (467 / 610) |
-| Functions | 84.41% (195 / 231) |
-| Lines | 91.36% (4369 / 4782) |
+| Statements | 91.89% (4523 / 4922) |
+| Branches | 77.32% (498 / 644) |
+| Functions | 85.40% (199 / 233) |
+| Lines | 91.89% (4523 / 4922) |
 
-The per-module breakdown is in the HTML report (`coverage/index.html` in the artifact).
+The per-module table and how to read it are in [`docs/tests/coverage/`](../tests/coverage);
+the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage-summary.json).
 
-> **New dependency:** this adds `c8@10.1.3` (dev-only, exact version), listed here for
-> Güney's approval (§6). If it is not approved, the fallback is the bridge-level Jest V8
-> report or self-hosting coverage another way.
+`c8@10.1.3` (dev-only, exact version) was approved by Güney in PR #31.
+
+**The web app is not covered by these figures.** The coverage above is the API only; the
+web app (`apps/web`) has no unit-test runner of its own (adding one is a new package, which
+needs the team's approval), so its own behaviour — accessibility, the two languages, the
+real-time guest updates — is not
+in any unit or integration coverage. **The planned Playwright run on staging (the cases in
+issues #42 and #56) was not carried out and will not be before the submission: it needs the
+`@playwright/test` package approved (CLAUDE.md section 6), which was not requested.** So the
+web app's accessibility, i18n and real-time behaviour are a **known gap**, verified only by
+manual walkthrough (the P1 rehearsal), not by an automated test.
 
 ## 6. Performance tests (D3) and penetration tests (D6)
 
-_Scripts prepared; results written here in step 5, after staging is live._ The scripts
-are parameterised by environment variables (base URL, tokens), so a staging run is only a
-change of address.
+The kinds of non-functional tests, how each is run and the results are in
+[`docs/tests/non-func-tests/`](../tests/non-func-tests). In short:
 
-**Performance (D3).** k6 scripts in [`tests/load/`](../../tests/load) check the latency
-limits from the design decisions:
-
-| Script | Target | Limit |
-|---|---|---|
-| `request-create.k6.js` | guest request creation | US-AI-04 4.3: confirmation ≤ 5 s under load |
-| `dashboard.k6.js` | manager dashboard over ~10k requests | D-DASH-4: ≤ 2 s |
-| `realtime-socketio.k6.js` | staff Socket.IO event delivery, 50 clients | D-RT-1: ≤ 2 s |
-
-Two caveats the run must report:
-- **Warm instance.** The staging API is on Render's free plan and sleeps after 15 min idle;
-  each run wakes it on `/health` first, so the figures are measured on a warm instance.
-- **Model vs rules (Groq free plan: 30 req/min _and_ 1,000 req/day).** `request-create.k6.js`
-  runs as two separate runs so the burst never uses the probe's model budget:
-  `SCENARIO=probe` (24 req/min, under the cap, so the model answers) runs **first**, then
-  `SCENARIO=burst` (~2,000 requests) exceeds the limits, so the overflow gets HTTP 429 and
-  falls back to the keyword rules — that is what proves the guest never waits (US-AI-04),
-  but it measures the fallback, not the model. The guest response does not expose
-  `triageSource` (only the staff view does), so after the probe run the model count is read
-  with a staff/manager token (`GET /staff/requests`, filtered to the probe window); this
-  section states how many probe requests actually reached the model.
-
-**Penetration (D6).** A passive OWASP ZAP baseline scan, [`tests/pentest/zap-baseline.sh`](../../tests/pentest),
-spiders the target and runs ZAP's passive rules, writing HTML/JSON/Markdown reports. It runs
-against the same warm staging instance; findings are listed here with a fix-or-accept
-decision for each.
+- **At scale, in CI:** with 10,000 seeded requests, `GET /dashboard/metrics` answers in
+  140 ms (median) and 153 ms (slowest), against the 2 s limit of D-DASH-4 (§9.2).
+- **Load (k6, staging):** request creation (US-AI-04), real-time latency (D-RT-1) and the
+  dashboard (D-DASH-4) under load, on the warm staging instance. The request and dashboard
+  scripts are in [`tests/load/`](../../tests/load); the real-time script that was run is
+  [`results/k6/realtime-socketio.k6.js`](../tests/non-func-tests/results/k6/realtime-socketio.k6.js)
+  (it moves to `tests/load/` with #44); the results are in the non-functional folder.
+- **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
+  (ZAP's automation framework with
+  [`results/zap/zap-plan.yaml`](../tests/non-func-tests/results/zap/zap-plan.yaml)); each medium or high alert is fixed or accepted
+  with a reason in the non-functional folder. The authenticated **active** scan was not run
+  within the delivery time, so these findings are the passive baseline only; the reason and
+  the before/after alert tables are in the non-functional folder.
 
 ## 7. Security and database tests (D4)
 
@@ -193,8 +211,14 @@ that unique constraints hold, request creation is idempotent, passwords are stor
 Argon2id hashes, and no password, hash or server secret appears in any response. Static
 secret scanning (gitleaks) and SAST (Semgrep) run on every pull request.
 
-_The database-specific results are written by Zeynep in [§9.2](#92-database); the auth
-and secret results by Abed._
+The database-specific results are in [§9.2](#92-database). The **auth and secret results**:
+the login and role tests pass (B5); passwords are stored as Argon2id hashes; and a sweep
+over eight API answers (login, staff create and list, the staff queue, a read, and the
+guest create, list and read) found no password, hash, QR or JWT secret in any body, with
+the guest views also omitting the idempotency key, the photo key and `assignedStaffId`.
+That eight-answer sweep is in `tests/nonfunctional/database.test.js` (Zeynep, PR #22); the
+database-layer checks are in [§9.2](#92-database). gitleaks and Semgrep are green on every
+pull request.
 
 ## 8. Static analysis (D5)
 
@@ -248,28 +272,56 @@ the job's run summary). The result is recorded, not enforced: the job does not f
 the quality gate. Community Edition analyses one branch and does not comment on pull
 requests, so the figures are read from the artifact of the run on `main`. Coverage
 counts the API and the `src/` bridges; `apps/web/src` is excluded from the coverage figure
-because the web app has no unit-test runner. _Results summary: Abed, after the first run
-on `main`._
+because the web app has no unit-test runner.
+
+**Results (run on `main` at `eea2190`, 2026-11-24).** Quality gate passed; 8,824 lines
+analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open issues, all
+major/medium or lower, none of high severity. (The 89.9% is SonarQube's coverage over its
+full analysed scope, imported from the same c8 `lcov`; the 91.9% in §5 is c8's own line
+coverage of the API and the bridges — the two tools count over slightly different file
+sets, hence the ~2-point gap.) On `main` at `1217c8a` (2026-11-25, after #60) the quality gate passes
+with 9 open issues: the dashboard `aria-hidden` issue is fixed. The first three issues (the
+`Math.random` fallback and the two floating promises in the guest app) are fixed in **PR #69**.
+Each issue, its assessment and its mitigation (fix by the module owner, or accept with a
+reason) are in [`docs/tests/quality/`](../tests/quality); the raw artifact files are in
+[`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
+
+**On the quality gate.** The gate reports *passed*, but SonarQube's default gate checks only
+**new code** against a baseline, and the first analysis on a fresh throwaway server has no
+baseline — so "passed" means "no new-code violations were introduced", not "the whole
+codebase is clean". The nine issues above are the whole-of-code findings, and the coverage
+figure (§5) is the whole-of-code measure that matters for D2. A gate with all-code rules
+(for example a minimum 80% coverage condition) would make this explicit; it is noted as a
+possible follow-up.
 
 ## 9. Results by module
 
 Each module owner writes the results for their module: what their tests check, the
-US-* stories covered, and the outcome. Fill your subsection in your own pull request.
+US-* stories covered, and the outcome.
 
 ### 9.1 API
 
 The API (`apps/api`, WBS 5.3 and 5.4) is tested through HTTP. Each acceptance test calls
 `createApp()` from `src/app.js`, which returns the real NestJS application, and sends
 requests to it with supertest. A local PostgreSQL database is emptied and seeded again
-before every test (`tests/support/setup-db.js`). So every API test is an **integration
-test of one user-story scenario**: routing, guards, validation, the services and the
-database together. The rules that live in plain functions (status transitions, form
+before every test (`tests/support/setup-db.js`). So every API acceptance test is an
+**integration test of one user-story scenario**: routing, guards, validation, the services
+and the database together. The rules that live in plain functions (status transitions, form
 validation, QR tokens, the SLA rule, the dashboard filter, token claims, passwords,
-settings) are listed as **unit cases** with their stories in issue #26, so that they
-can also be tested without a database (§4, D1).
+settings) are listed as **unit cases** with their stories in issue #26. Since PR #66, two
+of these groups also have **unit tests**: the lifecycle transition table
+(`tests/unit/transitions.test.js`, 9 tests) and the guest form validation
+(`tests/unit/guest-form.test.js`, 10 tests). They call the compiled functions directly,
+with no HTTP request and no database query. The shared setup still resets the database
+before each test, but these tests never read from it. The other groups are tested only
+through the API (§4, D1).
 
-**Results.** Measured on 2026-11-23 on `main` (`dff21a0`) with PR #30, against a local
-PostgreSQL database with the test-only secrets of CI:
+**Results.** Measured on 2026-11-25 on `main` at `eea2190` (after #39), against a local
+PostgreSQL database with the test-only secrets of CI. The whole suite gave 230 tests:
+188 passed, 0 failed, 42 `test.todo`, the same as the traceability matrix built on that
+commit. After #64 and #66 the suite has 251 tests (209 passed, 0 failed, 42 `test.todo`;
+§1). The 21 new tests are the 19 unit tests above and 2 seed tests of #64. No test that
+passed before fails now (188 + 21 = 209). The API's part:
 
 | Area | Stories | Pass | Fail | Todo | What the tests check |
 |---|---|---|---|---|---|
@@ -281,7 +333,7 @@ PostgreSQL database with the test-only secrets of CI:
 | Dashboard | US-DASH-01 to 07 | 16 | 0 | 0 | Averages computed from the history; hours in the hotel's time zone; "no data" instead of 0; staff results; SLA breach rate; filters by date, category and staff, combined with AND; managers only |
 | Real-time | US-RT-01 to 06 | 1 | 0 | 11 | See "Open points" below |
 | Security, reliability | `nonfunctional/security`, `reliability` | 11 | 0 | 0 | The same 401 for an unknown username; a JWT edited to admin and a missing token give 401; the QR key and password hashes never appear in an answer; the room comes from the token; SQL- and script-like text is stored as text; a tampered QR token creates nothing; one owner for two claims at the same moment (one 200, one 409); one request for a double submission; a create within 5 s even when the AI path runs |
-| Deployment | US-CICD-01 to 05 | 8 | 3 | 6 | The 3 failures are the deploy jobs (US-CICD-02), which come with the staging deployment (Güney); until #39 (staging deployment) is merged, they are the only entries left on `ci/expected-failures.json`; with #39 they pass and the list is empty |
+| Deployment | US-CICD-01 to 05 | 11 | 0 | 6 | The deploy jobs (US-CICD-02 2.1 to 2.3) pass since #39 (staging deployment, Güney), so `ci/expected-failures.json` is empty. The 6 `test.todo` check how the pipeline behaves and are shown by CI runs and the deployment (`docs/tests/coverage/README.md`) |
 
 The triage call on request creation (US-AI-02) is reported in §9.5. The database
 constraints are reported in §9.2.
@@ -300,21 +352,53 @@ One green test was too weak. **US-LC-01 1.2** passed even before PR #30, because
 checked only that the suggestion fields exist, not their values. The case that closes
 this gap is in #26 (11.2).
 
-**Coverage of the API code.** c8 over the same run (method in §5), lines and branches
-per module of `apps/api/src`:
+**Coverage of the API code.** c8 in the CI `coverage` job on the same commit (method in
+§5; run 45273611410, artifact `coverage-report`, also in
+`docs/tests/coverage/coverage-summary.json`), lines and branches per module of
+`apps/api/src`:
 
 | Module | Lines | Branches | Note |
 |---|---|---|---|
-| `qr-access`, `prisma` | 100% | 89% / – | |
-| `auth` | 99.5% | 87.5% | |
+| `qr-access`, `prisma` | 100% | 88.2% / – | |
+| `auth` | 99.5% | 87.7% | |
 | `dashboard` | 98.9% | 85.0% | |
-| `requests` | 96.5% | 80.4% | |
+| `requests` | 97.1% | 80.4% | |
 | `health` | 96.4% | 66.7% | |
-| `admin` | 90.7% | 66.1% | `categories.service.ts` 79%: some error branches of the category update |
-| `common` | 87.5% | 50.0% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
-| `realtime` | 84.9% | 81.3% | `realtime.gateway.ts` 69%: no automated test opens a socket (see below) |
-| `storage` | 73.6% | 62.5% | The S3 storage service (`s3-storage.service.ts`, Tigris in the deployment; measured before #51 renamed it from `r2-storage.service.ts`) 45%: the tests store photos on the local disk; the bucket is used only in the deployment |
-| All of `apps/api` and `src/` | 92.0% | 77.1% | |
+| root files (`main.ts`, `config.ts`, ...) | 95.9% | 72.0% | |
+| `admin` | 90.7% | 67.7% | `categories.service.ts` 79%: some error branches of the category update |
+| `common` | 86.6% | 46.2% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
+| `triage` | 85.5% | 75.3% | The Groq client is not called without a key; §9.5 |
+| `realtime` | 84.9% | 88.9% | `realtime.gateway.ts` 69%: no Jest test opens a socket (see below) |
+| `storage` | 72.9% | 62.5% | `s3-storage.service.ts` 45%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment, where it is checked by hand (next paragraph) |
+| All of `apps/api` and `src/` | 91.9% | 77.3% | |
+
+**Photo upload on staging (US-FORM-03, D-FORM-2; B1, B4).** The S3 path runs only in the
+deployment, so it was checked by hand on staging. Until 2026-11-25 afternoon every guest
+request with a photo answered 503 `PHOTO_STORAGE_UNAVAILABLE`, and the request was not
+saved. Three causes were found and fixed one after the other:
+1. The AWS SDK adds CRC32 checksum headers to every upload since version 3.729, which
+   Tigris's documentation does not cover. PR #61 sends them only where an operation
+   requires one (`requestChecksumCalculation: 'WHEN_REQUIRED'`).
+2. The secret key in the staging service's settings did not belong to its access key id.
+3. The new key had no permission on the bucket.
+
+Causes 2 and 3 were settings in Render and Tigris, not code; Güney fixed them. Before PR
+#61 the log line held only the error name, so the three looked alike. PR #61 also logs the
+HTTP status of the storage service, and that told them apart.
+
+Checked on staging after the fixes (`main` at `1706445`):
+
+| Check | Expected | Result |
+|---|---|---|
+| Guest, room 101 link, from the API: request with a PNG photo | 201, request saved | 201 in 1.0 s (15:59) |
+| Guest, the same request's photo through `GET /g/:qrToken/requests/:id/photo` | the same file | 200, `image/png`, byte for byte the uploaded file |
+| Staff photo route `GET /requests/:id/photo` with no token | 401 (US-FORM-03 3.4) | 401 |
+| Guest photo route with a wrong QR token | 401 (US-FORM-03 3.4) | 401 |
+| Staff, `hkA`, opens the request and its photo (Güney) | the photo is shown | 200 |
+| Guest, room 101 link, in a phone browser on a mobile network: request with a photo | the request is confirmed and the photo is stored | "Talebiniz alındı" at 16:09; the photo (JPEG, 1.9 MB) reads back with 200 through the guest route |
+
+The anonymous request to the bucket address itself answers `AccessDenied`. The photo is
+reached only through the API, as D-FORM-2 requires.
 
 **Open points.**
 
@@ -325,8 +409,13 @@ per module of `apps/api/src`:
   built (PR #13): the handshake refused with no token, a garbage token, a refresh token
   and an expired token; own department only, managers see all; a colleague's claim and
   the guest's status within 2 s; both departments after a category change; one SLA alert
-  per request within 60 s. This is the main gap of the API tests. Abed's Playwright run
-  on staging (step 5) is planned to cover it end to end.
+  per request within 60 s. This is the main gap of the API tests. Since 2026-11-25 the
+  delivery time also has automated evidence outside Jest: the k6 script
+  `realtime-socketio.k6.js` connected 50 staff clients to `/staff` on staging, and all
+  600 `request.created` events arrived, p95 139 ms against the 2 s limit (D-RT-1;
+  `docs/tests/non-func-tests/`). It measures delivery, not the department and token
+  rules above. An end-to-end Playwright run on staging would cover the screens, but it was
+  not carried out before the submission (§5, known gap).
 - **An access token outlives a deactivation by up to 15 minutes.** `JwtAuthGuard` checks
   only the signature and the expiry, and the socket follows the same rule. The refresh
   tokens are revoked at once, so a deactivated account loses access when its access
@@ -337,15 +426,102 @@ per module of `apps/api/src`:
   because the tests do not run in a browser.
 - **Other `test.todo` scenarios of the API stories** need a decoder or the browser:
   US-ADMIN-04 4.1b and 4.2b (decode the PNG, parse the PDF), US-FORM-03 3.4 (the photo
-  URL without a login), US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
+  URL without a login; checked by hand on staging, see "Photo upload on staging" above),
+  US-AUTH-05 5.1 (the stored hash, which Zeynep's database tests in
   PR #22 check at the database level), and US-FORM-04 4.3 (a frontend test).
-- **Performance** of the API (D-RT-1, D-DASH-4, US-AI-04) is measured with k6 against
-  staging in step 5 (§6).
+- **Performance** of the API was measured with k6 against staging on 2026-11-25, on a warm
+  instance (§6, `docs/tests/non-func-tests/`):
+  - guest request creation: a burst of 1,025 requests in 2 minutes, p95 1.51 s and no
+    error; with the model in the loop, p95 629 ms (US-AI-04, limit 5 s);
+  - real-time delivery: p95 139 ms with 50 staff clients (D-RT-1, limit 2 s);
+  - dashboard: p95 770 ms for one manager, but **6.09 s for ten managers** calling the
+    heaviest query without a pause (D-DASH-4, limit 2 s). The query itself takes about
+    150 ms in CI, so the limit is the CPU of the single free Render instance. A short
+    cache of the period metrics or a paid instance would fix it; both are recorded as
+    known limits, not done for this delivery.
+- **HTTP security headers on the API: fixed** (OWASP ZAP baseline on staging, §6, all
+  low risk). The scan of 2026-11-25 found `X-Powered-By: Express`, and no
+  `X-Content-Type-Options` or `Strict-Transport-Security`. PR #63, merged 2026-11-26:
+  - turns `X-Powered-By` off on both Express apps;
+  - sets `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`
+    on every answer;
+  - does both in `http-app.ts`, so the test suite runs the same app as the server. This
+    file was chosen over `main.ts`, which only starts the server;
+  - adds no new package.
+
+  Checked on staging after the deploy: `/health`, `/categories` and an unknown route (404)
+  carry both headers and no `X-Powered-By`. The ZAP re-run with the alerts before and after
+  is in [`docs/tests/non-func-tests/`](../tests/non-func-tests/README.md). The web app's
+  headers (CSP, anti-clickjacking) are set in the hosting (Güney).
 
 ### 9.2 Database
 
-_Results of the constraint, idempotency and secret tests (PR #22) and of the consistency
-test: to be written by Zeynep in her next pull request._
+Owner: Zeynep (WBS 5.2: Prisma schema, migrations, seed). The database tests are in
+[`tests/nonfunctional/`](../../tests/nonfunctional), next to Abed's security and reliability
+tests, and use only the shared fixtures; Abed reviews them as the owner of `tests/`. They
+run in CI on every pull request against a PostgreSQL 16 service container, with the database
+reset before each test. The D1 mapping of every case to its story is in issue #48.
+
+| File | Tests | Checks | Stories | Result |
+|---|---|---|---|---|
+| [`database.test.js`](../../tests/nonfunctional/database.test.js) (PR #22) | 13 | unique constraints, idempotent creation, password storage, no secret in any answer | US-ADMIN-01 1.2, US-ADMIN-02 2.2, US-LC-08, US-FORM-04 4.2, US-AUTH-05 5.1 and 5.2, US-QR-04 | 13 / 13 pass |
+| [`consistency.test.js`](../../tests/nonfunctional/consistency.test.js) (PR #47) | 7 | `Request` timestamp copies, status and assignee equal `RequestHistory` | US-LC-05, US-LC-07, US-LC-10, US-AI-02; components.md 5.1 | 7 / 7 pass |
+| [`seed.test.js`](../../tests/nonfunctional/seed.test.js) (PR #45) | 7 | seed modes and passwords | US-AUTH-01, US-AUTH-05, US-ADMIN-02, US-ADMIN-05, US-CICD-05 5.2 | 7 / 7 pass |
+| [`dashboard-scale.test.js`](../../tests/nonfunctional/dashboard-scale.test.js) (PR #46) | 1 | 10,000 seeded requests, dashboard latency | D-DASH-4, US-DASH-01 | pass |
+
+#### Constraints, idempotency and secrets (D4, B3)
+
+Every rule is tested at **two layers**. At the database layer, Prisma writes the second row
+directly and PostgreSQL must refuse it (error P2002), so the rule holds even if the API had a
+bug. At the API layer, the route must answer with the right code and leave exactly one row.
+The existing acceptance tests (US-ADMIN-01 1.2, US-ADMIN-02 2.2) check only the status code;
+these also count the rows.
+
+| Rule (schema) | Database layer | API layer |
+|---|---|---|
+| One username (`User.username @unique`) | second `hkA` refused | 409 `ALREADY_EXISTS`, one `hkA`, password hash unchanged |
+| One room number (`Room.roomNumber @unique`) | second `101` refused | 409 `ALREADY_EXISTS`, one room `101` |
+| One rating per request (`Rating.requestId @unique`) | second rating refused | second rate 409, one rating with the first score |
+| Idempotent creation (`@@unique([roomId, idempotencyKey])`) | same room + key refused; same key in another room and NULL keys allowed | same `clientRequestId` twice: 201 then 200 with the same id; two parallel submits: one row; another room: a new request |
+
+The parallel case does not depend on timing: `RequestsService.create` inserts with
+`ON CONFLICT ("roomId", "idempotencyKey") DO NOTHING` and then reads the existing row, so the
+unique index decides.
+
+Passwords and secrets: an account created through `POST /admin/staff` is stored as an
+Argon2id hash (`$argon2id$…`) that verifies, never as plain text (US-AUTH-05 5.1, a
+`test.todo` until now). Eight answers (login, staff create and list, staff queue, staff read,
+guest create, list and read) contain no seed password, no hash, no QR or JWT secret. The guest
+views also leave out the idempotency key, the photo storage key and `assignedStaffId`
+(US-AUTH-05 5.2, US-QR-04).
+
+**Finding (fixed).** While PR #22 was written, `US-AUTH-05` scenario 5.2 in `tests/functional/`
+was on the expected-failures list. It failed on the test, not the code: its request body sent
+`role: 'staff'` and `department`, while the design contract uses `STAFF` and `departmentId`
+(CLAUDE.md section 5), and the secret test above, sending the right body, found no leak. Abed
+corrected the body in PR #29, and the scenario left `ci/expected-failures.json` there; it now
+passes on `main`.
+
+#### Consistency of the time columns (components.md 5.1)
+
+`RequestHistory` is the source of truth for the time metrics. The columns `firstAssignedAt`,
+`startedAt`, `completedAt` and `cancelledAt` on `Request` are copies for single-request reads,
+and components.md 5.1 promises a test that keeps them equal. In `consistency.test.js` every
+request is **driven through the API** (guest create, claim, release, start, complete, rate,
+guest and manager cancel, manager assign and reassign, priority change), so it checks what
+`RequestsService` and `RequestLifecycleService` actually store, not fixture rows. For each
+request:
+
+- `createdAt`, `firstAssignedAt`, `startedAt`, `completedAt` and `cancelledAt` equal the
+  first `CREATED`, `ASSIGNED`, `IN_PROGRESS`, `DONE` and `CANCELLED` records;
+- `status` equals the last status record, and `assignedStaffId` the last assignment record;
+- `Rating.createdAt` equals the `RATED` record;
+- the first record is the guest's `CREATED` record.
+
+A release and a second claim keep the first claim time (US-LC-10 10.2), and a priority change
+writes a history record with no status, which the check skips correctly. One SQL pass over the
+whole table finds **0 mismatches**, here and over the 10,000 generated requests below. The one
+write path, the one transaction and the one clock of components.md 5.1 hold.
 
 #### Seed passwords and modes (B5, B6, D6)
 
@@ -413,7 +589,90 @@ on a warm instance.
 
 ### 9.3 Guest app
 
-_To be written by Nehir._
+The guest app (WBS 5.5, `apps/web/src/guest/`) is the page a guest opens from the room's QR
+link, with no app and no login: it shows the room's requests, the new-request form (category,
+description, optional photo), the status screen with live updates, cancellation and rating, in
+Turkish or English. It holds no business rule of its own: the room comes only from the QR
+token, and every check (token, room, 24-hour window, status, photo type and size) is done by
+the API, which answers 401, 403 or 400 with a code from `ApiErrorCode` / `FieldErrorCode`;
+the app turns the code into a TR or EN sentence.
+
+The guest app was first built against a mock (PR #12) and moved to the real API in PR #40
+(branch `feat/guest-real-api`, merged on 2026-11-26 and deployed to staging). The rows marked "PR #40" below
+were checked on that branch.
+
+**How the module is checked.**
+
+| Check | What it covers | Stories | Result |
+|---|---|---|---|
+| Acceptance tests of the API the guest app calls (`tests/functional/`) | Token resolution, the room's list, form validation, photo, create and repeat, cancel, rate, the guest stream with an invalid token | US-QR-01, US-QR-02, US-FORM-01 to 04, US-LC-01, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | 27 of 31 scenarios covered by a passing test ([matrix](../tests/coverage/traceability-matrix.md)); `test.todo`: US-FORM-03 3.4, US-FORM-04 4.3, US-RT-04 4.1 and 4.2. See [§9.1](#91-api): they test the API, not the page |
+| `US-I18N-02` scenario 2.1 | TR and EN message files have the same keys and no empty value, including every `guest.*` key and the sentence of each error code | US-I18N-02 | Passes (426 keys on PR #40) |
+| Contract check against the API code | Each route, body and answer the page uses (`qr-access/`, `requests/` with `guest-form.ts` and `guestRequestJson`, the SSE route) compared with `guest/api.ts`; reviewed by Güney on PR #40 | B1 | 4 defects found and fixed, listed below |
+| Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
+| Closed stream against a stub API | Headless Chrome, Vite dev server and a stub whose `/stream` answers 401 or 500 | US-RT-05 5.2 | Pass (2026-11-25): 401 then `resolve` 401 shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button |
+| Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25  PR #40 at `19c6c50`): 10 of 10 |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | **Not run before the submission (§5); known gap** |
+
+**Manual run against the real API (2026-11-25).** The guest steps were done in the guest
+page. The staff steps (claim, start, complete as `hkA`), the room deactivation (`admin1`),
+the repeated create and the photo upload were sent to the API directly from the browser,
+not through the staff screens. Room links came from `POST /admin/rooms/:number/qr`.
+
+| # | Step | Stories | Result |
+|---|---|---|---|
+| 1 | Open the room 101 link | US-QR-01 1.1 | Pass: no login, "Room 101" |
+| 2 | Create a request (Housekeeping, "Could I get two extra towels?") | US-FORM-01, US-FORM-04 4.1 | Pass: `POST /g/:qrToken/requests` 201, status screen, stream 200 |
+| 3 | Same body and `clientRequestId` twice | US-FORM-04 4.2 | Pass: 201, then 200 with the same `id`; one request in the list |
+| 4 | List and detail | US-QR-02 2.2 | Pass |
+| 5 | Photo (multipart PNG) | US-FORM-03 3.1 | Pass: 201, `GET` of `photoUrl` 200 `image/png`, thumbnail on the status screen |
+| 6 | Claim, start, complete as `hkA` | US-RT-04 4.1, US-LC-06 6.2 | Pass: Assigned, In progress, Done arrive without a reload; the cancel button goes away after start |
+| 7 | Rate 5 with a comment | US-LC-08 8.1 | Pass: `POST .../rate` 200 |
+| 8 | Cancel a CREATED request | US-LC-06 6.1 | Pass: in-page confirmation, `POST .../cancel` 200 |
+| 9 | Changed token | US-QR-01 1.2 | Pass: `resolve` 401, invalid-room screen |
+| 10 | Room 102 deactivated while its status screen is open, then the API process stopped and started | US-RT-05 5.2, US-QR-01 1.4 | Pass: "Connection lost · reconnecting…" while the API is down; on restart `stream` 401, `resolve` 401, invalid-room screen |
+
+Not covered by the run: a photo over 5 MB (413), the TR/EN switch in the page (both category
+lists were read from the API), events of another room (US-RT-04 4.2), the 24-hour window.
+
+The guest app's own test cases, one line each with its US-* story and expected result, are
+listed for Abed in issue #56 (D1). The web app has no unit-test runner; adding one needs
+Güney's approval (CLAUDE.md section 6), so these cases are checked by the acceptance tests
+and the manual walkthrough; the planned Playwright run on staging was not carried out before
+the submission (§5, known gap).
+
+**Defects found when the guest app moved to the real API.** Güney's review of PR #40 found
+all four (the last two as optional points); they were fixed in commit `19c6c50`:
+
+| # | Defect | Effect before the fix | Fix |
+|---|---|---|---|
+| 1 | The status screen read `firstAssignedAt`, which the guest answer (`guestRequestJson`) does not carry | The "Assigned" step showed a time in the mock and none with the real API | The step shows no time, in the mock too (components.md section 4) |
+| 2 | A stream closed by an HTTP error (401 for an invalid or deactivated room) was shown as a dropped connection | The guest saw "reconnecting" forever, because the browser does not retry a closed `EventSource` | The token is checked again: invalid-room screen on 401, otherwise "Live updates stopped" with a retry (US-RT-05 5.2) |
+| 3 | A photo refused with 413 was mapped by its code (`VALIDATION_FAILED`) first | A generic form error instead of the photo sentence | 413 is mapped before the code (US-FORM-03 3.3) |
+| 4 | The description was counted in UTF-16 units (`.length`, `maxLength`); the API counts code points | With emoji, the counter and the 500 limit disagreed with the API | Counted in code points, as `guest-form.ts` does (US-FORM-02 2.2) |
+
+None of these was an API defect: in each case the API matched `components.md` and the page
+did not. The mock answers like the API, so the page runs the same code with and without it.
+
+**Known limits and findings.**
+- The English category names are the seed keys (`housekeeping`, `roomService`,
+  `technical`): the seed sets `nameEN` to them and the page shows `name` as the API sends it
+  (US-I18N-02 2.2). Raised with Güney and Zeynep; the seed and its fixtures are not in this
+  module.
+- The local API has no Groq key, so in the local run the water-leak request got NORMAL
+  priority from the keyword rules (§9.5). On staging the key works since the key fix of
+  2026-11-25: the model probe reached the model in 24 of 24 requests, p95 629 ms
+  ([non-functional tests](../tests/non-func-tests/README.md)).
+- The photo upload also works on staging, checked on 2026-11-25 after the photo storage key
+  fix ([§9.1](#91-api)): create with a photo 201, the guest's and the staff's read of the
+  photo 200.
+- Deactivating a room does not end its open guest stream; the guest page notices only when
+  the connection drops. Ctrl+C on the API stops listening but keeps open SSE connections, so
+  step 10 needed `pkill -9 -f dist/main.js`.
+
+_Issue #15: D7 (this section), B1, E2. Written with the help of an AI coding agent
+(Claude Code), which ran the manual steps in the browser while Azra and Nehir watched, and
+drafted the text; the author checked every row against the code, the run and PR #40 (E2,
+E4)._
 
 ### 9.4 Staff and admin screens
 
@@ -435,12 +694,13 @@ and turn the code into a TR or EN sentence.
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; the production build contains no mock code (CLAUDE.md section 5) | — | Pass |
 | Manual run against the mock (`VITE_USE_MOCKS=true`) in a browser | Log in as STAFF, MANAGER and ADMIN, reload keeps the session, queue, dashboard filter by staff member and category, QR PDF, deactivation blocked by open requests, an existing room number | US-AUTH-01, US-AUTH-02, US-DASH-06, US-ADMIN-01, US-ADMIN-02, US-ADMIN-04 | Pass |
 | Manual run against the real API (local) | The same flows, plus claim, start, complete, reassign and cancel, and a live update in a second tab | B1, US-LC-02 to 05, US-LC-07, US-RT-01, US-RT-02 | Pass (2026-11-23, author's Mac, PR #41 with its review fixes): all three checklists of #41, including the two 409 HAS_OPEN_REQUESTS cases; details in #41 |
-| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | Step 5 ([§6](#6-performance-tests-d3-and-penetration-tests-d6)) |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | The use cases of the screens, keyboard use, contrast, text instead of colour alone | US-A11Y-01 to 05, US-I18N-01, US-I18N-02 2.3 | **Not run before the submission (§5); known gap** |
 
 The screens' own test cases, one line each with its US-* story and expected result, are
 listed for Abed in issue #42 (D1). The web app has no
 unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6), so these
-cases are checked by the acceptance tests and by the Playwright run on staging.
+cases are checked by the acceptance tests and the manual walkthrough; the planned Playwright
+run on staging was not carried out before the submission (§5, known gap).
 
 **Defects found when the screens moved to the real API.** The screens were first built
 against a mock (PR #11), before the backend existed (PR #13). Comparing the two found the first seven; the review of #41 found the eighth:
@@ -468,8 +728,9 @@ part of a production build.
 **Known limits.**
 - The backend stores the AI suggestion on a new request since Nisanur's PR #30 (merged
   2026-11-23). The real-API run above was done before that merge, so the suggestion flows
-  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API is
-  planned in Abed's Playwright run on staging (step 5; case 4.6 of #42).
+  (US-AI-02, US-AI-03) were seen on the mock only. Their check against the real API was to be
+  a Playwright run on staging (case 4.6 of #42) that was not carried out before the submission
+  (§5), so it remains a known gap.
 - The sound and vibration alert for a new request is only an extra to the visible notice
   (US-A11Y-03); browsers may block sound before the first tap, which is expected.
 
@@ -496,11 +757,11 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 | US-AI-06 | 6.1 | `/triage/eval` reports category accuracy and HIGH-recall per language over ≥100 samples | integration |
 | US-AI-02 | 2.1–2.4 | the suggestion is applied without taking control (priority order, guest category kept, re-categorise, lower priority) | integration |
 
-All of these pass except US-AI-02 **2.2**, which depends on the backend storing the
-suggestion on a new request (Nisanur's PR #30). US-AI-02 **2.3** was a test bug, not a
-backend gap — it matched a history record by a `type` field that does not exist — and is
-corrected in a separate test PR. Every other test was removed from
-`ci/expected-failures.json` as it turned green (PRs #10, #29).
+All of these pass. US-AI-02 **2.2** (the backend storing the suggestion on a new request)
+was fixed in Nisanur's PR #30, and **2.3** (a test bug — it matched a history record by a
+`type` field that does not exist) in the test PR #34; both are merged. `ci/expected-failures.json`
+is now empty — every acceptance test was removed from it as it turned green
+(PRs #10, #29, #30, #34).
 
 **Fallback and timing.** The module calls the LLM with a **3-second limit** (D-AI-3); on
 any timeout or error it falls back to the keyword rules, so the guest never waits.
@@ -518,6 +779,53 @@ remains a `test.todo`.
 the model **or** a rule says HIGH). The provider is **Groq**, model `openai/gpt-oss-20b`
 (team decision 2026-11-22; reason and privacy trade-off in Design Report §6.1). Without a
 key the module uses the rules alone, so the tests need no key.
+
+
+## 10. Important tests and how to read the results
+
+The suite has 251 tests. The ones below matter most, because each guards a rule that would
+hurt a guest, a hotel or the data if it broke. For each: what it shows, its result on
+`main` (25.11.2026), and how to read it.
+
+| Test | What it shows | Result | How to read it |
+|---|---|---|---|
+| `US-QR-01` 1.2–1.4, `security`: tampered QR token | A changed, forged or malformed room token, or one for a removed room, gives 401, and no request is created | pass | The guest has no log-in: the signed token is the only thing that ties a request to a room. If it failed, anyone could send requests for any room. |
+| `US-QR-02` 2.1, `security`: room from the token | A `room` field in the body is ignored; the room comes only from the token (D-QR-2) | pass | Together with the test above, this is why one guest cannot see or create another room's requests (2.2 checks the list). |
+| `US-AUTH-04` 4.1–4.3: roles | No token 401, the wrong role 403, a token edited to say admin 401 | pass | The interface hides what a role cannot do, but the API checks every call itself (CLAUDE.md section 5). The 403 shows the role check; the 401 on an edited token shows the signature check. |
+| `US-LC-09`: forbidden transitions | Every status change not in the transition table gives 409, one test per forbidden cell | pass | The lifecycle is a state machine. Covering every forbidden cell, not a sample, means no request can skip a step, for example from CREATED straight to DONE. |
+| `reliability`: two claims at the same moment | Two staff claim one request in parallel: one 200, one 409, one owner | pass | This is the race a busy morning creates. It shows the claim is atomic in the database, not only checked in code. |
+| `database` + `US-FORM-04` 4.2: idempotent creation | The same submit twice, or in parallel, gives one request (201, then 200) | pass | A guest on a weak connection may press "Send" twice. The unique index decides, so the result does not depend on timing. |
+| `consistency`: time columns against the history | For every request driven through the API, the time copies on `Request` equal the `RequestHistory` records; 0 mismatches over the whole table and over 10,000 seeded requests | pass | The dashboard's numbers come from the history. A mismatch would make the metrics disagree with what staff saw. |
+| `US-AI-04` 4.3, `reliability`: AI never blocks | The guest's confirmation arrives within 5 s even when the AI path runs; without a model the keyword rules answer (4.1, 4.2) | pass | AI is a suggestion, never a dependency. On Groq's free plan the model can be rate-limited; the guest still gets an answer. |
+| `US-AI-01` 1.5: HIGH safety net | A model answer of NORMAL becomes HIGH when the text has a HIGH keyword (flooding, sparks, smoke) | pass | Missing an emergency costs more than a false alarm (D-AI-4), so the rules can only raise a priority, never lower it. |
+| `dashboard-scale`: 10,000 requests | `/dashboard/metrics` answers in 140 ms median, 153 ms slowest; the limit is 2,000 ms (D-DASH-4) | pass | The query itself is fast: 140 ms median for three months of data, measured without network. At this size PostgreSQL reads the history table in full; the index on `RequestHistory(requestId, newStatus, createdAt)` is for a much larger history (§9.2). On staging, one manager gets 770 ms at p95; ten managers refreshing without a pause get 6.1 s, because of the free instance's CPU (§6). |
+| `US-AUTH-05` 5.1, 5.2, `security`: no secret leaks | Passwords are Argon2id hashes; no answer contains a password, a hash, a server secret or the idempotency key | pass | Together with gitleaks over the whole history (0 secrets), this is the evidence for B6. |
+| `ci/expected-failures.json` history | The suite was written before the code (PR #2): 150 tests failed by design; today 0 | 150 to 0 | This is the TDD evidence (D8). The list could only get shorter, so every feature had to turn its own tests green. |
+
+**How to read the results as a whole.**
+
+- **Green means the acceptance criteria hold, not only that the code runs.** Each test is a
+  Given/When/Then scenario from `docs/requirements/`, and the
+  [traceability matrix](../tests/coverage/traceability-matrix.md) shows which scenario each
+  one checks. All 115 automated scenarios pass.
+- **The 39 `test.todo` scenarios are known gaps, not hidden failures.** Each is written down
+  with the reason it is not automated:
+  - it needs a browser: accessibility and languages;
+  - it needs a socket client: real-time;
+  - it needs a CI or deployment event: CI/CD.
+
+  The matrix lists them; the browser ones were to be covered by a Playwright run on staging
+  that was not carried out before the submission (§5, known gap).
+- **Coverage tells where the tests did not go.** 92% of the API's lines run under the tests.
+  The lower figures, `storage` (73%) and the branch figure (77%), point to code that runs only
+  in the deployment (the S3 client) or only on rare errors. That is where a bug would most
+  likely hide, and why the staging checks matter
+  ([coverage](../tests/coverage/README.md)).
+- **Non-functional limits are taken from the design decisions.** A pass in CI means the
+  rule holds without network or load. The staging runs (k6, ZAP) show the same rules on
+  the deployed system ([non-functional tests](../tests/non-func-tests/README.md)).
+- **SonarQube found no high-severity issue.** Each of the ten medium or low issues is fixed
+  by its owner or accepted with a reason ([quality](../tests/quality/README.md)).
 
 ---
 

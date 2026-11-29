@@ -92,6 +92,7 @@ REST with JSON bodies; `multipart/form-data` when a guest attaches a photo. This
 | Routes | Who may call them |
 |---|---|
 | `POST /auth/login`, `POST /auth/refresh`, `GET /categories`, `GET /health` | Anyone |
+| `POST /auth/logout` | `STAFF`, `MANAGER`, `ADMIN` with a valid access token; only their own refresh token |
 | `/g/:qrToken/...`: resolve, create, list, read, cancel and rate requests, read a photo, the SSE stream | A guest with a valid room token; only that room's requests, and a finished one only for 24 hours (D-QR-3) |
 | `GET /staff/requests` (the open queue), `GET /requests/:id`, `/history`, `/photo`; `POST /requests/:id/claim`, `/release`, `/start`, `/complete` | `STAFF` for their own department; claim, release, start and complete only by staff, and the last three only by the holder |
 | `POST /requests/:id/transition`, `PATCH /requests/:id/priority`, `GET /departments` | `STAFF`, `MANAGER`, `ADMIN`; a change is checked against the transition table and the caller's department |
@@ -107,7 +108,11 @@ Conventions (CLAUDE.md, section 5):
 
 ### Calling it from a browser (CORS)
 
-The web app and the API run on different origins (Cloudflare Pages and Render; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
+The web app and the API run on different origins (two Render services, `qrest-web-*` and `qrest-api-*`; locally Vite on port 5173 and the API on 3000), so the browser asks the API whether the web app may read its answers. The API allows exactly one origin: the origin of `PUBLIC_GUEST_BASE_URL`, because the guest link in every QR code and the staff screens are the same SPA. Outside production, with the variable unset, that is `http://localhost:5173`; open the web app there, not at `127.0.0.1` or on another port. No cookies are involved (authentication is the Bearer header), and Socket.IO needs no CORS rule because the web app uses the WebSocket transport only. CORS is a browser rule, not access control: the guards above still check every call. Details: [components.md, section 4](docs/design/arch/components.md#4-names-inside-the-api-that-other-diagrams-need) and PR #23.
+
+### Security headers
+
+Every API answer, including errors, 404s, CORS preflights and the SSE stream, carries `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`, and no `X-Powered-By`. They are set in `apps/api/src/http-app.ts`, the file both the server and the test suite build the app from (PR #63, after the OWASP ZAP scan on staging, D6). No package is used. Browsers ignore HSTS on plain HTTP, so local development on `http://localhost` is not affected.
 
 ### Errors
 
@@ -137,7 +142,7 @@ Every code, with the case it stands for, is in `ApiErrorCode` and `FieldErrorCod
 
 ## Branches and pull requests
 
-- `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. (GitHub enforces branch protection on a private repository only with GitHub Pro, so for now the rule is kept by the team and checked in review.)
+- `main` holds what is delivered. Changes arrive only through a pull request with a green CI and one approving review; nobody pushes to `main` directly. Since 2026-11-26 GitHub enforces this on `main` (branch protection, available through GitHub Pro for Education): a pull request with one approval, which a later commit dismisses, and the CI jobs `test`, `secret-scan`, `static-analysis` and `docker-build` green; no force push. Who approves and who merges is still kept by the team (CLAUDE.md section 3).
 - Work happens on short-lived branches named `feat/<topic>`, `fix/<topic>`, `test/<topic>` or `docs/<topic>`, created from `main`.
 - A pull request describes what changed, which tests turned green, every new package, and links the review issue it fixes (`#15`).
 - After the merge the branch is deleted.
@@ -153,6 +158,7 @@ Semantic versioning, one version for the whole repository (the `version` field o
 | Tag | Milestone |
 |---|---|
 | `v0.3.0` | Requirements, analysis and design delivered; backend, real-time, guest and staff apps against the design, CI with tests, secret scan and Semgrep |
+| `v1.0.0` | Final code delivery: the guest and staff apps against the real API and real-time, deployed to staging and production; AI triage with Groq and the keyword fallback; security headers from the ZAP scan; unit tests for D1 |
 
 ## Deployment
 
@@ -161,29 +167,30 @@ Two environments of the same shape that share no database, bucket or secret (US-
 | | Staging | Production |
 |---|---|---|
 | Deployed by | every push to `main` (a merged pull request) | a tag `v*` on a commit of `main` |
-| Web app | Cloudflare Pages, alias `https://staging.<project>.pages.dev` | Cloudflare Pages, production branch `main` |
+| Web app | Render static site `qrest-web-staging` | Render static site `qrest-web-production` |
 | API | Render web service `qrest-api-staging` | Render web service `qrest-api-production` |
 | Database | Neon project `qrest-staging` | Neon project `qrest-production` |
 | Photos | private Tigris bucket (staging) | private Tigris bucket (production) |
 | Data | demo data from the seed, passwords from `SEED_PASSWORD` | no demo data, one admin account from secrets |
 
-The live addresses are added here when the services exist.
+Live staging: web app https://qrest-web-staging.onrender.com, API https://qrest-api-staging.onrender.com (`/health`). Live production: web app https://qrest-web-production.onrender.com, API https://qrest-api-production.onrender.com (`/health`). Both run on Render's free plan and sleep after 15 minutes without traffic; the first request then takes about a minute.
 
 **How a deployment runs** (`.github/workflows/ci.yml`, jobs `deploy-staging` and `deploy-production`). The job starts only when the tests, the secret scan, Semgrep and the image build are green (D-CICD-2). Then:
 
 1. `prisma migrate deploy` against the environment's database. Render's free plan has no pre-deploy command, so the migration runs here. A failed migration stops the job before any new code goes live, so every migration must also work with the version still running.
 2. [`ci/deploy-render.sh`](ci/deploy-render.sh) asks the Render API to deploy exactly the commit that was tested, waits until Render reports it `live`, then calls `GET /health` until it answers `ok`. If the deploy fails or `/health` does not answer `ok`, the job fails and the run is red (D-CICD-3). Render lists zero-downtime deploys only for its paid plans, so on the free plan a new version may replace the old one with a short gap, and a version that fails to start is not guaranteed to leave the old one serving; this is not yet checked on a real deployment.
-3. The web app is built with `VITE_API_URL` of the environment and published with `wrangler pages deploy`.
+3. The same script deploys the same commit to the environment's Render static site. Render builds the web app with `VITE_API_URL` from the site's own environment, and the script checks that `GET /` answers 200. A rewrite rule in the site's settings (`/*` to `/index.html`, Rewrite) serves the single-page app for links like `/g/<token>`.
 
 **Settings.** None is in the repository (B6):
 
 - The API's own settings (`DATABASE_URL`, `QR_SECRET`, `JWT_SECRET`, `S3_*` (Tigris: `S3_ENDPOINT=https://t3.storage.dev`), `GROQ_API_KEY`, `PUBLIC_GUEST_BASE_URL`, `NODE_ENV=production`) are set in each Render service's environment.
-- GitHub secrets, for the pipeline only: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`, `DATABASE_URL_STAGING`, `DATABASE_URL_PRODUCTION` (Neon's direct, not pooled, connection string), `CLOUDFLARE_API_TOKEN` (Pages only), `CLOUDFLARE_ACCOUNT_ID`.
-- GitHub repository variables, not secret: `API_URL_STAGING`, `API_URL_PRODUCTION`, `CLOUDFLARE_PAGES_PROJECT`.
+- GitHub secrets, for the pipeline only: `RENDER_API_KEY`, `RENDER_SERVICE_ID_STAGING`, `RENDER_SERVICE_ID_PRODUCTION`, `DATABASE_URL_STAGING`, `DATABASE_URL_PRODUCTION` (Neon's direct, not pooled, connection string), `RENDER_SERVICE_ID_WEB_STAGING`, `RENDER_SERVICE_ID_WEB_PRODUCTION`.
+- GitHub repository variables, not secret: `API_URL_STAGING`, `API_URL_PRODUCTION`, `WEB_URL_STAGING`, `WEB_URL_PRODUCTION`.
+- The web app's only setting, `VITE_API_URL` (not secret), is set in each static site's environment, together with `NODE_VERSION`.
 
-The environment is in the secret's name because GitHub Environments need GitHub Pro on a private repository.
+The environment is in the secret's name because GitHub Environments needed GitHub Pro on a private repository when the pipeline was built; the account has it since 2026-11-26, and the secrets stay as they are until the submission.
 
-**Free plan limits** (D-CICD-6). A Render free service sleeps after 15 minutes without traffic and needs about a minute to wake. Before a demo, a k6 run or a ZAP scan, call `/health` until it answers. Both services share 750 free instance hours a month, so nothing keeps them awake on a timer.
+**Free plan limits** (D-CICD-6). A Render free web service (the API) sleeps after 15 minutes without traffic and needs about a minute to wake; a static site (the web app) does not sleep. Before a demo, a k6 run or a ZAP scan, call `/health` until it answers. The two API services share 750 free instance hours a month, so nothing keeps them awake on a timer.
 
 ## Run it
 

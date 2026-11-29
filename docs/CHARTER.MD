@@ -6,7 +6,7 @@ QRest is a web application for hotel service requests. A guest scans the QR code
 ## 2. Stakeholders & Roles
 * **Product Owner:**(Nisanur Kaptan)
 * **Software Engineering Team:**
-    *(Güney Tepeli) : Project Manager & DevOps Engineer — GitHub Projects board, sprint and task tracking, CI/CD pipelines, Docker and cloud infrastructure (Render, Cloudflare)
+    *(Güney Tepeli) : Project Manager & DevOps Engineer — GitHub Projects board, sprint and task tracking, CI/CD pipelines, Docker and cloud infrastructure (Render, Neon, Tigris)
     *  (Nisanur Kaptan) : Backend Developer (Core & Real-Time API) & Team Contact — NestJS architecture, REST APIs, Socket.IO and SSE real-time layer, JWT and HMAC security layer, communication with the instructor and TAs
     *(Nehir Artut) : Frontend Developer 1 (Guest App) — QR guest interface (`/g/:qrToken`), mobile UX, internationalization (i18n)
     *(Azra Bilgili) : Frontend Developer 2 (Staff & Admin Dashboard) — live staff request queue (`/staff`), sound and vibration alerts, admin analytics dashboard (`/admin`)
@@ -59,6 +59,7 @@ Hospitality. Possible customers are small and medium-sized hotels where guest re
 * Upstash Redis (pub/sub, only if multiple instances are needed)
 * Tigris, S3-compatible object storage (issue photo storage)
     *Change on 2026-11-23 (decision of Güney Tepeli): photos are stored on Tigris instead of Cloudflare R2, because R2 needs a subscription with a payment method and Tigris's free allowance does not.*
+    *Change on 2026-11-25 (decision of Güney Tepeli): the web app is served by Render static sites instead of Cloudflare Pages, because `*.pages.dev` did not open on some home and mobile networks in Turkey, while Render's domain did (Design Report, decision 11).*
 * Render (backend hosting, free web service), Docker and docker-compose (local development)
     *Change on 2026-11-23 (decision of Güney Tepeli): the backend runs on Render instead of Fly.io, because new Fly.io accounts have no free tier and this charter requires always-free services.*
 * pnpm workspace monorepo (apps/api, apps/web, packages/shared)
@@ -70,7 +71,7 @@ Hospitality. Possible customers are small and medium-sized hotels where guest re
 * Tailwind CSS
 * TanStack Query
 * Socket.IO client and EventSource (SSE)
-* Cloudflare Pages (static hosting)
+* Render static sites (static hosting; Cloudflare Pages until 2026-11-25)
 * Vitest + React Testing Library (component tests), Playwright (end-to-end tests)
 
 ### AI Stack

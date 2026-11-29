@@ -7,9 +7,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RequestPriority, RequestStatus } from '@qrest/shared';
 import { api } from '../api';
-import { ApiError } from '../errors';
+import { ApiError, errorKey } from '../errors';
 import { useI18n } from '../i18n';
 import { queueKey } from '../live';
+import { useMessageText, type Message, type Notice } from '../notice';
 import type { Category, Department, StaffRequest } from '../types';
 import { Alert, Button, Field, Loading, PriorityBadge, Select, StatusBadge, Tag, useErrorText } from '../ui';
 
@@ -77,20 +78,18 @@ export type Action = 'claim' | 'release' | 'start' | 'complete' | 'cancel';
  */
 export function useRequestActions() {
   const queryClient = useQueryClient();
-  const { t } = useI18n();
-  const errorText = useErrorText();
-  const [notice, setNotice] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const mutation = useMutation({
-    mutationFn: async (input: { run: () => Promise<StaffRequest>; done: string }) => {
+    mutationFn: async (input: { run: () => Promise<StaffRequest>; done: Message }) => {
       const result = await input.run();
       return { result, done: input.done };
     },
-    onSuccess: ({ done }) => setNotice({ tone: 'success', text: done }),
+    onSuccess: ({ done }) => setNotice({ tone: 'success', ...done }),
     onError: (error) =>
       setNotice({
         tone: 'error',
-        text: error instanceof ApiError && error.status === 409 ? t('queue.conflict') : errorText(error),
+        key: error instanceof ApiError && error.status === 409 ? 'queue.conflict' : errorKey(error),
       }),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queueKey });
@@ -101,15 +100,16 @@ export function useRequestActions() {
   return {
     notice,
     clearNotice: () => setNotice(null),
-    pendingId: mutation.isPending ? mutation.variables?.done : undefined,
+    pendingId: mutation.isPending ? mutation.variables?.done.key : undefined,
     isPending: mutation.isPending,
-    run: (run: () => Promise<StaffRequest>, done: string) => mutation.mutate({ run, done }),
+    run: (run: () => Promise<StaffRequest>, done: Message) => mutation.mutate({ run, done }),
   };
 }
 
 /** Polite live region for the outcome of the last action. */
-export function ActionNotice({ notice, onClose }: { notice: { tone: 'error' | 'success'; text: string } | null; onClose: () => void }) {
+export function ActionNotice({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
   const { t } = useI18n();
+  const messageText = useMessageText();
   const box = useRef<HTMLDivElement>(null);
   // The button that was pressed may be gone (the request moved or left the list):
   // then the keyboard user continues from the outcome, not from the top of the page.
@@ -120,7 +120,7 @@ export function ActionNotice({ notice, onClose }: { notice: { tone: 'error' | 's
   return (
     <div ref={box} tabIndex={-1} className="mb-4 flex items-start gap-3">
       <div className="flex-1">
-        <Alert tone={notice.tone}>{notice.text}</Alert>
+        <Alert tone={notice.tone}>{messageText(notice)}</Alert>
       </div>
       <Button onClick={onClose}>{t('common.close')}</Button>
     </div>

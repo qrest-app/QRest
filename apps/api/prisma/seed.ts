@@ -1,6 +1,6 @@
 import { PrismaClient, UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { seedBulkRequests } from './seed-requests';
+import { seedBulkRequests, type BulkCategory } from './seed-requests';
 
 /*
  * Seed of QRest (WBS 5.2, owner Zeynep).
@@ -43,10 +43,23 @@ const DEMO_ACCOUNTS: { username: string; fixedPassword: string; role: UserRole; 
   { username: 'techA', fixedPassword: 'pw-techA', role: UserRole.STAFF, department: 'technical' },
 ];
 
-const DEMO_CATEGORIES: { nameTR: string; nameEN: string; slaTargetMinutes: number; department: DepartmentName }[] = [
-  { nameTR: 'Kat Hizmetleri', nameEN: 'housekeeping', slaTargetMinutes: 30, department: 'housekeeping' },
-  { nameTR: 'Teknik Servis', nameEN: 'technical', slaTargetMinutes: 30, department: 'technical' },
-  { nameTR: 'Oda Servisi', nameEN: 'roomService', slaTargetMinutes: 45, department: 'roomService' },
+/**
+ * Demo categories. nameEN is the English name a guest and the staff read
+ * (US-I18N-02 2.2), not a code key. `legacyNameEN` is the key the seed wrote
+ * before (housekeeping, technical, roomService; Nehir's finding, REPORT 9.3): a
+ * database seeded with it gets its category renamed in place, keeping its id and
+ * its requests, instead of a second category (nameEN is unique ignoring case).
+ */
+const DEMO_CATEGORIES: {
+  nameTR: string;
+  nameEN: string;
+  legacyNameEN: string;
+  slaTargetMinutes: number;
+  department: DepartmentName;
+}[] = [
+  { nameTR: 'Kat Hizmetleri', nameEN: 'Housekeeping', legacyNameEN: 'housekeeping', slaTargetMinutes: 30, department: 'housekeeping' },
+  { nameTR: 'Teknik Servis', nameEN: 'Technical', legacyNameEN: 'technical', slaTargetMinutes: 30, department: 'technical' },
+  { nameTR: 'Oda Servisi', nameEN: 'Room service', legacyNameEN: 'roomService', slaTargetMinutes: 45, department: 'roomService' },
 ];
 
 const DEMO_ROOMS = ['101', '102'];
@@ -157,14 +170,23 @@ async function seedDemo(
     `${DEMO_ACCOUNTS.length} demo accounts ready (passwords: ${seedPassword ? 'SEED_PASSWORD' : 'fixed local/CI values'})`,
   );
 
-  for (const { department, ...category } of DEMO_CATEGORIES) {
+  const categories: BulkCategory[] = [];
+  for (const { department, legacyNameEN, ...category } of DEMO_CATEGORIES) {
     const data = { ...category, departmentId: departmentIds[department], isActive: true };
-    const existing = await prisma.category.findFirst({ where: { nameEN: category.nameEN } });
-    if (existing) {
-      await prisma.category.update({ where: { id: existing.id }, data });
-    } else {
-      await prisma.category.create({ data });
-    }
+    // The English name or the old key, ignoring case, as the admin service compares nameEN.
+    const existing = await prisma.category.findFirst({
+      where: {
+        OR: [
+          { nameEN: { equals: category.nameEN, mode: 'insensitive' } },
+          { nameEN: { equals: legacyNameEN, mode: 'insensitive' } },
+        ],
+      },
+      orderBy: { id: 'asc' },
+    });
+    const saved = existing
+      ? await prisma.category.update({ where: { id: existing.id }, data })
+      : await prisma.category.create({ data });
+    categories.push({ id: saved.id, slaTargetMinutes: saved.slaTargetMinutes, department });
   }
   console.log(`${DEMO_CATEGORIES.length} categories ready`);
 
@@ -178,19 +200,15 @@ async function seedDemo(
   console.log(`${DEMO_ROOMS.length} rooms ready`);
 
   if (bulkRequests > 0) {
-    const [rooms, categories, staff] = await Promise.all([
+    const [rooms, staff] = await Promise.all([
       prisma.room.findMany({ where: { roomNumber: { in: DEMO_ROOMS } }, select: { id: true } }),
-      prisma.category.findMany({
-        where: { nameEN: { in: DEMO_CATEGORIES.map((c) => c.nameEN) } },
-        select: { id: true, nameEN: true, slaTargetMinutes: true },
-      }),
       prisma.user.findMany({ where: { username: { in: Object.values(BULK_STAFF).flat() } }, select: { id: true, username: true } }),
     ]);
     const idOf = (username: string) => staff.find((u) => u.username === username)!.id;
-    const staffByCategory = Object.fromEntries(
+    const staffByDepartment = Object.fromEntries(
       DEPARTMENTS.map((name) => [name, BULK_STAFF[name].map(idOf)]),
-    ) as Record<string, string[]>;
-    await seedBulkRequests(prisma, bulkRequests, { roomIds: rooms.map((r) => r.id), categories, staffByCategory });
+    ) as Record<DepartmentName, string[]>;
+    await seedBulkRequests(prisma, bulkRequests, { roomIds: rooms.map((r) => r.id), categories, staffByDepartment });
   }
 }
 

@@ -90,11 +90,20 @@ const HIGH_KEYWORDS = [
   'elektrik yok',
 ];
 
+// The active category names come from the database (Category.nameEN), which has
+// held "Technical", "Room service" and "Housekeeping" since #64, while
+// CATEGORY_ORDER and CATEGORY_KEYWORDS are keyed by the lower-case code
+// ('roomService'). Match a code to a real name by letters only
+// ('Room service' <-> 'roomService') and return the real name, so the keyword
+// fallback (US-AI-04) sets the category the request and the model path use.
+const letters = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, '');
+
 function matchCategory(text: string, categories: string[]): string | null {
   for (const cat of CATEGORY_ORDER) {
-    if (!categories.includes(cat)) continue;
+    const name = categories.find((c) => letters(c) === letters(cat));
+    if (!name) continue;
     const words = CATEGORY_KEYWORDS[cat] || [];
-    if (words.some((w) => text.includes(w))) return cat;
+    if (words.some((w) => text.includes(w))) return name;
   }
   return null;
 }
