@@ -66,7 +66,10 @@ records what is tested, with which tools, and the results per module.
 
 QRest was built test-first. The full acceptance suite — one test file per user story,
 written as Given/When/Then scenarios — was committed **before** the implementation, in
-**PR #2 (merged 2026-10-08)**, where every test failed "by design" against empty stubs.
+**PR #2 (merged 2026-10-08)**, where every test failed "by design" against empty stubs. The
+`ci/expected-failures.json` list did not exist yet in PR #2; it was created with all 150
+failing tests in `38b2826` (2026-11-16, merged in PR #16), on the skeleton, before any
+feature code.
 
 The `ci/expected-failures.json` list is the mechanism that keeps this honest: CI fails
 if a test that is **not** on the list fails, **and** if a test **on** the list now
@@ -76,7 +79,7 @@ is therefore a running record of TDD progress.
 
 | Milestone | Tests still failing by design | Evidence |
 |---|---|---|
-| PR #2 — acceptance suite before code | 150 | PR #2 (2026-10-08) |
+| List created, before any feature code (the API services were empty skeletons) | 150 | `38b2826` (2026-11-16), merged in PR #16; the tests themselves were written in PR #2 (2026-10-08) |
 | After schema, backend core, triage, fixtures, field-name fixes | 14 | PRs #8, #9, #10, #13, #14, #22 |
 | After the test fixes and the triage hook | 3 | PRs #29, #30, #34 |
 | After the deploy jobs (staging deployed by CI) | **0** | PR #39 (2026-11-24) |
@@ -121,12 +124,18 @@ The project's **unit tests** (one function in isolation, no database or network)
 
 | Test file | Unit of code | User stories | Count |
 |---|---|---|---|
-| `tests/functional/US-AI-01/03/04/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `classifyByRules`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-04 (4.1–4.2, 4.1b–4.1c), US-AI-05 | 14 |
-| `tests/unit/transitions.test.js` (PR #66) | the lifecycle transition table (`cellActors`, `TRANSITIONS`, `OPEN_STATUSES`) | US-LC-02, 03, 04, 06, 07, 08, 09 | 9 |
+| `tests/functional/US-AI-01/03/05.test.js` | the AI triage pure functions in `src/triage.js` (`suggest`, `parseModelAnswer`, `suggestAssignee`) | US-AI-01 (1.1–1.5), US-AI-03, US-AI-05 | 9 |
+| `tests/unit/transitions.test.js` (PR #66) | the lifecycle transition table (`cellActors`, `TRANSITIONS`, `OPEN_STATUSES`) | US-LC-02, 03, 04, 06, 08, 09 | 9 |
 | `tests/unit/guest-form.test.js` (PR #66) | `parseGuestForm` validation | US-FORM-01, 02, 03; US-I18N-03 | 10 |
 
+These three rows are the **28 unit tests** of §1 and §3 (9 + 9 + 10). `tests/functional/US-AI-04.test.js`
+mixes both kinds, so the traceability matrix counts its 5 tests apart, as "unit + integration":
+4.1, 4.2, 4.1b and 4.1c call `classifyByRules` directly (unit), while 4.3 creates a request
+through the API and times the guest's confirmation (integration, §9.5).
+
 The AI triage cases are detailed in [§9.5](#95-ai-triage); the `tests/unit/` files (PR #66)
-cover the 18 pure-rule cases from issue #26. Every other `US-*` file in `tests/functional/`
+cover 18 of the 66 cases of issue #26 (1.1–1.9 and 2.1–2.9) with 19 tests; the other cases of
+issue #26 are checked through the API by the acceptance tests. Every other `US-*` file in `tests/functional/`
 is an **acceptance / integration** test that drives a story end to end through the HTTP API,
 and the database rules (unique constraints, idempotency, history consistency) are integration
 tests in `tests/nonfunctional/` ([§9.2](#92-database)). The traceability matrix marks
@@ -200,8 +209,11 @@ The kinds of non-functional tests, how each is run and the results are in
   (moved there in #44); the results are in the non-functional folder.
 - **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
   (ZAP's automation framework with
-  [`results/zap/zap-plan.yaml`](../tests/non-func-tests/results/zap/zap-plan.yaml)); each medium or high alert is fixed or accepted
-  with a reason in the non-functional folder. The authenticated **active** scan was not run
+  [`results/zap/zap-plan.yaml`](../tests/non-func-tests/results/zap/zap-plan.yaml)); each medium or high alert of the first run is fixed
+  or accepted with a reason in the non-functional folder. In the second run (2026-11-27) one
+  medium alert was still open: the Content-Security-Policy had no `form-action` directive. It
+  was added on both web sites on 2026-11-28 (Render headers), but ZAP was not run again, so
+  the alert's closing is not measured. The authenticated **active** scan was not run
   within the delivery time, so these findings are the passive baseline only; the reason and
   the before/after alert tables are in the non-functional folder.
 
@@ -240,9 +252,9 @@ The question for D5 was whether SonarQube/SonarCloud can be used on QRest, which
   analysis when the PR targets the main branch, up to **5 organization members**, and a
   GitHub binding (DevOps platform integration). (SonarSource, _subscription plans_,
   checked 2026-11-22.)
-- **QRest fits the size limit.** The repository is about **15,500 lines** of source
-  (`apps/api/src` ≈ 4.7k, `apps/web/src` ≈ 6.3k, `tests` ≈ 4.2k, `packages/shared` and
-  `src` the rest) — well under the 50k cap.
+- **QRest fits the size limit.** The repository is about **16,900 lines** of source
+  on 2026-11-29 (`apps/api/src` ≈ 4.9k, `apps/web/src` ≈ 6.7k, `tests` ≈ 5.0k, `packages/shared`
+  and `src` the rest; 15,500 when this was checked on 2026-11-22) — well under the 50k cap.
 - **The 5-member cap is not a blocker.** The Free plan allows **5 organization members**
   and the team has **6**, but only the two D5 owners (**Güney and Abed**) need to be
   SonarCloud members to run and read the analysis; the rest of the team sees the results
@@ -627,7 +639,7 @@ were checked on that branch.
 | Type check and production build | `tsc --noEmit` and `vite build` of `apps/web`; mocks are opt-in and not part of a production build (CLAUDE.md section 5) | — | Pass (2026-11-25) |
 | Closed stream against a stub API | Headless Chrome, Vite dev server and a stub whose `/stream` answers 401 or 500 | US-RT-05 5.2 | Pass (2026-11-25): 401 then `resolve` 401 shows the invalid-room screen; 500 shows "Live updates stopped" with a retry button |
 | Manual run against the real API (local) | The ten steps below, in Chrome, local API on PostgreSQL 16 with the demo seed | B1, US-QR-01, US-QR-02, US-FORM-01, US-FORM-03, US-FORM-04, US-LC-06, US-LC-08, US-RT-04, US-RT-05 5.2 | Pass (2026-11-25  PR #40 at `19c6c50`): 10 of 10 |
-| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.2–2.3, US-I18N-04 | **Not run before the submission (§5); known gap** |
+| End-to-end and accessibility on staging (Playwright; axe-core if approved, CLAUDE.md section 6) | Keyboard use, labels, announced status changes, contrast, language choice | US-A11Y-01, 02, 04, US-I18N-01, US-I18N-02 2.3 (2.2 is covered by the seed test of #64), US-I18N-04 | **Not run before the submission (§5); known gap** |
 
 **Manual run against the real API (2026-11-25).** The guest steps were done in the guest
 page. The staff steps (claim, start, complete as `hkA`), the room deactivation (`admin1`),
@@ -777,8 +789,9 @@ in `src/triage.js` directly, with no database or network) and its **integration 
 All of these pass. US-AI-02 **2.2** (the backend storing the suggestion on a new request)
 was fixed in Nisanur's PR #30, and **2.3** (a test bug — it matched a history record by a
 `type` field that does not exist) in the test PR #34; both are merged. `ci/expected-failures.json`
-is now empty — every acceptance test was removed from it as it turned green
-(PRs #10, #29, #30, #34).
+is now empty — every acceptance test was removed from it as it turned green: the AI tests in
+PRs #10, #29, #30 and #34, the whole list in PRs #8, #9, #10, #13, #14, #22, #29, #30, #34 and
+#39 (§2).
 
 **Fallback and timing.** The module calls the LLM with a **3-second limit** (D-AI-3); on
 any timeout or error it falls back to the keyword rules, so the guest never waits.
@@ -829,7 +842,9 @@ hurt a guest, a hotel or the data if it broke. For each: what it shows, its resu
   with the reason it is not automated:
   - it needs a browser: accessibility and languages;
   - it needs a socket client: real-time;
-  - it needs a CI or deployment event: CI/CD.
+  - it needs a CI or deployment event: CI/CD;
+  - it needs data or a check outside the suite: US-AI-06 6.2 (a real, independently labelled
+    set of requests) and US-FORM-03 3.4 (photos not public, checked by hand on staging, §9.1).
 
   The matrix lists them; the browser ones were to be covered by a Playwright run on staging
   that was not carried out before the submission (§5, known gap).
