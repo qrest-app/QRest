@@ -2,7 +2,7 @@
 
 What kinds of non-functional tests QRest has, how each one is run, and their results. The full Software Testing Report is [`docs/testing/REPORT.md`](../../testing/REPORT.md); its sections 6 and 7 and section 9.2 give the details.
 
-Results of the automated tests are from a full local run of `main` at commit `eea2190` (2026-11-24), with the CI settings: 39 non-functional tests, **39 passed**. CI runs the same tests on every pull request against PostgreSQL 16.
+Results of the automated tests are from the CI run of `main` at commit `05d9454` (2026-11-29, GitHub Actions run 46250629031): 41 non-functional tests, **41 passed**. CI runs the same tests on every pull request against PostgreSQL 16.
 
 ## Overview
 
@@ -12,7 +12,7 @@ Results of the automated tests are from a full local run of `main` at commit `ee
 | Data integrity | Unique constraints, idempotent creation, history consistency (D4, B3) | Jest at the database and API level | `database.test.js`, `consistency.test.js` | 18 of 18 pass |
 | Reliability | No duplicate work under races; the guest is never kept waiting by the AI (US-AI-04) | Jest with parallel requests | `reliability.test.js` | 3 of 3 pass |
 | Performance at scale | The dashboard with 10,000 requests within 2 s (D-DASH-4) | Jest with the large seed | `dashboard-scale.test.js` | Pass: 140 ms median, 153 ms slowest |
-| Configuration safety | Seed passwords and production mode (B5, B6) | Jest, runs the seed as a process | `seed.test.js` | 7 of 7 pass |
+| Configuration safety | Seed passwords and production mode (B5, B6) | Jest, runs the seed as a process | `seed.test.js` | 9 of 9 pass |
 | Static security analysis | Insecure code patterns, committed secrets | Semgrep, gitleaks, SonarQube in CI | `.github/workflows/ci.yml`, [`../quality/`](../quality) | 0 Semgrep findings, 0 secrets, 0 security hotspots |
 | Load and latency | Request creation, real-time delivery and dashboard under load (D3: D-RT-1, D-DASH-4, US-AI-04) | k6 against staging | `tests/load/*.k6.js`, [`results/k6/`](results/k6) | 1,025-request burst p95 1.51 s, 0 errors; real-time p95 139 ms with 50 clients; dashboard p95 770 ms for one user, **6.1 s for ten**; model probe 24 of 24 reached the model, p95 629 ms |
 | Penetration | Common web vulnerabilities of the deployed app (D6) | OWASP ZAP 2.16.1 baseline (passive) scan against staging | [`results/zap/`](results/zap) | Before the fixes (2026-11-25): 0 high, 2 medium, 3 low — all HTTP security-header issues (four not set, `X-Powered-By` leaked). After (2026-11-27): 0 high, 1 medium, 1 low |
@@ -96,7 +96,7 @@ Run on 2026-11-25 between 02:48 and 02:56 (Turkey time) from Güney's computer, 
   - answer the pings;
   - time `request.created` against the request's `createdAt`.
 
-  Abed moves it into `tests/load/` in #44.
+  Abed moved it into [`tests/load/`](../../../tests/load/realtime-socketio.k6.js) in #44.
 - **Staging data after the run.** About 1,060 test requests were added to room 101. Güney runs the seed again before the demo.
 
 ## Penetration test (OWASP ZAP, staging)
@@ -129,7 +129,7 @@ again after them on 2026-11-27 (Zeynep), and both reports are kept, so the chang
 |---|---|---|---|---|
 | Content Security Policy (CSP) header not set | Medium | 5 | — | Fixed: the web app sends a `Content-Security-Policy` header |
 | Missing anti-clickjacking header | Medium | 4 | — | Fixed: `frame-ancestors 'none'` and `X-Frame-Options: DENY` |
-| CSP: failure to define directive with no fallback | Medium | — | 5 | **New, because the CSP now exists:** ZAP reads its content and finds no `form-action` directive, which does not fall back to `default-src`. Fix: add `form-action 'self'` to the static site's CSP (Render settings, Güney). The web app's forms are sent by script to the API, so this changes nothing for users |
+| CSP: failure to define directive with no fallback | Medium | — | 5 | **New, because the CSP now exists:** ZAP reads its content and finds no `form-action` directive, which does not fall back to `default-src`. Added on both web sites on 2026-11-28 (Render headers); ZAP was not run again, so the alert's closing is not measured. The web app's forms are sent by script to the API, so this changes nothing for users |
 | `X-Powered-By: Express` | Low | 10 | — | Fixed in #63 |
 | Strict-Transport-Security not set | Low | 11 (API 10, web app 1) | 1 (web app, `/robots.txt`) | API fixed in #63. The one left is Render's own 404 answer for `/robots.txt`, accepted as before (the site's real pages send HSTS) |
 | `X-Content-Type-Options` missing | Low | 2 | — | Fixed in #63 |
