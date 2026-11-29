@@ -55,8 +55,8 @@ records what is tested, with which tools, and the results per module.
 | Tests in the suite (29.11.2026, `main` at `a948482`, after #64, #66 and #75) | 253: **211 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 23 new tests are the 19 unit tests of #66, 2 seed tests of #64 and 2 keyword-fallback tests of #75). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
 | Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 5 both ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
-| Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
-| Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time); the fourth script in `tests/load/`, `realtime-latency.k6.js`, was a skeleton and was not run (non-functional folder). 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
+| Non-functional test files | 6 Jest files, 41 tests, all passing (13 `database`, 7 `consistency`, 9 `seed`, 1 `dashboard-scale`, 3 `reliability`, 8 `security`; CI on `main` at `05d9454`, 2026-11-29) |
+| Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time with [`tests/load/realtime-socketio.k6.js`](../../tests/load/realtime-socketio.k6.js)); results in the non-functional folder. 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
 | SonarQube | Quality gate passed; 10 open issues, none of high severity |
 | Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 
@@ -193,8 +193,8 @@ The kinds of non-functional tests, how each is run and the results are in
 - **Load (k6, staging):** request creation (US-AI-04), real-time latency (D-RT-1) and the
   dashboard (D-DASH-4) under load, on the warm staging instance. The request and dashboard
   scripts are in [`tests/load/`](../../tests/load); the real-time script that was run is
-  [`results/k6/realtime-socketio.k6.js`](../tests/non-func-tests/results/k6/realtime-socketio.k6.js)
-  (it moves to `tests/load/` with #44); the results are in the non-functional folder.
+  [`tests/load/realtime-socketio.k6.js`](../../tests/load/realtime-socketio.k6.js)
+  (moved there in #44); the results are in the non-functional folder.
 - **Penetration (OWASP ZAP baseline, staging):** a passive scan of the web app and the API
   (ZAP's automation framework with
   [`results/zap/zap-plan.yaml`](../tests/non-func-tests/results/zap/zap-plan.yaml)); each medium or high alert is fixed or accepted
@@ -466,7 +466,7 @@ reset before each test. The D1 mapping of every case to its story is in issue #4
 |---|---|---|---|---|
 | [`database.test.js`](../../tests/nonfunctional/database.test.js) (PR #22) | 13 | unique constraints, idempotent creation, password storage, no secret in any answer | US-ADMIN-01 1.2, US-ADMIN-02 2.2, US-LC-08, US-FORM-04 4.2, US-AUTH-05 5.1 and 5.2, US-QR-04 | 13 / 13 pass |
 | [`consistency.test.js`](../../tests/nonfunctional/consistency.test.js) (PR #47) | 7 | `Request` timestamp copies, status and assignee equal `RequestHistory` | US-LC-05, US-LC-07, US-LC-10, US-AI-02; components.md 5.1 | 7 / 7 pass |
-| [`seed.test.js`](../../tests/nonfunctional/seed.test.js) (PR #45) | 7 | seed modes and passwords | US-AUTH-01, US-AUTH-05, US-ADMIN-02, US-ADMIN-05, US-CICD-05 5.2 | 7 / 7 pass |
+| [`seed.test.js`](../../tests/nonfunctional/seed.test.js) (PR #45, #64) | 9 | seed modes and passwords; English category names | US-AUTH-01, US-AUTH-05, US-ADMIN-02, US-ADMIN-03, US-ADMIN-05, US-CICD-05 5.2, US-I18N-02 2.2 | 9 / 9 pass |
 | [`dashboard-scale.test.js`](../../tests/nonfunctional/dashboard-scale.test.js) (PR #46) | 1 | 10,000 seeded requests, dashboard latency | D-DASH-4, US-DASH-01 | pass |
 
 #### Constraints, idempotency and secrets (D4, B3)
@@ -547,7 +547,10 @@ with `SEED_PASSWORD` forgotten stops instead of publishing them; `SEED_PASSWORD`
 
 [`tests/nonfunctional/seed.test.js`](../../tests/nonfunctional/seed.test.js) runs the seed as a
 separate process, as `pnpm db:seed` does, for each row of the table and for each refusal,
-and logs in through the API to check which passwords work (7 tests).
+and logs in through the API to check which passwords work (7 tests, PR #45). Two more tests
+(PR #64) check that the demo categories have English names in `nameEN`, and that a database
+seeded with the old keys (`housekeeping`, `technical`, `roomService`) is renamed in place,
+keeping the category ids and their requests (9 tests in all).
 
 #### Dashboard at scale (D3, B3; D-DASH-4)
 
