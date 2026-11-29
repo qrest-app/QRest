@@ -10,17 +10,20 @@ requirements and of the code the tests cover. The full Software Testing Report i
 | [`coverage-summary.json`](coverage-summary.json) | Code coverage per file, as c8 wrote it in CI |
 | This README | The figures and how to read them |
 
-All figures come from `main` at commit `eea2190` (2026-11-24). The suite was run locally with
-the CI settings, and the coverage comes from CI run
-[45273611410](https://github.com/Guney-Tepeli/QRest/actions/runs/45273611410), artifact
-`coverage-report`.
+The code coverage figures (section 2) and `coverage-summary.json` come from the latest CI run
+on `main`, at `f7fcae0` (2026-11-29), CI run [46256544577](https://github.com/Guney-Tepeli/QRest/actions/runs/46256544577), artifact `coverage-report`.
+The requirements figures (section 1) come from the traceability matrix, reconciled with the CI
+run on `main` at `a948482` (253 tests). The first measurement was on `main` at `eea2190`
+(2026-11-24, CI run [45273611410](https://github.com/Guney-Tepeli/QRest/actions/runs/45273611410)):
+lines 91.9%, branches 77.3%, functions 85.4%.
 
 **Re-checked on 2026-11-25** on `main` at `1217c8a`, after #57, #61, #60 and #49 (CI run
 [45647847952](https://github.com/Guney-Tepeli/QRest/actions/runs/45647847952)): the same tests, all passing; lines 91.7% (4,532 of 4,940),
 branches 77.1% (494 of 641), functions 85.4% (199 of 233). The only file that changed is
 `storage/s3-storage.service.ts` (PR #61 added the HTTP status to the storage error log, a
 path that runs only against the bucket and was checked by hand on staging, REPORT section 9.1).
-The tables below keep the `eea2190` figures, which the other documents quote.
+Since then #57, #61, #63 and #75 changed API code; the tables below are the `f7fcae0` figures. Modules
+that changed from `eea2190`: root files, `requests`, `triage`, `realtime` (branches) and `storage`.
 
 ## 1. Requirements coverage
 
@@ -85,9 +88,9 @@ per file of `apps/api/src`.
 
 | Metric | Coverage |
 |---|---|
-| Lines / statements | **91.9%** (4,523 of 4,922) |
-| Branches | **77.3%** (498 of 644) |
-| Functions | **85.4%** (199 of 233) |
+| Lines / statements | **91.8%** (4,563 of 4,969) |
+| Branches | **77.6%** (503 of 648) |
+| Functions | **85.5%** (201 of 235) |
 
 | Module (`apps/api/src/...`) | Lines | Branches | Functions |
 |---|---|---|---|
@@ -95,25 +98,25 @@ per file of `apps/api/src`.
 | `prisma` | 100% | — | 0% (1 function) |
 | `auth` | 99.5% | 87.7% | 100% |
 | `dashboard` | 98.9% | 85.0% | 100% |
-| `requests` | 97.1% | 80.4% | 91.8% |
+| `requests` | 97.3% | 81.5% | 91.8% |
 | `health` | 96.4% | 66.7% | 100% |
-| root files (`main.ts`, `config.ts`, ...) | 95.9% | 72.0% | 100% |
+| root files (`main.ts`, `config.ts`, ...) | 96.2% | 74.1% | 100% |
 | `admin` | 90.7% | 67.7% | 85.4% |
 | `common` | 86.6% | 46.2% | 71.4% |
-| `triage` | 85.5% | 75.3% | 76.3% |
-| `realtime` | 84.9% | 88.9% | 66.7% |
-| `storage` | 72.9% | 62.5% | 50.0% |
+| `triage` | 85.7% | 75.3% | 76.9% |
+| `realtime` | 84.9% | 83.3% | 66.7% |
+| `storage` | 71.2% | 62.5% | 50.0% |
 
 SonarQube reads the same report and shows 89.9% (`../quality/`). It counts lines and
 conditions together, so the two numbers differ slightly.
 
 **How to read it.**
-- **Lines (92%) are higher than branches (77%).** The tests drive every route through its main paths. The branches they miss are mostly rare error paths:
+- **Lines (92%) are higher than branches (78%).** The tests drive every route through its main paths. The branches they miss are mostly rare error paths:
   - a database or storage failure in the middle of a request;
   - malformed settings at start-up;
   - some validation branches of the category update in `admin`.
 - **The lowest modules have known reasons.**
-  - `storage` (73%): the tests store photos on the local disk, so the S3 (Tigris) client runs only in the deployment.
+  - `storage` (71%): the tests store photos on the local disk, so the S3 (Tigris) client runs only in the deployment.
   - `realtime` (85%) and `triage` (86%): the socket gateway has no automated client, and the Groq client is not called without a key. The tests use the keyword rules, so the model path is covered by unit tests of the parsing only.
   - The S3 path was checked by hand on staging on 2026-11-25, after the fixes in PR #61 and in the storage key settings: upload 201, read back 200 by the guest and by staff (REPORT section 9.1). Playwright covers the remaining paths end to end.
 - **The web app (`apps/web`) is not in the figure.** It has no unit-test runner; adding one needs Güney's approval (CLAUDE.md section 6). Its behaviour is checked by:

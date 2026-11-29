@@ -6,15 +6,17 @@
 | Project | QRest |
 | Team | Güney Tepeli, Nisanur Kaptan, Nehir Artut, Azra Bilgili, Zeynep Nil Aksoylu, Abed Bikbachi |
 | Repository | https://github.com/Guney-Tepeli/QRest |
-| Branch | `test_work` |
-| Date | 25.11.2026 |
+| Branch | `main` |
+| Date | 29.11.2026 |
 
 This report gathers the software testing artifacts of QRest (Issue #15, items D1–D8).
 It does not repeat the tests; each section summarises one kind of testing and links
 to the files in the repository. It is the shared deliverable for D7: the sections
 in [§9 Results by module](#9-results-by-module) are written by each module's owner.
 
-> **Status (25.11.2026): submitted for review.** The test artifacts the course asks for are in
+> **Status (29.11.2026): approved.** Reviewed in PR #62 (approved on 29.11.2026) and merged into
+> `main`; the figures were brought up to date afterwards (#44, #84, #85 and the last update of
+> the coverage figures and this header). The test artifacts the course asks for are in
 > [`docs/tests/`](../tests): the traceability matrix with requirements and code coverage
 > ([`coverage/`](../tests/coverage)), the non-functional tests and their results
 > ([`non-func-tests/`](../tests/non-func-tests)), and the SonarQube results with the mitigation of
@@ -54,7 +56,7 @@ records what is tested, with which tools, and the results per module.
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
 | Tests in the suite (29.11.2026, `main` at `a948482`, after #64, #66 and #75) | 253: **211 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 23 new tests are the 19 unit tests of #66, 2 seed tests of #64 and 2 keyword-fallback tests of #75). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
 | Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 5 both ([matrix](../tests/coverage/traceability-matrix.md)) |
-| Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
+| Code coverage of the API (c8) | 91.8% lines, 77.6% branches, 85.5% functions (CI on `main` at `f7fcae0`, 2026-11-29) |
 | Non-functional test files | 6 Jest files, 41 tests, all passing (13 `database`, 7 `consistency`, 9 `seed`, 1 `dashboard-scale`, 3 `reliability`, 8 `security`; CI on `main` at `05d9454`, 2026-11-29) |
 | Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time with [`tests/load/realtime-socketio.k6.js`](../../tests/load/realtime-socketio.k6.js)); results in the non-functional folder. 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
 | SonarQube | Quality gate passed; 7 open issues on `main` at `05d9454` (2026-11-29), none of high severity (10 on 2026-11-24) |
@@ -95,7 +97,7 @@ last three were the deploy jobs (US-CICD-02, PR #39).
 | ID | Test type | Tooling | Status | Section |
 |---|---|---|---|---|
 | D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 117 of 154 scenarios covered (28 unit tests), the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
-| D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.9% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
+| D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.8% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
 | D3 | Performance tests | Jest at scale (CI); k6 against staging | Done in CI; k6 on staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6), [non-functional](../tests/non-func-tests) |
 | D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass | [§7](#7-security-and-database-tests-d4) |
 | D5 | Static analysis | SonarQube CE, Semgrep, gitleaks in CI | Done: gate passed | [§8](#8-static-analysis-d5), [quality](../tests/quality) |
@@ -156,17 +158,18 @@ coverage** of the backend. A first attempt used Jest's built-in V8 coverage, but
 instrumented the `src/` bridges (≈ 119 lines), not the dynamically required `apps/api`
 build — hence c8.
 
-Figures of the run on `main` at `eea2190` (2026-11-24, CI run 45273611410). Re-checked on
-`main` at `1217c8a` (2026-11-25, CI run 45647847952): 91.7% lines, 77.1% branches, 85.4%
-functions; only `s3-storage.service.ts` changed, with the storage error log of PR #61
-([coverage README](../tests/coverage/README.md)).
+Figures of the latest run, on `main` at `f7fcae0` (2026-11-29, CI run [46256544577](https://github.com/Guney-Tepeli/QRest/actions/runs/46256544577)), after #75
+and the other merges since the first measurement. The first run, on `main` at `eea2190`
+(2026-11-24), gave 91.9% lines, 77.3% branches and 85.4% functions; the small changes since
+then come from the API code added by #57, #61, #63 and #75 and are listed per module in the
+[coverage README](../tests/coverage/README.md).
 
 | Metric | Coverage |
 |---|---|
-| Statements | 91.89% (4523 / 4922) |
-| Branches | 77.32% (498 / 644) |
-| Functions | 85.40% (199 / 233) |
-| Lines | 91.89% (4523 / 4922) |
+| Statements | 91.82% (4563 / 4969) |
+| Branches | 77.62% (503 / 648) |
+| Functions | 85.53% (201 / 235) |
+| Lines | 91.82% (4563 / 4969) |
 
 The per-module table and how to read it are in [`docs/tests/coverage/`](../tests/coverage);
 the per-file figures are in [`coverage-summary.json`](../tests/coverage/coverage-summary.json).
@@ -277,7 +280,7 @@ because the web app has no unit-test runner.
 **Results (run on `main` at `eea2190`, 2026-11-24).** Quality gate passed; 8,824 lines
 analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots; 10 open issues, all
 major/medium or lower, none of high severity. (The 89.9% is SonarQube's coverage over its
-full analysed scope, imported from the same c8 `lcov`; the 91.9% in §5 is c8's own line
+full analysed scope, imported from the same c8 `lcov`; the 91.8% in §5 is c8's own line
 coverage of the API and the bridges — the two tools count over slightly different file
 sets, hence the ~2-point gap.) On `main` at `1217c8a` (2026-11-25, after #60) the quality gate passes
 with 9 open issues: the dashboard `aria-hidden` issue is fixed. The first three issues (the
@@ -372,15 +375,15 @@ this gap is in #26 (11.2).
 | `qr-access`, `prisma` | 100% | 88.2% / – | |
 | `auth` | 99.5% | 87.7% | |
 | `dashboard` | 98.9% | 85.0% | |
-| `requests` | 97.1% | 80.4% | |
+| `requests` | 97.3% | 81.5% | |
 | `health` | 96.4% | 66.7% | |
-| root files (`main.ts`, `config.ts`, ...) | 95.9% | 72.0% | |
+| root files (`main.ts`, `config.ts`, ...) | 96.2% | 74.1% | |
 | `admin` | 90.7% | 67.7% | `categories.service.ts` 79%: some error branches of the category update |
 | `common` | 86.6% | 46.2% | `not-implemented.ts` 0%: every route is built, so nothing calls it any more |
-| `triage` | 85.5% | 75.3% | The Groq client is not called without a key; §9.5 |
-| `realtime` | 84.9% | 88.9% | `realtime.gateway.ts` 69%: no Jest test opens a socket (see below) |
-| `storage` | 72.9% | 62.5% | `s3-storage.service.ts` 45%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment, where it is checked by hand (next paragraph) |
-| All of `apps/api` and `src/` | 91.9% | 77.3% | |
+| `triage` | 85.7% | 75.3% | The Groq client is not called without a key; §9.5 |
+| `realtime` | 84.9% | 83.3% | `realtime.gateway.ts` 69%: no Jest test opens a socket (see below) |
+| `storage` | 71.2% | 62.5% | `s3-storage.service.ts` 46%: the tests store photos on the local disk; the bucket (Tigris) is used only in the deployment, where it is checked by hand (next paragraph) |
+| All of `apps/api` and `src/` | 91.8% | 77.6% | |
 
 **Photo upload on staging (US-FORM-03, D-FORM-2; B1, B4).** The S3 path runs only in the
 deployment, so it was checked by hand on staging. Until 2026-11-25 afternoon every guest
@@ -831,7 +834,7 @@ hurt a guest, a hotel or the data if it broke. For each: what it shows, its resu
   The matrix lists them; the browser ones were to be covered by a Playwright run on staging
   that was not carried out before the submission (§5, known gap).
 - **Coverage tells where the tests did not go.** 92% of the API's lines run under the tests.
-  The lower figures, `storage` (73%) and the branch figure (77%), point to code that runs only
+  The lower figures, `storage` (71%) and the branch figure (78%), point to code that runs only
   in the deployment (the S3 client) or only on rare errors. That is where a bug would most
   likely hide, and why the staging checks matter
   ([coverage](../tests/coverage/README.md)).
