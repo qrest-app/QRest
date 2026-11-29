@@ -54,7 +54,7 @@ records what is tested, with which tools, and the results per module.
 | | |
 |---|---|
 | User-story test files (one per story) | 62 (53 backend in `tests/functional/`, 9 frontend in `tests/frontend/`) |
-| Tests in the suite (29.11.2026, `main` at `a948482`, after #64, #66 and #75) | 253: **211 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 23 new tests are the 19 unit tests of #66, 2 seed tests of #64 and 2 keyword-fallback tests of #75). The 42 `test.todo` entries leave 37 scenarios uncovered; US-I18N-02 2.2 and US-I18N-03 3.1 are now covered by the seed test (#64) and a unit test (#66): two are extra checks of scenarios that already pass (US-ADMIN-04 4.1b and 4.2b decode the PNG and parse the PDF), and US-AUTH-05 5.1 is covered by the database test of the hash |
+| Tests in the suite (29.11.2026, `main` at `a948482`, after #64, #66 and #75) | 253: **211 passed, 0 failed**, 42 `test.todo` (25.11.2026, `eea2190`: 230, 188 passed; the 23 new tests are the 19 unit tests of #66, 2 seed tests of #64 and 2 keyword-fallback tests of #75). The 42 `test.todo` entries leave 37 scenarios uncovered. The other 5 belong to scenarios covered elsewhere: US-ADMIN-04 4.1b and 4.2b (extra checks of passing scenarios: they decode the PNG and parse the PDF), US-AUTH-05 5.1 (the database test of the hash), US-I18N-02 2.2 (the seed test, #64) and US-I18N-03 3.1 (a unit test, #66) |
 | Acceptance scenarios covered by a passing test | 117 of 154 (76.0%); 0 failing, 0 without a test; 28 automated tests are unit tests, 178 integration, 5 both ([matrix](../tests/coverage/traceability-matrix.md)) |
 | Code coverage of the API (c8) | 91.8% lines, 77.6% branches, 85.5% functions (CI on `main` at `f7fcae0`, 2026-11-29) |
 | Non-functional test files | 6 Jest files, 41 tests, all passing (13 `database`, 7 `consistency`, 9 `seed`, 1 `dashboard-scale`, 3 `reliability`, 8 `security`; CI on `main` at `05d9454`, 2026-11-29) |
@@ -102,7 +102,7 @@ last three were the deploy jobs (US-CICD-02, PR #39).
 | D1 | Unit and acceptance tests tied to user stories | Jest; traceability matrix | Done: 117 of 154 scenarios covered (28 unit tests), the rest `test.todo` with reasons | [§4](#4-unit-tests-tied-to-user-stories-d1), [matrix](../tests/coverage/traceability-matrix.md) |
 | D2 | Code coverage | c8 in CI, `coverage-report` artifact | Done: 91.8% lines | [§5](#5-code-coverage-d2), [coverage](../tests/coverage) |
 | D3 | Performance tests | Jest at scale (CI); k6 against staging | Done in CI; k6 on staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6), [non-functional](../tests/non-func-tests) |
-| D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass | [§7](#7-security-and-database-tests-d4) |
+| D4 | Security and database tests | Jest, Semgrep, gitleaks | Done: 28 tests pass (13 `database`, 7 `consistency`, 8 `security`; of the 41 non-functional tests) | [§7](#7-security-and-database-tests-d4) |
 | D5 | Static analysis | SonarQube CE, Semgrep, gitleaks in CI | Done: gate passed | [§8](#8-static-analysis-d5), [quality](../tests/quality) |
 | D6 | Penetration tests | OWASP ZAP against staging | On staging | [§6](#6-performance-tests-d3-and-penetration-tests-d6) |
 | D8 | TDD evidence | expected-failures history | Done: 150 to 0 | [§2](#2-test-strategy-and-tdd-evidence-d8) |
@@ -377,8 +377,8 @@ One green test was too weak. **US-LC-01 1.2** passed even before PR #30, because
 checked only that the suggestion fields exist, not their values. The case that closes
 this gap is in #26 (11.2).
 
-**Coverage of the API code.** c8 in the CI `coverage` job on the same commit (method in
-§5; run 45273611410, artifact `coverage-report`, also in
+**Coverage of the API code.** c8 in the CI `coverage` job on `main` at `f7fcae0`
+(2026-11-29; method in §5; run 46256544577, artifact `coverage-report`, also in
 `docs/tests/coverage/coverage-summary.json`), lines and branches per module of
 `apps/api/src`:
 
@@ -682,10 +682,10 @@ None of these was an API defect: in each case the API matched `components.md` an
 did not. The mock answers like the API, so the page runs the same code with and without it.
 
 **Known limits and findings.**
-- The English category names are the seed keys (`housekeeping`, `roomService`,
-  `technical`): the seed sets `nameEN` to them and the page shows `name` as the API sends it
-  (US-I18N-02 2.2). Raised with Güney and Zeynep; the seed and its fixtures are not in this
-  module.
+- The English category names were the seed keys (`housekeeping`, `roomService`,
+  `technical`), and the page shows `name` as the API sends it (US-I18N-02 2.2). Raised with
+  Güney and Zeynep; **fixed in #64** (Zeynep): the seed now writes `Housekeeping`,
+  `Room service` and `Technical` and renames the old keys in place (§9.2).
 - The local API has no Groq key, so in the local run the water-leak request got NORMAL
   priority from the keyword rules (§9.5). On staging the key works since the key fix of
   2026-11-25: the model probe reached the model in 24 of 24 requests, p95 629 ms
@@ -815,7 +815,7 @@ key the module uses the rules alone, so the tests need no key.
 
 The suite has 253 tests. The ones below matter most, because each guards a rule that would
 hurt a guest, a hotel or the data if it broke. For each: what it shows, its result on
-`main` (25.11.2026), and how to read it.
+`main` (29.11.2026, CI at `f7fcae0`), and how to read it.
 
 | Test | What it shows | Result | How to read it |
 |---|---|---|---|
