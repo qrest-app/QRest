@@ -57,7 +57,7 @@ records what is tested, with which tools, and the results per module.
 | Code coverage of the API (c8) | 91.9% lines, 77.3% branches, 85.4% functions |
 | Non-functional test files | 6 Jest files, 39 tests, all passing (`security`, `reliability`, `database`, `consistency`, `seed`, `dashboard-scale`) |
 | Load scripts (k6) and penetration scan (ZAP) | 4 k6 commands with 3 scripts in 6 runs (request creation: burst and two model probes; dashboard with 1 and 10 users; real-time); the fourth script in `tests/load/`, `realtime-latency.k6.js`, was a skeleton and was not run (non-functional folder). 2 ZAP baseline runs (before and after the header fixes, `1e4953d`). All against staging |
-| SonarQube | Quality gate passed; 10 open issues, none of high severity |
+| SonarQube | Quality gate passed; 7 open issues on `main` at `05d9454` (2026-11-29), none of high severity (10 on 2026-11-24) |
 | Tests still failing by design (`ci/expected-failures.json`) | **0**, down from 150 at the start of the code phase |
 
 ## 2. Test strategy and TDD evidence (D8)
@@ -282,6 +282,16 @@ coverage of the API and the bridges — the two tools count over slightly differ
 sets, hence the ~2-point gap.) On `main` at `1217c8a` (2026-11-25, after #60) the quality gate passes
 with 9 open issues: the dashboard `aria-hidden` issue is fixed. The first three issues (the
 `Math.random` fallback and the two floating promises in the guest app) are fixed in **PR #69**.
+
+**Latest run (on `main` at `05d9454`, 2026-11-29, CI run
+[46250629031](https://github.com/Guney-Tepeli/QRest/actions/runs/46250629031)).** Quality gate
+passed; 9,074 lines analysed; coverage 89.9%; duplicated lines 0.2%; 0 security hotspots;
+**7 open issues**, none of high severity. From 10 to 7: #60 fixed one (9), #69 fixed three (6),
+and #40 brought one (7). The new one is `apps/web/src/guest/api.ts:4`, the same trailing-slash
+pattern `/\/+$/` as the accepted issues 4–7; #40 was merged after the 2026-11-24 run, so that
+run did not see it. Of the 7, six are accepted with a written reason and one (8) is most
+likely a false positive that the axe-core run was to check; that run was not done before the
+submission (§5, known gap).
 Each issue, its assessment and its mitigation (fix by the module owner, or accept with a
 reason) are in [`docs/tests/quality/`](../tests/quality); the raw artifact files are in
 [`docs/tests/quality/sonarqube/`](../tests/quality/sonarqube).
@@ -289,7 +299,7 @@ reason) are in [`docs/tests/quality/`](../tests/quality); the raw artifact files
 **On the quality gate.** The gate reports *passed*, but SonarQube's default gate checks only
 **new code** against a baseline, and the first analysis on a fresh throwaway server has no
 baseline — so "passed" means "no new-code violations were introduced", not "the whole
-codebase is clean". The nine issues above are the whole-of-code findings, and the coverage
+codebase is clean". The seven open issues above are the whole-of-code findings, and the coverage
 figure (§5) is the whole-of-code measure that matters for D2. A gate with all-code rules
 (for example a minimum 80% coverage condition) would make this explicit; it is noted as a
 possible follow-up.
@@ -808,8 +818,8 @@ hurt a guest, a hotel or the data if it broke. For each: what it shows, its resu
 - **Green means the acceptance criteria hold, not only that the code runs.** Each test is a
   Given/When/Then scenario from `docs/requirements/`, and the
   [traceability matrix](../tests/coverage/traceability-matrix.md) shows which scenario each
-  one checks. All 115 automated scenarios pass.
-- **The 39 `test.todo` scenarios are known gaps, not hidden failures.** Each is written down
+  one checks. All 117 automated scenarios pass.
+- **The 37 scenarios left as `test.todo` (42 entries) are known gaps, not hidden failures.** Each is written down
   with the reason it is not automated:
   - it needs a browser: accessibility and languages;
   - it needs a socket client: real-time;
@@ -825,8 +835,9 @@ hurt a guest, a hotel or the data if it broke. For each: what it shows, its resu
 - **Non-functional limits are taken from the design decisions.** A pass in CI means the
   rule holds without network or load. The staging runs (k6, ZAP) show the same rules on
   the deployed system ([non-functional tests](../tests/non-func-tests/README.md)).
-- **SonarQube found no high-severity issue.** Each of the ten medium or low issues is fixed
-  by its owner or accepted with a reason ([quality](../tests/quality/README.md)).
+- **SonarQube found no high-severity issue.** Of the ten medium or low issues of the first
+  run, four are fixed by their owners; the seven open today (one came with #40) are accepted
+  with a reason or wait for the axe-core check ([quality](../tests/quality/README.md)).
 
 ---
 

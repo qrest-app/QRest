@@ -1,13 +1,13 @@
 {
- "total": 10,
+ "total": 7,
  "p": 1,
  "ps": 500,
  "paging": {
   "pageIndex": 1,
   "pageSize": 500,
-  "total": 10
+  "total": 7
  },
- "effortTotal": 115,
+ "effortTotal": 110,
  "issues": [
   {
    "rule": "typescript:S8786",
@@ -29,8 +29,8 @@
     "regex",
     "performance"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -51,120 +51,33 @@
    "linkedTicketStatus": "NOT_LINKED"
   },
   {
-   "rule": "typescript:S9383",
+   "rule": "typescript:S8786",
    "severity": "MAJOR",
-   "component": "qrest:apps/web/src/guest/GuestApp.tsx",
-   "line": 144,
+   "component": "qrest:apps/web/src/guest/api.ts",
+   "line": 4,
    "textRange": {
-    "startLine": 144,
-    "endLine": 152,
-    "startOffset": 4,
-    "endOffset": 57
+    "startLine": 4,
+    "endLine": 4,
+    "startOffset": 61,
+    "endOffset": 67
    },
    "flows": [],
    "status": "OPEN",
-   "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
-   "effort": "5min",
-   "debt": "5min",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
    "tags": [
-    "async",
-    "es2017",
-    "type-dependent",
-    "promise"
+    "regex",
+    "performance"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
-   "type": "BUG",
-   "scope": "MAIN",
-   "quickFixAvailable": true,
-   "messageFormattings": [],
-   "codeVariants": [],
-   "cleanCodeAttribute": "LOGICAL",
-   "cleanCodeAttributeCategory": "INTENTIONAL",
-   "impacts": [
-    {
-     "softwareQuality": "RELIABILITY",
-     "severity": "MEDIUM"
-    }
-   ],
-   "issueStatus": "OPEN",
-   "prioritizedRule": false,
-   "fromSonarQubeUpdate": false,
-   "internalTags": [],
-   "linkedTicketStatus": "NOT_LINKED"
-  },
-  {
-   "rule": "typescript:S2245",
-   "severity": "MAJOR",
-   "component": "qrest:apps/web/src/guest/GuestApp.tsx",
-   "line": 184,
-   "textRange": {
-    "startLine": 184,
-    "endLine": 184,
-    "startOffset": 136,
-    "endOffset": 149
-   },
-   "flows": [],
-   "status": "OPEN",
-   "message": "Make sure that using this pseudorandom number generator is safe here.",
-   "effort": "10min",
-   "debt": "10min",
-   "tags": [
-    "cwe",
-    "cryptography",
-    "former-hotspot"
-   ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
-   "type": "VULNERABILITY",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
    "messageFormattings": [],
    "codeVariants": [],
-   "cleanCodeAttribute": "TRUSTWORTHY",
-   "cleanCodeAttributeCategory": "RESPONSIBLE",
-   "impacts": [
-    {
-     "softwareQuality": "SECURITY",
-     "severity": "MEDIUM"
-    }
-   ],
-   "issueStatus": "OPEN",
-   "prioritizedRule": false,
-   "fromSonarQubeUpdate": false,
-   "internalTags": [],
-   "linkedTicketStatus": "NOT_LINKED"
-  },
-  {
-   "rule": "typescript:S9383",
-   "severity": "MAJOR",
-   "component": "qrest:apps/web/src/guest/routes.tsx",
-   "line": 27,
-   "textRange": {
-    "startLine": 27,
-    "endLine": 27,
-    "startOffset": 8,
-    "endOffset": 83
-   },
-   "flows": [],
-   "status": "OPEN",
-   "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
-   "effort": "5min",
-   "debt": "5min",
-   "tags": [
-    "async",
-    "es2017",
-    "type-dependent",
-    "promise"
-   ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
-   "type": "BUG",
-   "scope": "MAIN",
-   "quickFixAvailable": true,
-   "messageFormattings": [],
-   "codeVariants": [],
-   "cleanCodeAttribute": "LOGICAL",
+   "cleanCodeAttribute": "EFFICIENT",
    "cleanCodeAttributeCategory": "INTENTIONAL",
    "impacts": [
     {
@@ -182,10 +95,10 @@
    "rule": "typescript:S6853",
    "severity": "MAJOR",
    "component": "qrest:apps/web/src/staff/admin/QrCodesPage.tsx",
-   "line": 112,
+   "line": 115,
    "textRange": {
-    "startLine": 112,
-    "endLine": 112,
+    "startLine": 115,
+    "endLine": 115,
     "startOffset": 17,
     "endOffset": 22
    },
@@ -198,8 +111,8 @@
     "accessibility",
     "react"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -239,8 +152,8 @@
     "regex",
     "performance"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -248,47 +161,6 @@
    "codeVariants": [],
    "cleanCodeAttribute": "EFFICIENT",
    "cleanCodeAttributeCategory": "INTENTIONAL",
-   "impacts": [
-    {
-     "softwareQuality": "RELIABILITY",
-     "severity": "MEDIUM"
-    }
-   ],
-   "issueStatus": "OPEN",
-   "prioritizedRule": false,
-   "fromSonarQubeUpdate": false,
-   "internalTags": [],
-   "linkedTicketStatus": "NOT_LINKED"
-  },
-  {
-   "rule": "typescript:S6825",
-   "severity": "MAJOR",
-   "component": "qrest:apps/web/src/staff/dashboard/DashboardPage.tsx",
-   "line": 118,
-   "textRange": {
-    "startLine": 118,
-    "endLine": 118,
-    "startOffset": 16,
-    "endOffset": 56
-   },
-   "flows": [],
-   "status": "OPEN",
-   "message": "aria-hidden=\"true\" must not be set on focusable elements.",
-   "effort": "5min",
-   "debt": "5min",
-   "tags": [
-    "accessibility",
-    "react"
-   ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
-   "type": "CODE_SMELL",
-   "scope": "MAIN",
-   "quickFixAvailable": false,
-   "messageFormattings": [],
-   "codeVariants": [],
-   "cleanCodeAttribute": "CONVENTIONAL",
-   "cleanCodeAttributeCategory": "CONSISTENT",
    "impacts": [
     {
      "softwareQuality": "RELIABILITY",
@@ -321,8 +193,8 @@
     "regex",
     "performance"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -362,8 +234,8 @@
     "regex",
     "performance"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -403,8 +275,8 @@
     "accessibility",
     "react"
    ],
-   "creationDate": "2026-11-23T21:54:47+0000",
-   "updateDate": "2026-11-23T21:54:47+0000",
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
    "type": "CODE_SMELL",
    "scope": "MAIN",
    "quickFixAvailable": false,
@@ -414,12 +286,12 @@
    "cleanCodeAttributeCategory": "CONSISTENT",
    "impacts": [
     {
-     "softwareQuality": "MAINTAINABILITY",
-     "severity": "LOW"
-    },
-    {
      "softwareQuality": "RELIABILITY",
      "severity": "MEDIUM"
+    },
+    {
+     "softwareQuality": "MAINTAINABILITY",
+     "severity": "LOW"
     }
    ],
    "issueStatus": "OPEN",
@@ -431,12 +303,27 @@
  ],
  "components": [
   {
-   "key": "qrest:apps/web/src/staff/admin/QrCodesPage.tsx",
+   "key": "qrest:apps/web/src/guest/api.ts",
    "enabled": true,
    "qualifier": "FIL",
-   "name": "QrCodesPage.tsx",
-   "longName": "apps/web/src/staff/admin/QrCodesPage.tsx",
-   "path": "apps/web/src/staff/admin/QrCodesPage.tsx"
+   "name": "api.ts",
+   "longName": "apps/web/src/guest/api.ts",
+   "path": "apps/web/src/guest/api.ts"
+  },
+  {
+   "key": "qrest",
+   "enabled": true,
+   "qualifier": "TRK",
+   "name": "QRest",
+   "longName": "QRest"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/mock/server.ts",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "server.ts",
+   "longName": "apps/web/src/staff/mock/server.ts",
+   "path": "apps/web/src/staff/mock/server.ts"
   },
   {
    "key": "qrest:apps/api/src/config.ts",
@@ -455,51 +342,20 @@
    "path": "apps/web/src/staff/ui.tsx"
   },
   {
-   "key": "qrest",
-   "enabled": true,
-   "qualifier": "TRK",
-   "name": "QRest",
-   "longName": "QRest"
-  },
-  {
-   "key": "qrest:apps/web/src/guest/routes.tsx",
-   "enabled": true,
-   "qualifier": "FIL",
-   "name": "routes.tsx",
-   "longName": "apps/web/src/guest/routes.tsx",
-   "path": "apps/web/src/guest/routes.tsx"
-  },
-  {
-   "key": "qrest:apps/web/src/staff/mock/server.ts",
-   "enabled": true,
-   "qualifier": "FIL",
-   "name": "server.ts",
-   "longName": "apps/web/src/staff/mock/server.ts",
-   "path": "apps/web/src/staff/mock/server.ts"
-  },
-  {
-   "key": "qrest:apps/web/src/staff/dashboard/DashboardPage.tsx",
-   "enabled": true,
-   "qualifier": "FIL",
-   "name": "DashboardPage.tsx",
-   "longName": "apps/web/src/staff/dashboard/DashboardPage.tsx",
-   "path": "apps/web/src/staff/dashboard/DashboardPage.tsx"
-  },
-  {
-   "key": "qrest:apps/web/src/guest/GuestApp.tsx",
-   "enabled": true,
-   "qualifier": "FIL",
-   "name": "GuestApp.tsx",
-   "longName": "apps/web/src/guest/GuestApp.tsx",
-   "path": "apps/web/src/guest/GuestApp.tsx"
-  },
-  {
    "key": "qrest:apps/web/src/staff/config.ts",
    "enabled": true,
    "qualifier": "FIL",
    "name": "config.ts",
    "longName": "apps/web/src/staff/config.ts",
    "path": "apps/web/src/staff/config.ts"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/admin/QrCodesPage.tsx",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "QrCodesPage.tsx",
+   "longName": "apps/web/src/staff/admin/QrCodesPage.tsx",
+   "path": "apps/web/src/staff/admin/QrCodesPage.tsx"
   }
  ],
  "facets": []
