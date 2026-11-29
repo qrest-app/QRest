@@ -1,0 +1,49 @@
+env:
+  contexts:
+    - name: web
+      urls: ["https://qrest-web-staging.onrender.com"]
+      includePaths: ["https://qrest-web-staging.onrender.com.*"]
+    - name: api
+      urls: ["https://qrest-api-staging.onrender.com"]
+      includePaths: ["https://qrest-api-staging.onrender.com.*"]
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+  - type: requestor
+    requests:
+      - url: "https://qrest-api-staging.onrender.com/health"
+      - url: "https://qrest-api-staging.onrender.com/categories?lang=en"
+      - url: "https://qrest-api-staging.onrender.com/staff/requests"
+      - url: "https://qrest-api-staging.onrender.com/g/not-a-token/resolve"
+      - url: "https://qrest-web-staging.onrender.com/g/not-a-token"
+      - url: "https://qrest-web-staging.onrender.com/staff"
+  - type: spider
+    parameters:
+      context: web
+      maxDuration: 3
+  - type: spider
+    parameters:
+      context: api
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: reports
+      reportFile: zap-baseline-staging.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: reports
+      reportFile: zap-baseline-staging.json
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: reports
+      reportFile: zap-baseline-staging.md
