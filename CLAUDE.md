@@ -25,7 +25,9 @@ order). Do not ask the group for approval; ask Güney.
 | Azra Bilgili | Frontend (staff and admin dashboard) | 5.6 staff, manager and admin screens (`apps/web/src/staff/`) |
 | Abed Bikbachi | AI, QA and testing | 5.7 AI triage, all tests (`tests/`), 6.1 to 6.4 test runs |
 
-### Done (code phase, steps 1 to 5)
+### Done (code phase, steps 1 to 6)
+
+Every member's merged work, by area. The full list is the merged pull requests on GitHub.
 
 - Skeleton, CI (tests with the expected-failures list, gitleaks, Semgrep): Güney.
 - Code merged into `main`, versioning and tag `v0.3.0`, merged branches deleted: Güney.
@@ -41,6 +43,25 @@ order). Do not ask the group for approval; ask Güney.
 - Seed modes for staging and production, 10,000 requests for the dashboard: Zeynep (PR #45, PR #46, PR #64).
 - Security headers from the ZAP scan: Nisanur (PR #63). Unit tests for D1: Abed (PR #66).
 - AI pipeline document (E3): Güney (PR #65). P1 walkthrough: Nehir and Azra (PR #67, #71, #74, #78).
+- API fixes and documents: Nisanur, CORS (PR #23), triage stored on create (PR #30), QR PDF as
+  vectors (PR #53), dashboard filter errors (PR #55); README architecture and API (PR #24), API
+  documents on main (PR #77), dashboard diagram (PR #54).
+- Web fixes: Nehir, SonarQube findings (PR #69), photo control (PR #72); Azra, SonarQube finding
+  (PR #60), notices follow the language switch (PR #76).
+- Tests: Abed, acceptance suite written first (PR #2), test fixes (PR #29, #34), coverage in CI (PR #31);
+  Zeynep, security and database tests (PR #22, #47).
+- Software Testing Report sections: Abed (PR #28, #32, #33), Nisanur 9.1 (PR #50), Zeynep 9.2
+  (PR #49), Azra 9.4 (PR #43); the report itself is #62, approved by Yeşim and merged, its PDF on
+  learn.bilgi (Güney, 2026-11-29).
+- After #62: k6 and ZAP preparation and the report refresh, Abed (PR #44); report numbers, Zeynep
+  (PR #84); SonarQube at 05d9454 on behalf of Abed, header, coverage and the last consistency
+  fixes, Güney (PR #85 to #88).
+- Version 1.0.0 (PR #79), production on Render, Neon and Tigris, tag and release `v1.0.0`
+  (2026-11-28): Güney. C1 and C3 ticked in Issue #15 with evidence: Nisanur (2026-11-28).
+- SonarQube in CI (PR #36), issue forms (PR #52), branch protection in the README (PR #70): Güney.
+- Photo bucket name in the create-request diagram: Nehir (PR #81).
+- P1 rehearsal on staging, timed 4:37: Nehir and Azra (2026-11-28); rehearsal checklists in
+  `guest-walkthrough.md`: Nehir and Azra (PR #82).
 
 ### Rule for every task: meet all of the instructor's requirements
 
@@ -182,12 +203,17 @@ The IDs in brackets are the requirements each task must meet.
    - **Güney:** the AI pipeline document; versioning tag for the milestone. [E3, C3]
 6. **Now**, before the submission (the open steps, with who waits for whom, are in
    [docs/ai/team-messages.md](docs/ai/team-messages.md)):
-   - **Güney:** version 1.0.0 (PR #79), production and the tag `v1.0.0` by 2026-11-28; merge #62
-     after Yeşim's Approve and its PDF by 2026-11-29; clean the repository, final tag, zip on
-     learn.bilgi by 2026-11-30. [B4, C1, C3, C7, D7, G1]
-   - **Abed:** #44 after #62. [D3, D6]
-   - **Nisanur:** the Issue #15 ticks after #62 and after production. [A1 to G1, as team contact]
-   - **Everyone:** presentation parts and a rehearsal. [P1 to P5]
+   - **Güney:** done 2026-11-28: version 1.0.0 (PR #79), production, tag and release `v1.0.0`.
+     Done 2026-11-29: #62 merged after Yeşim's Approve, its PDF on learn.bilgi.
+     Open (2026-11-30): #62, #44 and #84 to #88 were merged after `v1.0.0`, so version 1.0.1 in
+     every `package.json` through a PR first (`/health` reads it), then the tag and release
+     `v1.0.1`; close the stale issues #42, #48 and #56; delete `ai-usage` after its PR is merged;
+     zip of `v1.0.1` (`git archive`) on learn.bilgi by 2026-11-30. [B4, C1, C3, C7, D7, G1]
+   - **Abed:** done, #44 merged after #62. [D3, D6]
+   - **Nisanur:** C1 and C3 ticked 2026-11-28. Open: the D and E3 ticks (the evidence is merged),
+     C7 and G1 after the zip, and E2 when Güney's E2 notes (S1) are done. [A1 to G1, as team contact]
+   - **Nehir and Azra:** done, rehearsal checklists merged (#82). [P1]
+   - **Everyone:** presentation parts in the team's slide deck and a full rehearsal. [P1 to P5]
 
 Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
 
