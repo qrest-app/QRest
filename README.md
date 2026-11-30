@@ -153,12 +153,13 @@ Every code, with the case it stands for, is in `ApiErrorCode` and `FieldErrorCod
 Semantic versioning, one version for the whole repository (the `version` field of every `package.json`). `GET /health` reports it (or `APP_VERSION` when the deployment sets it).
 
 - Each delivered milestone on `main` gets an annotated tag `vMAJOR.MINOR.PATCH` and a GitHub release.
-- Until the final submission the major version is 0: a new milestone raises MINOR, a fix after a delivery raises PATCH. The final submission is `v1.0.0`.
+- Until the final submission the major version is 0: a new milestone raises MINOR, a fix after a delivery raises PATCH. The final code is `v1.0.0`; `v1.0.1` adds the Software Testing Report and the documents merged after it and is the tag of the submitted zip.
 
 | Tag | Milestone |
 |---|---|
 | `v0.3.0` | Requirements, analysis and design delivered; backend, real-time, guest and staff apps against the design, CI with tests, secret scan and Semgrep |
 | `v1.0.0` | Final code delivery: the guest and staff apps against the real API and real-time, deployed to staging and production; AI triage with Groq and the keyword fallback; security headers from the ZAP scan; unit tests for D1 |
+| `v1.0.1` | Code submission: the Software Testing Report (`docs/testing/REPORT.md`, #62) and its last fixes (#84 to #88), k6 and OWASP ZAP preparation (#44), the rehearsal checklists (#82) and the agents' rules (`CLAUDE.md`); `apps/` and `packages/` unchanged since `v1.0.0` |
 
 ## Deployment
 
