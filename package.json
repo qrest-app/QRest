@@ -1,6 +1,6 @@
 {
   "name": "qrest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "QRest — QR-based hotel service request system. pnpm monorepo: apps/api, apps/web, packages/shared; acceptance tests in tests/.",
   "scripts": {

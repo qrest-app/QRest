@@ -1,6 +1,6 @@
 {
   "name": "@qrest/shared",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Types shared by apps/api and apps/web: enums, event names, payload shapes. No runtime rules.",
   "main": "dist/index.js",
