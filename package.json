@@ -10,7 +10,7 @@
     "test:functional": "jest --runInBand tests/functional",
     "test:nonfunctional": "jest --runInBand tests/nonfunctional",
     "test:watch": "jest --watch",
-    "load": "echo 'Run k6 scripts individually, e.g.: k6 run tests/load/realtime-latency.k6.js'"
+    "load": "echo 'Run k6 scripts individually, e.g.: k6 run tests/load/realtime-socketio.k6.js'"
   },
   "keywords": [
     "qrest",

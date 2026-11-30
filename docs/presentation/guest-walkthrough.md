@@ -78,12 +78,12 @@ The timed script and the handoffs are in the joint table in the staff section ("
 
 ### Before the demo (guest side)
 
-- [ ] The room link from Güney opens the guest app on staging, against the staging API (no mocks).
-- [ ] A changed link shows the invalid-link page (tried once).
-- [ ] Photo upload, live status, cancel and rating work on staging.
-- [ ] The guest window is in a different browser from the staff windows, language switch tried.
-- [ ] Answer on QR rotation agreed with Güney and Nisanur.
-- [ ] One full joint rehearsal with Azra, timed (target 5 minutes).
+- [x] The room link from Güney opens the guest app on staging, against the staging API (no mocks).
+- [x] A changed link shows the invalid-link page (tried once).
+- [x] Photo upload, live status, cancel and rating work on staging.
+- [x] The guest window is in a different browser from the staff windows, language switch tried.
+- [x] Answer on QR rotation agreed with Güney and Nisanur.
+- [x] One full joint rehearsal with Azra, timed (target 5 minutes): 4:37 on staging, 2026-11-28.
 
 Do not present these items as verified until the staging rehearsal has been completed.
 
@@ -174,6 +174,6 @@ paste.
 
 ### Before the demo (staff side)
 
-- [ ] `/health` opened ten minutes before; `hkA` (TR) and `admin1` (EN) signed in, in two browser windows.
-- [ ] Dashboard range set to 01.07.2026–30.09.2026.
-- [ ] One full joint rehearsal with Nehir, timed (target 5 minutes).
+- [x] `/health` opened ten minutes before; `hkA` (TR) and `admin1` (EN) signed in, in two browser windows.
+- [x] Dashboard range set to 01.07.2026–30.09.2026.
+- [x] One full joint rehearsal with Nehir, timed (target 5 minutes): 4:37 on staging, 2026-11-28.

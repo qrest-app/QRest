@@ -377,7 +377,7 @@ The performance targets are k6 scripts with thresholds. They need a running back
 
 | Script | Target | Threshold | Requirement |
 |---|---|---|---|
-| [realtime-latency.k6.js](../../tests/load/realtime-latency.k6.js) | An event reaches connected clients within 2 seconds, with 50 staff clients | 95th percentile below 2 s | D-RT-1 |
+| [realtime-socketio.k6.js](../../tests/load/realtime-socketio.k6.js) | An event reaches connected clients within 2 seconds, with 50 staff clients | 95th percentile below 2 s | D-RT-1 |
 | [dashboard.k6.js](../../tests/load/dashboard.k6.js) | The dashboard answers within 2 seconds for a period with 10,000 requests | 95th percentile below 2 s | D-DASH-4 |
 | [request-create.k6.js](../../tests/load/request-create.k6.js) | The guest gets a confirmation within 5 seconds | 95th percentile below 2 s, 99th below 5 s | US-AI-04, scenario 4.3 |
 

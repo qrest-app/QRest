@@ -1,0 +1,362 @@
+{
+ "total": 7,
+ "p": 1,
+ "ps": 500,
+ "paging": {
+  "pageIndex": 1,
+  "pageSize": 500,
+  "total": 7
+ },
+ "effortTotal": 110,
+ "issues": [
+  {
+   "rule": "typescript:S8786",
+   "severity": "MAJOR",
+   "component": "qrest:apps/api/src/config.ts",
+   "line": 104,
+   "textRange": {
+    "startLine": 104,
+    "endLine": 104,
+    "startOffset": 67,
+    "endOffset": 73
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
+   "tags": [
+    "regex",
+    "performance"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "EFFICIENT",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S8786",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/guest/api.ts",
+   "line": 4,
+   "textRange": {
+    "startLine": 4,
+    "endLine": 4,
+    "startOffset": 61,
+    "endOffset": 67
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
+   "tags": [
+    "regex",
+    "performance"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "EFFICIENT",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S6853",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/staff/admin/QrCodesPage.tsx",
+   "line": 115,
+   "textRange": {
+    "startLine": 115,
+    "endLine": 115,
+    "startOffset": 17,
+    "endOffset": 22
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "A form label must have accessible text.",
+   "effort": "5min",
+   "debt": "5min",
+   "tags": [
+    "accessibility",
+    "react"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "LOGICAL",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S8786",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/staff/config.ts",
+   "line": 10,
+   "textRange": {
+    "startLine": 10,
+    "endLine": 10,
+    "startOffset": 74,
+    "endOffset": 80
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
+   "tags": [
+    "regex",
+    "performance"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "EFFICIENT",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S8786",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/staff/mock/server.ts",
+   "line": 89,
+   "textRange": {
+    "startLine": 89,
+    "endLine": 89,
+    "startOffset": 93,
+    "endOffset": 98
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
+   "tags": [
+    "regex",
+    "performance"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "EFFICIENT",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S8786",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/staff/mock/server.ts",
+   "line": 617,
+   "textRange": {
+    "startLine": 617,
+    "endLine": 617,
+    "startOffset": 49,
+    "endOffset": 54
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+   "effort": "20min",
+   "debt": "20min",
+   "tags": [
+    "regex",
+    "performance"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "EFFICIENT",
+   "cleanCodeAttributeCategory": "INTENTIONAL",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  },
+  {
+   "rule": "typescript:S6845",
+   "severity": "MAJOR",
+   "component": "qrest:apps/web/src/staff/ui.tsx",
+   "line": 58,
+   "textRange": {
+    "startLine": 58,
+    "endLine": 58,
+    "startOffset": 52,
+    "endOffset": 64
+   },
+   "flows": [],
+   "status": "OPEN",
+   "message": "`tabIndex` should only be declared on interactive elements.",
+   "effort": "5min",
+   "debt": "5min",
+   "tags": [
+    "accessibility",
+    "react"
+   ],
+   "creationDate": "2026-11-29T10:10:56+0000",
+   "updateDate": "2026-11-29T10:10:56+0000",
+   "type": "CODE_SMELL",
+   "scope": "MAIN",
+   "quickFixAvailable": false,
+   "messageFormattings": [],
+   "codeVariants": [],
+   "cleanCodeAttribute": "CONVENTIONAL",
+   "cleanCodeAttributeCategory": "CONSISTENT",
+   "impacts": [
+    {
+     "softwareQuality": "RELIABILITY",
+     "severity": "MEDIUM"
+    },
+    {
+     "softwareQuality": "MAINTAINABILITY",
+     "severity": "LOW"
+    }
+   ],
+   "issueStatus": "OPEN",
+   "prioritizedRule": false,
+   "fromSonarQubeUpdate": false,
+   "internalTags": [],
+   "linkedTicketStatus": "NOT_LINKED"
+  }
+ ],
+ "components": [
+  {
+   "key": "qrest:apps/web/src/guest/api.ts",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "api.ts",
+   "longName": "apps/web/src/guest/api.ts",
+   "path": "apps/web/src/guest/api.ts"
+  },
+  {
+   "key": "qrest",
+   "enabled": true,
+   "qualifier": "TRK",
+   "name": "QRest",
+   "longName": "QRest"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/mock/server.ts",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "server.ts",
+   "longName": "apps/web/src/staff/mock/server.ts",
+   "path": "apps/web/src/staff/mock/server.ts"
+  },
+  {
+   "key": "qrest:apps/api/src/config.ts",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "config.ts",
+   "longName": "apps/api/src/config.ts",
+   "path": "apps/api/src/config.ts"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/ui.tsx",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "ui.tsx",
+   "longName": "apps/web/src/staff/ui.tsx",
+   "path": "apps/web/src/staff/ui.tsx"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/config.ts",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "config.ts",
+   "longName": "apps/web/src/staff/config.ts",
+   "path": "apps/web/src/staff/config.ts"
+  },
+  {
+   "key": "qrest:apps/web/src/staff/admin/QrCodesPage.tsx",
+   "enabled": true,
+   "qualifier": "FIL",
+   "name": "QrCodesPage.tsx",
+   "longName": "apps/web/src/staff/admin/QrCodesPage.tsx",
+   "path": "apps/web/src/staff/admin/QrCodesPage.tsx"
+  }
+ ],
+ "facets": []
+}
