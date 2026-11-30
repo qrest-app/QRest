@@ -51,12 +51,17 @@ Every member's merged work, by area. The full list is the merged pull requests o
 - Tests: Abed, acceptance suite written first (PR #2), test fixes (PR #29, #34), coverage in CI (PR #31);
   Zeynep, security and database tests (PR #22, #47).
 - Software Testing Report sections: Abed (PR #28, #32, #33), Nisanur 9.1 (PR #50), Zeynep 9.2
-  (PR #49), Azra 9.4 (PR #43); the report itself is #62, open.
+  (PR #49), Azra 9.4 (PR #43); the report itself is #62, approved by Yeşim and merged, its PDF on
+  learn.bilgi (Güney, 2026-11-29).
+- After #62: k6 and ZAP preparation and the report refresh, Abed (PR #44); report numbers, Zeynep
+  (PR #84); SonarQube at 05d9454 on behalf of Abed, header, coverage and the last consistency
+  fixes, Güney (PR #85 to #88).
 - Version 1.0.0 (PR #79), production on Render, Neon and Tigris, tag and release `v1.0.0`
   (2026-11-28): Güney. C1 and C3 ticked in Issue #15 with evidence: Nisanur (2026-11-28).
 - SonarQube in CI (PR #36), issue forms (PR #52), branch protection in the README (PR #70): Güney.
 - Photo bucket name in the create-request diagram: Nehir (PR #81).
-- P1 rehearsal on staging, timed 4:37: Nehir and Azra (2026-11-28).
+- P1 rehearsal on staging, timed 4:37: Nehir and Azra (2026-11-28); rehearsal checklists in
+  `guest-walkthrough.md`: Nehir and Azra (PR #82).
 
 ### Rule for every task: meet all of the instructor's requirements
 
@@ -199,16 +204,16 @@ The IDs in brackets are the requirements each task must meet.
 6. **Now**, before the submission (the open steps, with who waits for whom, are in
    [docs/ai/team-messages.md](docs/ai/team-messages.md)):
    - **Güney:** done 2026-11-28: version 1.0.0 (PR #79), production, tag and release `v1.0.0`.
-     Open: merge #62 after Yeşim's Approve and its PDF by 2026-11-29; if #62 or #44 is merged
-     after `v1.0.0`, version 1.0.1 in every `package.json` through a PR first (`/health` reads it),
-     then the tag `v1.0.1`; clean the repository; zip of the last tag on learn.bilgi by 2026-11-30.
-     [B4, C1, C3, C7, D7, G1]
-   - **Abed:** #44 after #62. [D3, D6]
-   - **Nisanur:** C1 and C3 ticked 2026-11-28. Open: the D and E3 ticks after #62, and E2 when
-     Güney's E2 notes (S1) are done. [A1 to G1, as team contact]
-   - **Nehir and Azra:** the rehearsal checklists in `guest-walkthrough.md` (Nehir's in #82, Azra's
-     lines still open). [P1]
-   - **Everyone:** presentation parts and a full rehearsal. [P1 to P5]
+     Done 2026-11-29: #62 merged after Yeşim's Approve, its PDF on learn.bilgi.
+     Open (2026-11-30): #62, #44 and #84 to #88 were merged after `v1.0.0`, so version 1.0.1 in
+     every `package.json` through a PR first (`/health` reads it), then the tag and release
+     `v1.0.1`; close the stale issues #42, #48 and #56; delete `ai-usage` after its PR is merged;
+     zip of `v1.0.1` (`git archive`) on learn.bilgi by 2026-11-30. [B4, C1, C3, C7, D7, G1]
+   - **Abed:** done, #44 merged after #62. [D3, D6]
+   - **Nisanur:** C1 and C3 ticked 2026-11-28. Open: the D and E3 ticks (the evidence is merged),
+     C7 and G1 after the zip, and E2 when Güney's E2 notes (S1) are done. [A1 to G1, as team contact]
+   - **Nehir and Azra:** done, rehearsal checklists merged (#82). [P1]
+   - **Everyone:** presentation parts in the team's slide deck and a full rehearsal. [P1 to P5]
 
 Every task, in every step, also keeps A2, B6, C2, C4, C5, C6, E4, E5, F1, F2 and F3 true.
 

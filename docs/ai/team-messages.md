@@ -16,23 +16,20 @@ contact and what to ask.
 
 ---
 
-## Final round (2026-11-27, evening; updated 2026-11-29): test document, code delivery, presentation
+## Final round (2026-11-27, evening; updated 2026-11-30): test document, code delivery, presentation
 
 This section lists only the work that is still open. Finished work is not repeated here;
 it is in the pull requests and in the git history of this file.
 
 **Deadlines.** Software Testing Report (#62) approved by Yeşim and its PDF on learn.bilgi
-by **2026-11-29**. Production and the tag `v1.0.0` by **2026-11-28** (done). Code zip of the final
-tag on learn.bilgi by **2026-11-30**. Presentation: date not announced yet (01-02.12 or 08-09.12).
+by **2026-11-29** (done). Production and the tag `v1.0.0` by **2026-11-28** (done). Code zip of the
+final tag on learn.bilgi by **2026-11-30**. Presentation: date not announced yet (01-02.12 or 08-09.12).
 
 **Rules for every task in this round.**
 - `main` is protected since 2026-11-26: a pull request needs **one Approve** from someone
   else and green CI (`test`, `secret-scan`, `static-analysis`, `docker-build`). A commit
   pushed after the Approve **dismisses it**: ask the reviewer again. The author merges
   (merge commit, then delete the branch).
-- Until #62 is merged, push nothing to `test_work`: Yeşim is reviewing it again. If she asks
-  for a change in your section, push one commit for it. Change `docs/testing/REPORT.md` and
-  `docs/tests/` in no other PR.
 - The staging password changed on 2026-11-26; Güney sends it privately. A password, token
   or room link goes into no file, PR, screenshot, chat or AI tool.
 - Every PR links #15 with its IDs, says how the agent was used (E2) and notes any agent
@@ -52,28 +49,28 @@ tag on learn.bilgi by **2026-11-30**. Presentation: date not announced yet (01-0
 - `form-action 'self'` is in the Content-Security-Policy of both web sites (staging and
   production), the medium alert left in the second ZAP run.
 - #80 (this file and `CLAUDE.md`) is merged.
+- Chain A is done (2026-11-29): Yeşim approved #62, Güney merged it and put its PDF on
+  learn.bilgi (A4); Abed merged #44 (A5); the report numbers were fixed in #84 (Zeynep) and
+  #85 to #88 (Güney; SonarQube on behalf of Abed).
+- Nehir's and Azra's rehearsal checklists are merged (#82, C1).
 
 ### Who still gets a message here
 
-Only Abed has a block below (#44). Nehir's and Azra's last steps (the rehearsal checklists, the
-presentation part) and Nisanur's ticks are in the table and are passed on in the team chat.
-Zeynep has no open step besides the presentation.
+No one has an open block below: Abed's #44 is merged. Nisanur's ticks and everyone's presentation
+part are in the table and are passed on in the team chat.
 
 ### Three chains of work
 
 The open work forms three chains. A step starts only when the steps it waits for are done.
 
-- **Chain A, test document (D1-D8, due 2026-11-29):** Yeşim's new review of #62, then the
-  merge and the PDF (A4), then what waits for the merge (A5, A6). Why this order:
-  `REPORT.md` may change in no other PR until #62 is merged, so #44 and the Issue #15 ticks
-  come after it.
+- **Chain A, test document (D1-D8, due 2026-11-29):** done except the Issue #15 ticks (A6).
 - **Chain B, code delivery (C3, C7, G1, due 2026-11-30):** `v1.0.0` is in production; the final
-  tag and the zip (B5) are left. The zip is made from the **last** tag of `main`. If #62 or #44
+  tag and the zip (B5) are left; #62, #44 and #84 to #88 came after `v1.0.0`, so 1.0.1 is needed. The zip is made from the **last** tag of `main`. If #62 or #44
   is merged after `v1.0.0`, Güney first raises the version to 1.0.1 in every `package.json`
   through a PR (`/health` reports the version from `package.json`, and C3 asks for one version
   everywhere), then tags `v1.0.1` and zips that tag, so the zip contains the test document.
-- **Chain C, presentation (P1-P5):** the P1 rehearsal is done; its checklists (C1) are open; the
-  presentation parts and the full rehearsal (C3) wait for the date.
+- **Chain C, presentation (P1-P5):** the P1 rehearsal and its checklists are done; the
+  presentation parts and the full rehearsal (C3) are open.
 
 Side work with no chain: Güney's E2 notes (S1).
 
@@ -81,44 +78,27 @@ Side work with no chain: Güney's E2 notes (S1).
 
 | # | Step | Who | Waits for | Why it waits | Unblocks |
 |---|---|---|---|---|---|
-| A4 | Merge #62; PDF with its images on learn.bilgi | Güney | Yeşim's Approve (asked 2026-11-27) | the protection rule needs her Approve | A5, A6, B5 |
-| A5 | Merge `main` into #44, fix the `REPORT.md` conflict, merge #44 | Abed | A4 | `REPORT.md` is locked to #62 until then | B5 |
+| A4 | Done 2026-11-29: merge #62; PDF with its images on learn.bilgi | Güney | Yeşim's Approve (asked 2026-11-27) | the protection rule needs her Approve | A5, A6, B5 |
+| A5 | Done 2026-11-29: merge `main` into #44, fix the `REPORT.md` conflict, merge #44 | Abed | A4 | `REPORT.md` is locked to #62 until then | B5 |
 | A6 | Tick D1, D3, D4, D6, D7 (and E3) in Issue #15 with evidence | Nisanur | A4 | the evidence is the merged document | — |
 | B5 | Version 1.0.1 PR if A4 or A5 came after `v1.0.0`, then the tag `v1.0.1`; delete merged branches and decide on `screenshots/staff-screens`; zip of the last tag on learn.bilgi | Güney | A4, A5 | the zip must contain the test document | G1, C7 |
-| C1 | Rehearsal checklists in `guest-walkthrough.md`: Nehir's in #82 (reviewer Güney, `Refs #15 (P1)`), Azra's lines 177-179 | Nehir, Azra | — (rehearsal done 2026-11-28) | — | C3 |
+| C1 | Done (#82): rehearsal checklists in `guest-walkthrough.md`: Nehir's in #82 (reviewer Güney, `Refs #15 (P1)`), Azra's lines 177-179 | Nehir, Azra | — (rehearsal done 2026-11-28) | — | C3 |
 | C2 | Ask for the presentation date; set the rehearsal day | Güney | — | — | C3 |
 | C3 | Presentation parts and one full rehearsal | everyone | C1, C2 | — | P5 |
 | S1 | Add the E2 note to #17, #18, #19, #20, #21, #25, #27, #35, #36, #38 | Güney | — | — | E2 tick (Nisanur) |
 
 ### Abed
 
-```
-Abed, final round (2026-11-27 evening). Give this message and CLAUDE.md to your agent.
-Requirements to meet: D3, D6, D7; keep A2, C4, C5.
-
-Done: #75 merged and on staging, A2 on test_work, E2 notes on #34 and #66. Güney deleted
-feat/triage-groq, test/d1-unit-tests and fix/triage-category-names. Thank you.
-Waits:
-1. After Güney says #62 is merged (step A5): merge main into #44, keep the test_work version of
-   docs/testing/REPORT.md where they differ, run CI, ask Güney for the Approve again (a new
-   commit dismisses it), merge #44. Tell Güney: the final tag waits for it.
-2. Presentation (step C3): P4 with Zeynep (functional and non-functional test results, D1 to D8).
-
-Your agent commits under its own name in its environment; set git user.name and user.email to
-your linked account before each commit (A2), and keep the Co-Authored-By line (E4).
-Agent: the staging password and room links come from environment variables only; never in the
-repository, a PR, a log or a chat.
-```
+Done: #44 is merged (step A5, 2026-11-29). His block is in the git history of this file.
+Open: his presentation part P4 with Zeynep (step C3).
 
 ### Güney (own tasks, for the record)
 
 ```
 Done 2026-11-28: #79 merged, production, tag and release v1.0.0, /health 1.0.0, admin log-in and
 QR link checked, Nisanur told (C1, C3 ticked); form-action 'self' on both web sites; #81 reviewed.
-Chain A, test document:
-1. After Yeşim's Approve (step A4): merge #62, the PDF with its images on learn.bilgi by
-   2026-11-29, then tell Abed (#44) and Nisanur (ticks); close #42, #48 and #56; fix the
-   "10 issues" line in REPORT.md if it still differs from the SonarQube result.
+Chain A, test document: done 2026-11-29 (#62 merged, PDF on learn.bilgi, Abed and Nisanur told;
+the SonarQube line fixed in #85). Left: close #42, #48 and #56.
 Chain B, code delivery:
 2. Before the zip (step B5): if #62 or #44 was merged after v1.0.0, a PR with version 1.0.1 in
    every package.json and a README row, then the tag v1.0.1 with its release; delete every other
