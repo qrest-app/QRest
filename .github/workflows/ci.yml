@@ -15,6 +15,9 @@
 #                      web app to its Render static site
 #   deploy-production  tag v* on a commit of main: the same for production
 #
+# The deploy jobs run only when the repository variable DEPLOY_ENABLED is 'true':
+# this public copy has no Render or Neon secrets, so without it they stay skipped.
+#
 # The deploy jobs need the four checks (D-CICD-2, US-CICD-02 scenario 2.2), so a
 # failing test never reaches an environment. Decisions: CLAUDE.md section 1,
 # "API host is Render"; deployment.puml.
@@ -242,7 +245,7 @@ jobs:
   # Secrets carry the environment in their name, because GitHub Environments need
   # GitHub Pro on a private repository (CLAUDE.md section 1).
   deploy-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [test, secret-scan, static-analysis, docker-build]
     runs-on: ubuntu-latest
     # One deploy at a time per environment; a newer push waits, it does not cancel.
@@ -286,7 +289,7 @@ jobs:
 
   # Production (D-CICD-2): a version tag v*, only on a commit that is on main.
   deploy-production:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [test, secret-scan, static-analysis, docker-build]
     runs-on: ubuntu-latest
     concurrency:
